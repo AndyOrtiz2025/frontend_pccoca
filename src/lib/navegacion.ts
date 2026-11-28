@@ -191,6 +191,7 @@ export const MENU: Record<Rol, GrupoMenu[]> = {
           href: "/oscar/comentarios",
           contador: "comentarios",
         },
+        { label: "Reportes mensuales", icon: BarChart3, href: "/oscar/reportes" },
         { label: "Block de notas", icon: StickyNote, href: "/oscar/notas" },
         { label: "Usuarios", icon: Users, href: "/oscar/usuarios" },
       ],

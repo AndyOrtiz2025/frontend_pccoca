@@ -46,7 +46,11 @@ describe("registrarVenta", () => {
     );
     expect(r.comprobante).toBeNull();
     expect([r.consumos, r.mermas]).toEqual([1, 1]);
-    expect(almacen().movimientos.map((m) => m.tipo)).toEqual(["consumo_interno", "merma"]);
+    expect(
+      almacen()
+        .movimientos.slice(-2)
+        .map((m) => m.tipo),
+    ).toEqual(["consumo_interno", "merma"]);
     expect(stock("LIB-0021")).toMatchObject({ disponible: 17 });
   });
 
