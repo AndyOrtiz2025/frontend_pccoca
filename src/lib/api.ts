@@ -62,6 +62,7 @@ import {
 } from "@/lib/reglas/cuentas";
 import { normalizar } from "@/lib/reglas/busqueda";
 import { costoActual } from "@/lib/reglas/reportes";
+import { notificacionesSinLeer } from "@/lib/notificaciones";
 import type { Contadores } from "@/types/contadores";
 import type { Comprobante, LineaCarrito } from "@/types/movimiento";
 import type {
@@ -1954,7 +1955,9 @@ export async function cambiarEstadoProceso(
     throw new ReglaNegocioError("No se puede cambiar a ese estado");
   }
   proceso.estado = nuevo;
-  // TODO(backend): notificar a los empleados cuando pasa a "Listo para entregar".
+  // Con esto les llega el aviso a los empleados (campanita).
+  if (nuevo === "listo") proceso.listoDesde = new Date().toISOString();
+  else delete proceso.listoDesde;
   return proceso;
 }
 
@@ -2035,18 +2038,25 @@ export async function vaciarHistorial(rol: Rol, ahora = new Date()): Promise<{ q
 }
 
 /** Contadores del menú y la campanita, calculados con los datos actuales. */
-export async function obtenerContadores(rol: Rol): Promise<Contadores> {
+export async function obtenerContadores(rol: Rol, usuario?: string): Promise<Contadores> {
   const a = almacen();
   const listos = a.procesos.filter((p) => p.estado === "listo").length;
   if (rol === "empleado") {
     const conSaldo = a.cuentas.filter((c) => saldoDe(c.id) > 0).length;
-    return { pendientes: conSaldo, notificaciones: listos };
+    return {
+      pendientes: conSaldo,
+      notificaciones: usuario ? notificacionesSinLeer(rol, usuario) : listos,
+    };
   }
   const tipo = rol === "paola" ? "tramite" : "servicio";
   const entradas = a.entradas.filter((e) => e.tipo === tipo && !e.leida).length;
   // Comentarios que todavía no ha abierto (al abrir la bandeja quedan "Vistos").
   const comentarios = a.comentarios.filter((c) => c.para === rol && !c.visto).length;
-  return { entradas, comentarios, notificaciones: entradas };
+  return {
+    entradas,
+    comentarios,
+    notificaciones: usuario ? notificacionesSinLeer(rol, usuario) : 0,
+  };
 }
 
 // ─── Dashboard del Empleado (pantalla 4) ─────────────────────

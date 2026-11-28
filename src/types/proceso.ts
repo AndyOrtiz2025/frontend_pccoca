@@ -31,6 +31,8 @@ interface ProcesoBase {
   cliente: Cliente;
   fechaIngreso: string;
   estado: EstadoProceso;
+  /** Cuándo pasó a "Listo para entregar" (para avisar a los empleados). */
+  listoDesde?: string;
   notas: NotaProceso[];
   /** Entrada de la que salió, si se convirtió desde una (secciones 9.3.1 y 10.5). */
   entradaId?: string;

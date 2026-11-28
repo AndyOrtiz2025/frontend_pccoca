@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { EnConstruccion } from "@/components/layout/EnConstruccion";
+import { PaginaDashboardAdmin } from "@/components/dashboard/PaginaDashboardAdmin";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default function Page() {
-  return (
-    <EnConstruccion
-      descripcion="Ventas de tecnología de hoy, servicios en proceso, entradas sin leer y stock bajo."
-      referencia="Pantalla 26"
-    />
-  );
+/** Dashboard de Oscar: lo del día, avisos y el resumen del día (sección 15.6). */
+export default async function Page({ searchParams }: PageProps<"/oscar">) {
+  return <PaginaDashboardAdmin rol="oscar" dia={(await searchParams).dia} />;
 }

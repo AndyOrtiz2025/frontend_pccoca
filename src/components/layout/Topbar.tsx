@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Menu, ShoppingBag } from "lucide-react";
+import { Menu, ShoppingBag } from "lucide-react";
 import { Counter } from "@/components/ui";
 import { BuscadorProductos } from "@/components/venta/BuscadorProductos";
 import { tituloDeRuta } from "@/lib/navegacion";
+import { Campanita } from "./Campanita";
 import { MenuUsuario } from "./MenuUsuario";
 import { useShell } from "./ShellContext";
 
@@ -47,14 +48,7 @@ export function Topbar({ onAbrirMenu }: TopbarProps) {
           </Link>
         )}
 
-        <button
-          type="button"
-          aria-label={`Notificaciones, ${contadores.notificaciones ?? 0} sin leer`}
-          className="relative flex size-9 items-center justify-center rounded-sm text-ink-muted hover:bg-gray-100 hover:text-navy-900"
-        >
-          <Bell className="size-[18px]" />
-          <Counter value={contadores.notificaciones ?? 0} className="absolute top-0.5 right-0" />
-        </button>
+        <Campanita sinLeer={contadores.notificaciones ?? 0} />
 
         <span aria-hidden className="mx-1 hidden h-6 w-px bg-gray-200 sm:block" />
         <MenuUsuario />

@@ -71,6 +71,10 @@ interface Almacen {
   costosCargo: Record<string, number>;
   /** Gastos del mes de Paola y de Oscar (reportes, sección 15.2). */
   gastos: GastosMes[];
+  /** Avisos de la campanita que cada usuario ya leyó (por usuario). */
+  notificacionesLeidas: Record<string, string[]>;
+  /** Desde cuándo está agotado cada producto (para avisar una sola vez). */
+  agotadoDesde: Record<string, string>;
   /** Contenido de los archivos subidos, por id. */
   archivos: Map<string, { meta: ArchivoAdjunto; datos: Uint8Array }>;
   /**
@@ -116,6 +120,8 @@ export function almacen(): Almacen {
     costosVenta: {},
     costosCargo: {},
     gastos: [],
+    notificacionesLeidas: {},
+    agotadoDesde: {},
     archivos: archivosDemo(),
     historialVaciado: {},
     imagenes: new Map(),
