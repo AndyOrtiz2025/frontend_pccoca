@@ -107,6 +107,7 @@ export const MENU: Record<Rol, GrupoMenu[]> = {
           hijos: [
             { label: "Librería", href: "/paola/productos/libreria" },
             { label: "Productos Varios", href: "/paola/productos/varios" },
+            { label: "Inventario", href: "/paola/productos/inventario", titulo: "Inventario" },
             { label: "Proveedores", href: "/paola/proveedores" },
             { label: "Pedidos", href: "/paola/pedidos" },
           ],
@@ -160,6 +161,7 @@ export const MENU: Record<Rol, GrupoMenu[]> = {
             { label: "Productos", href: "/oscar/tecnologia", titulo: "Tecnología" },
             { label: "Inventario", href: "/oscar/tecnologia/inventario", titulo: "Inventario" },
             { label: "Proveedores", href: "/oscar/tecnologia/proveedores", titulo: "Proveedores" },
+            { label: "Pedidos", href: "/oscar/tecnologia/pedidos", titulo: "Pedidos" },
           ],
         },
         {

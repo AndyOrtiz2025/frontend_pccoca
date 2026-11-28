@@ -28,7 +28,10 @@ test.describe("Catálogo de trámites (Paola)", () => {
     await d.getByRole("button", { name: "Bajar DPI escaneado (ambos lados)" }).click();
     await expect(d.getByText("Así lo verá el empleado: Q 150.00")).toBeVisible();
     await d.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(d).toBeHidden();
     await page.getByRole("button", { name: /Sin precio/ }).click();
+    // Espera a que la tarjeta se actualice con lo guardado antes de leerla.
+    await expect(tarjeta("Registro de pequeño contribuyente")).toContainText("Q 150.00");
     const texto = await tarjeta("Registro de pequeño contribuyente").innerText();
     expect(texto).toContain("Q 150.00");
     expect(texto).toContain("Antes Pendiente");

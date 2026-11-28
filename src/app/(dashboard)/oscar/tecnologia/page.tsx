@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import { EnConstruccion } from "@/components/layout/EnConstruccion";
+import { InventarioAdmin } from "@/components/inventario/InventarioAdmin";
+import { datosProductos } from "@/lib/paginas-admin";
 
 export const metadata: Metadata = { title: "Tecnología" };
 
-export default function Page() {
-  return (
-    <EnConstruccion
-      descripcion="Administración de productos de Tecnología: precio fijo, costo, margen, stock y códigos de barras."
-      referencia="Pantalla 27"
-    />
-  );
+/** Pantalla 27: productos de Tecnología (precio fijo, costo, margen, stock y códigos de barras). */
+export default async function Page() {
+  return <InventarioAdmin {...await datosProductos("oscar", "tecnologia")} />;
 }
