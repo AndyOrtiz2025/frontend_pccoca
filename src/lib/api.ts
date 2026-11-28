@@ -61,6 +61,7 @@ import {
   totalCargo,
 } from "@/lib/reglas/cuentas";
 import { normalizar } from "@/lib/reglas/busqueda";
+import { costoActual } from "@/lib/reglas/reportes";
 import type { Contadores } from "@/types/contadores";
 import type { Comprobante, LineaCarrito } from "@/types/movimiento";
 import type {
@@ -1661,7 +1662,13 @@ export async function registrarVenta(
 
   // Todo validado: ahora sí se aplica.
   for (const [id, stock] of nuevosStocks) porId.get(id)!.stock = stock;
-  if (comprobante) a.comprobantes.push(comprobante);
+  if (comprobante) {
+    a.comprobantes.push(comprobante);
+    // El costo de ese día, para que la ganancia del reporte no cambie si después sube el costo.
+    a.costosVenta[comprobante.id] = comprobante.lineas.map((l) =>
+      costoActual(porId.get(l.productoId!), l.presentacion),
+    );
+  }
   lineas
     .filter((l) => l.tipo !== "venta")
     .forEach((l, i) =>
@@ -2333,6 +2340,7 @@ export async function agregarCargo(
   };
 
   let cargo: Cargo;
+  let costoCargo: number | undefined;
   if (datos.tipo === "producto") {
     const producto = a.productos.find((p) => p.id === datos.productoId && p.activo);
     if (!producto) throw new ReglaNegocioError("Ese producto ya no existe");
@@ -2343,6 +2351,7 @@ export async function agregarCargo(
       throw new ReglaNegocioError(`${producto.nombre}: ${(e as Error).message}`);
     }
     producto.stock = stock;
+    if (producto.costo !== undefined) costoCargo = producto.costo;
     cargo = {
       ...base,
       productoId: producto.id,
@@ -2357,6 +2366,7 @@ export async function agregarCargo(
     };
   }
   a.cargos.push(cargo);
+  if (costoCargo !== undefined) a.costosCargo[cargo.id] = costoCargo;
   return cargo;
 }
 

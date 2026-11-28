@@ -2,6 +2,7 @@ import "server-only";
 import type { ArchivoAdjunto, Entrada } from "@/types/entrada";
 import type { ClienteFrecuente } from "@/types/cliente";
 import type { Comentario, NotaPersonal } from "@/types/comentario";
+import type { GastosMes } from "@/lib/reglas/reportes";
 import type { Cargo, CuentaPendiente, PagoCuenta } from "@/types/pendiente";
 import type { EnProceso } from "@/types/proceso";
 import type { Categoria, Producto } from "@/types/producto";
@@ -17,7 +18,7 @@ import { ENTRADAS_DEMO, PROCESOS_DEMO } from "./procesos";
 import { PRODUCTOS_DEMO } from "./productos";
 import { COMPRAS_DEMO, PEDIDOS_DEMO, PROVEEDORES_DEMO, RECLAMOS_DEMO } from "./proveedores";
 import { MODULOS_TRAMITE_DEMO, TRAMITES_DEMO } from "./tramites";
-import { ventasDemo } from "./ventas";
+import { ventasDemo, ventasHistorialDemo } from "./ventas";
 
 /** Movimiento que no es venta: consumo interno o merma (secciones 11.4 y 11.7). */
 export interface MovimientoRegistrado {
@@ -61,6 +62,15 @@ interface Almacen {
   comentarios: Comentario[];
   /** Block de notas de Paola y de Oscar. */
   notas: NotaPersonal[];
+  /**
+   * Costo por unidad de cada línea vendida, guardado el día de la venta (por comprobante).
+   * Va aparte del comprobante porque el comprobante lo ve el Empleado y él nunca ve costos.
+   */
+  costosVenta: Record<string, (number | undefined)[]>;
+  /** Igual para los cargos de pendientes (el Empleado ve los cargos). */
+  costosCargo: Record<string, number>;
+  /** Gastos del mes de Paola y de Oscar (reportes, sección 15.2). */
+  gastos: GastosMes[];
   /** Contenido de los archivos subidos, por id. */
   archivos: Map<string, { meta: ArchivoAdjunto; datos: Uint8Array }>;
   /**
@@ -92,8 +102,8 @@ export function almacen(): Almacen {
     modulosTramite: structuredClone(MODULOS_TRAMITE_DEMO),
     tramites: structuredClone(TRAMITES_DEMO),
     cambiosPrecioTramite: [],
-    comprobantes: ventasDemo(),
-    movimientos: [],
+    comprobantes: [...ventasHistorialDemo(), ...ventasDemo()],
+    movimientos: movimientosDemo(),
     conversiones: [],
     entradas: structuredClone(ENTRADAS_DEMO),
     procesos: structuredClone(PROCESOS_DEMO),
@@ -103,6 +113,9 @@ export function almacen(): Almacen {
     clientes: structuredClone(CLIENTES_DEMO),
     comentarios: structuredClone(COMENTARIOS_DEMO),
     notas: structuredClone(NOTAS_DEMO),
+    costosVenta: {},
+    costosCargo: {},
+    gastos: [],
     archivos: archivosDemo(),
     historialVaciado: {},
     imagenes: new Map(),
@@ -145,4 +158,31 @@ function archivosDemo(): Almacen["archivos"] {
       },
     ],
   ]);
+}
+
+/** Un consumo interno y una merma de hace unos días (para los reportes). */
+function movimientosDemo(ahora = new Date()): MovimientoRegistrado[] {
+  const hace = (dias: number) => new Date(ahora.getTime() - dias * 86_400_000).toISOString();
+  return [
+    {
+      id: "M-demo-1",
+      tipo: "consumo_interno",
+      productoId: "p-lib-0021",
+      presentacion: "unidad",
+      cantidad: 1,
+      motivo: "Impresiones del negocio",
+      fecha: hace(5),
+      registradoPor: "Carlos",
+    },
+    {
+      id: "M-demo-2",
+      tipo: "merma",
+      productoId: "p-lib-0046",
+      presentacion: "unidad",
+      cantidad: 2,
+      motivo: "Humedad",
+      fecha: hace(7),
+      registradoPor: "Paola",
+    },
+  ];
 }
