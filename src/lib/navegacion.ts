@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { Rol } from "@/lib/auth/roles";
 
-/** Claves de los contadores que muestra el menú (los llena el backend; por ahora, datos de prueba). */
+/** Claves de los contadores que muestra el menú (los calcula obtenerContadores en lib/api.ts). */
 export type ClaveContador = "pendientes" | "carrito" | "entradas" | "comentarios";
 
 export interface SubItem {
@@ -191,6 +191,7 @@ export const MENU: Record<Rol, GrupoMenu[]> = {
           href: "/oscar/comentarios",
           contador: "comentarios",
         },
+        { label: "Block de notas", icon: StickyNote, href: "/oscar/notas" },
         { label: "Usuarios", icon: Users, href: "/oscar/usuarios" },
       ],
     },
