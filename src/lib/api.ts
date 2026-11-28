@@ -2037,8 +2037,9 @@ export async function obtenerContadores(rol: Rol): Promise<Contadores> {
   }
   const tipo = rol === "paola" ? "tramite" : "servicio";
   const entradas = a.entradas.filter((e) => e.tipo === tipo && !e.leida).length;
-  // TODO(backend): comentarios sin leer; por ahora se mantienen los de prueba.
-  return { entradas, comentarios: rol === "paola" ? 2 : 1, notificaciones: entradas };
+  // Comentarios que todavía no ha abierto (al abrir la bandeja quedan "Vistos").
+  const comentarios = a.comentarios.filter((c) => c.para === rol && !c.visto).length;
+  return { entradas, comentarios, notificaciones: entradas };
 }
 
 // ─── Dashboard del Empleado (pantalla 4) ─────────────────────

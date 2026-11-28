@@ -1,6 +1,7 @@
 import "server-only";
 import type { ArchivoAdjunto, Entrada } from "@/types/entrada";
 import type { ClienteFrecuente } from "@/types/cliente";
+import type { Comentario, NotaPersonal } from "@/types/comentario";
 import type { Cargo, CuentaPendiente, PagoCuenta } from "@/types/pendiente";
 import type { EnProceso } from "@/types/proceso";
 import type { Categoria, Producto } from "@/types/producto";
@@ -10,6 +11,7 @@ import type { CambioPrecioTramite, ModuloTramite, Tramite } from "@/types/tramit
 import type { Compra, Proveedor, Reclamo } from "@/types/proveedor";
 import type { Comprobante, TipoMovimiento } from "@/types/movimiento";
 import { CLIENTES_DEMO } from "./clientes";
+import { COMENTARIOS_DEMO, NOTAS_DEMO } from "./comentarios";
 import { CARGOS_DEMO, CUENTAS_DEMO, PAGOS_DEMO } from "./pendientes";
 import { ENTRADAS_DEMO, PROCESOS_DEMO } from "./procesos";
 import { PRODUCTOS_DEMO } from "./productos";
@@ -56,6 +58,9 @@ interface Almacen {
   pagos: PagoCuenta[];
   /** Clientes frecuentes de trámites (solo Paola). */
   clientes: ClienteFrecuente[];
+  comentarios: Comentario[];
+  /** Block de notas de Paola y de Oscar. */
+  notas: NotaPersonal[];
   /** Contenido de los archivos subidos, por id. */
   archivos: Map<string, { meta: ArchivoAdjunto; datos: Uint8Array }>;
   /**
@@ -96,6 +101,8 @@ export function almacen(): Almacen {
     cargos: structuredClone(CARGOS_DEMO),
     pagos: structuredClone(PAGOS_DEMO),
     clientes: structuredClone(CLIENTES_DEMO),
+    comentarios: structuredClone(COMENTARIOS_DEMO),
+    notas: structuredClone(NOTAS_DEMO),
     archivos: archivosDemo(),
     historialVaciado: {},
     imagenes: new Map(),
