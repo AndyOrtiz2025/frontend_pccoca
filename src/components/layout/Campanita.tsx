@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCerrarFuera } from "@/hooks/useCerrarFuera";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -39,6 +40,7 @@ export function Campanita({ sinLeer }: { sinLeer: number }) {
   const [abierto, setAbierto] = useState(false);
   const [lista, setLista] = useState<Notificacion[] | null>(null);
   const caja = useRef<HTMLDivElement>(null);
+  const cerrar = useCallback(() => setAbierto(false), []);
 
   const [rutaAnterior, setRutaAnterior] = useState(ruta);
   if (ruta !== rutaAnterior) {
@@ -54,19 +56,7 @@ export function Campanita({ sinLeer }: { sinLeer: number }) {
     return () => clearInterval(id);
   }, [router]);
 
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: MouseEvent) => {
-      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
-    document.addEventListener("mousedown", fuera);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", fuera);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [abierto]);
+  useCerrarFuera(abierto, caja, cerrar);
 
   async function cargar() {
     try {

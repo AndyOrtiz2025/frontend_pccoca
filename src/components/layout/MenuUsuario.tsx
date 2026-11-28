@@ -1,7 +1,8 @@
 "use client";
 
+import { useCerrarFuera } from "@/hooks/useCerrarFuera";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Camera, ChevronDown, KeyRound, LogOut } from "lucide-react";
 import { useToast } from "@/components/ui";
 import { AvatarCuadrado } from "./AvatarCuadrado";
@@ -21,6 +22,7 @@ export function MenuUsuario() {
   const toast = useToast();
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const cerrar = useCallback(() => setAbierto(false), []);
   const esAdmin = rol !== "empleado";
   const ruta = usePathname();
 
@@ -32,19 +34,7 @@ export function MenuUsuario() {
     setAbierto(false);
   }
 
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: MouseEvent) => {
-      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
-    document.addEventListener("mousedown", fuera);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", fuera);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [abierto]);
+  useCerrarFuera(abierto, caja, cerrar);
 
   async function salir() {
     setAbierto(false);
