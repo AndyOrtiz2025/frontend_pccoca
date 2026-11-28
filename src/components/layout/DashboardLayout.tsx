@@ -13,7 +13,7 @@ async function ShellConSesion({ rol, children }: { rol: Rol; children: ReactNode
     <AppShell
       rol={rol}
       usuario={{ nombre, cargo: PERFILES[rol].cargo }}
-      contadores={await obtenerContadores(rol)}
+      contadores={await obtenerContadores(rol, sesion?.usuario)}
     >
       {children}
     </AppShell>

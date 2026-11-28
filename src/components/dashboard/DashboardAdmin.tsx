@@ -1,0 +1,393 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import {
+  AlertTriangle,
+  BarChart3,
+  Banknote,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  FileText,
+  Inbox,
+  MessageSquare,
+  Phone,
+  ShoppingCart,
+  Truck,
+  Wrench,
+} from "lucide-react";
+import { buttonClasses, Card, Chip, KpiCard, Select } from "@/components/ui";
+import { formatFecha } from "@/lib/fechas";
+import { formatQ } from "@/lib/format";
+import type { DashboardAdmin as Datos } from "@/lib/api-dashboard";
+
+const TONO = {
+  critico: "bg-stock-out-bg text-stock-out-text",
+  bajo: "bg-stock-low-bg text-stock-low-text",
+  ok: "bg-stock-ok-bg text-stock-ok-text",
+} as const;
+
+function Acceso({
+  href,
+  titulo,
+  detalle,
+  icono,
+}: {
+  href: string;
+  titulo: string;
+  detalle: string;
+  icono: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-center gap-3 rounded-md border border-gray-200 bg-white p-3 hover:border-navy-300"
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-gray-100 text-navy-900 [&_svg]:size-4">
+        {icono}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-ink-strong">{titulo}</span>
+        <span className="block text-small text-ink-muted">{detalle}</span>
+      </span>
+      <ChevronRight className="size-4 text-ink-muted group-hover:text-navy-900" />
+    </Link>
+  );
+}
+
+/** Pantallas 14 (Paola) y 26 (Oscar): lo del día de un vistazo. */
+export function DashboardAdmin({
+  datos: d,
+  nombre,
+  saludo,
+  fecha,
+  dias,
+}: {
+  datos: Datos;
+  nombre: string;
+  saludo: string;
+  fecha: string;
+  /** Días para el selector del resumen (hoy primero). */
+  dias: string[];
+}) {
+  const router = useRouter();
+  const base = `/${d.dueno}`;
+  const esPaola = d.dueno === "paola";
+  const r = d.resumen;
+  const hoy = dias[0];
+
+  const accesos = esPaola
+    ? [
+        {
+          href: `${base}/tramites/en-proceso`,
+          titulo: "Trámites en proceso",
+          detalle: "Estados y cobros",
+          icono: <ClipboardList />,
+        },
+        {
+          href: `${base}/pedidos`,
+          titulo: "Pedidos",
+          detalle: "Lo que hay que comprar",
+          icono: <ShoppingCart />,
+        },
+        {
+          href: `${base}/pendientes`,
+          titulo: "Pendientes",
+          detalle: "Fiados de los clientes",
+          icono: <Clock />,
+        },
+        {
+          href: `${base}/reportes`,
+          titulo: "Reportes mensuales",
+          detalle: "Ganancia y gastos",
+          icono: <BarChart3 />,
+        },
+      ]
+    : [
+        {
+          href: `${base}/servicios/en-proceso`,
+          titulo: "Servicios en proceso",
+          detalle: "Estados y cobros",
+          icono: <Wrench />,
+        },
+        {
+          href: `${base}/servicios/entradas`,
+          titulo: "Entradas",
+          detalle: "Equipos recibidos",
+          icono: <Inbox />,
+        },
+        {
+          href: `${base}/tecnologia/inventario`,
+          titulo: "Inventario",
+          detalle: "Stock de tecnología",
+          icono: <ShoppingCart />,
+        },
+        {
+          href: `${base}/reportes`,
+          titulo: "Reportes mensuales",
+          detalle: "Ganancia y gastos",
+          icono: <BarChart3 />,
+        },
+      ];
+
+  const hayAvisos =
+    d.stockBajo.length > 0 || d.proveedoresHoy.length > 0 || d.reclamosPendientes > 0;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-h1 font-semibold text-ink-strong">
+          {saludo}, {nombre}
+        </h2>
+        <p className="text-body text-ink-muted first-letter:uppercase">{fecha}</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard
+          highlight
+          label="Ventas de hoy"
+          value={formatQ(d.hoy.total)}
+          detail={`${d.hoy.ventas} venta${d.hoy.ventas === 1 ? "" : "s"} · ${esPaola ? "Librería y Varios" : "Tecnología"}`}
+          icon={<Banknote />}
+        />
+        <Link href={`${base}/${esPaola ? "tramites" : "servicios"}/en-proceso`} className="block">
+          <KpiCard
+            label={esPaola ? "Trámites en proceso" : "Servicios en proceso"}
+            value={String(d.enProceso.total)}
+            detail={`${d.enProceso.listos} listo${d.enProceso.listos === 1 ? "" : "s"} para entregar`}
+            icon={esPaola ? <FileText /> : <Wrench />}
+            className="h-full hover:border-navy-300"
+          />
+        </Link>
+        <Link href={`${base}/${esPaola ? "tramites" : "servicios"}/entradas`} className="block">
+          <KpiCard
+            label="Entradas sin leer"
+            value={String(d.entradasSinLeer)}
+            detail={d.entradasSinLeer ? "Del mostrador, por revisar" : "Todo revisado"}
+            icon={<Inbox />}
+            className="h-full hover:border-navy-300"
+          />
+        </Link>
+        <Link href={`${base}/comentarios`} className="block">
+          <KpiCard
+            label="Comentarios por atender"
+            value={String(d.comentariosPorAtender)}
+            detail={d.comentariosPorAtender ? "De los empleados" : "Nada pendiente"}
+            icon={<MessageSquare />}
+            className="h-full hover:border-navy-300"
+          />
+        </Link>
+      </div>
+
+      {hayAvisos && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {d.stockBajo.length > 0 && (
+            <Card className="lg:col-span-2">
+              <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+                <div>
+                  <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
+                    <AlertTriangle className="size-4 text-stock-low-text" /> Stock bajo
+                  </h3>
+                  <p className="text-small text-ink-muted">
+                    {d.stockBajo.length} producto{d.stockBajo.length === 1 ? "" : "s"} en el mínimo
+                    o agotado
+                    {d.stockBajo.length === 1 ? "" : "s"}
+                  </p>
+                </div>
+                <Link
+                  href={esPaola ? `${base}/pedidos` : `${base}/tecnologia/proveedores`}
+                  className={buttonClasses("outline", "sm")}
+                >
+                  <ShoppingCart /> {esPaola ? "Ir a Pedidos" : "Registrar compra"}
+                </Link>
+              </div>
+              <ul
+                aria-label="Stock bajo"
+                className="divide-y divide-gray-200 border-t border-gray-200"
+              >
+                {d.stockBajo.slice(0, 6).map((p) => (
+                  <li key={p.productoId} className="flex items-center gap-3 px-5 py-2">
+                    <span className="min-w-0 flex-1 text-ink">
+                      {p.nombre} <span className="text-small text-ink-muted">{p.codigo}</span>
+                    </span>
+                    <span className="text-small text-ink-muted tabular">
+                      {p.unidades} {p.unidades === 1 ? "unidad" : "unidades"}
+                    </span>
+                    <Chip tono={TONO[p.nivel]}>
+                      {p.unidades <= 0 ? "Agotado" : p.nivel === "critico" ? "Crítico" : "Bajo"}
+                    </Chip>
+                  </li>
+                ))}
+              </ul>
+              {d.stockBajo.length > 6 && (
+                <p className="px-5 py-2.5 text-small text-ink-muted">
+                  y {d.stockBajo.length - 6} más
+                </p>
+              )}
+            </Card>
+          )}
+          <div className="flex flex-col gap-4">
+            {d.proveedoresHoy.length > 0 && (
+              <Card className="px-5 py-4">
+                <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
+                  <Truck className="size-4 text-navy-900" /> Pasan hoy
+                </h3>
+                <ul className="mt-2 flex flex-col gap-1.5">
+                  {d.proveedoresHoy.map((p) => (
+                    <li key={p.id} className="text-body text-ink">
+                      {p.nombre}
+                      {p.telefono && (
+                        <a
+                          href={`tel:${p.telefono.replace(/\D/g, "")}`}
+                          className="ml-2 inline-flex items-center gap-1 text-small text-navy-900 hover:underline"
+                        >
+                          <Phone className="size-3" /> {p.telefono}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+            {d.reclamosPendientes > 0 && (
+              <Link
+                href={`${base}/${esPaola ? "proveedores" : "tecnologia/proveedores"}`}
+                className="flex items-center gap-3 rounded-md border border-gray-200 bg-white px-5 py-4 hover:border-navy-300"
+              >
+                <AlertTriangle className="size-4 text-stock-low-text" />
+                <span className="flex-1 text-body text-ink">
+                  {d.reclamosPendientes} reclamo{d.reclamosPendientes === 1 ? "" : "s"} pendiente
+                  {d.reclamosPendientes === 1 ? "" : "s"} con proveedores
+                </span>
+                <ChevronRight className="size-4 text-ink-muted" />
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
+          <div>
+            <h3 className="text-body font-semibold text-ink-strong">
+              {r.dia === hoy ? "Resumen de hoy" : `Resumen del ${formatFecha(r.dia)}`}
+            </h3>
+            <p className="text-small text-ink-muted">Para revisarlo cuando quieras</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="dia-resumen" className="text-small font-medium text-ink">
+              Día
+            </label>
+            <Select
+              id="dia-resumen"
+              value={r.dia}
+              onChange={(e) =>
+                router.push(e.target.value === hoy ? base : `${base}?dia=${e.target.value}`, {
+                  scroll: false,
+                })
+              }
+              className="w-40"
+            >
+              {dias.map((x, i) => (
+                <option key={x} value={x}>
+                  {i === 0 ? "Hoy" : i === 1 ? "Ayer" : formatFecha(x)}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+        <div className="grid gap-px border-t border-gray-200 bg-gray-200 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            ["Vendido", formatQ(r.total)],
+            ["Ventas", String(r.ventas)],
+            ["Productos vendidos", String(r.unidades)],
+            ["Consumos internos / mermas", `${r.consumos.length} / ${r.mermas.length}`],
+            ["Entradas recibidas", String(r.entradas)],
+          ].map(([k, v]) => (
+            <div key={k} className="bg-white px-5 py-3">
+              <p className="text-small text-ink-muted">{k}</p>
+              <p className="text-h2 font-semibold text-ink-strong tabular">{v}</p>
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-6 border-t border-gray-200 px-5 py-4 lg:grid-cols-3">
+          <div>
+            <h4 className="mb-2 text-small font-semibold text-ink-muted uppercase">Por empleado</h4>
+            {r.porEmpleado.length === 0 ? (
+              <p className="text-body text-ink-muted">Sin ventas.</p>
+            ) : (
+              <ul aria-label="Ventas por empleado" className="flex flex-col gap-1.5">
+                {r.porEmpleado.map((e) => (
+                  <li key={e.nombre} className="flex justify-between gap-3 text-body">
+                    <span className="text-ink">
+                      {e.nombre}{" "}
+                      <span className="text-small text-ink-muted">
+                        · {e.ventas} venta{e.ventas === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                    <span className="font-semibold text-ink-strong tabular">
+                      {formatQ(e.total)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <h4 className="mb-2 text-small font-semibold text-ink-muted uppercase">
+              Lo más vendido
+            </h4>
+            {r.productos.length === 0 ? (
+              <p className="text-body text-ink-muted">Sin ventas.</p>
+            ) : (
+              <ul className="flex flex-col gap-1.5">
+                {r.productos.map((p) => (
+                  <li key={p.nombre} className="flex justify-between gap-3 text-body">
+                    <span className="text-ink">
+                      {p.cantidad} × {p.nombre}
+                    </span>
+                    <span className="text-ink tabular">{formatQ(p.total)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <h4 className="mb-2 text-small font-semibold text-ink-muted uppercase">
+              Consumos internos y mermas
+            </h4>
+            {r.consumos.length + r.mermas.length === 0 ? (
+              <p className="text-body text-ink-muted">Ninguno.</p>
+            ) : (
+              <ul className="flex flex-col gap-1.5">
+                {[
+                  ...r.consumos.map((m) => ({ ...m, tipo: "Consumo" })),
+                  ...r.mermas.map((m) => ({ ...m, tipo: "Merma" })),
+                ].map((m, i) => (
+                  <li key={i} className="text-body text-ink">
+                    {m.cantidad} × {m.nombre}{" "}
+                    <span className="text-small text-ink-muted">
+                      · {m.tipo}
+                      {m.motivo ? ` (${m.motivo})` : ""} · {m.registradoPor}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      <div>
+        <h3 className="mb-2 text-body font-semibold text-ink-strong">Accesos rápidos</h3>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {accesos.map((x) => (
+            <Acceso key={x.href} {...x} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
