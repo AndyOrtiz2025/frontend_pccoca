@@ -33,3 +33,6 @@ export function rolDeRuta(pathname: string): Rol | null {
   const segmento = pathname.split("/")[1];
   return esRol(segmento) ? segmento : null;
 }
+
+/** Ruta que borra una sesión que ya no vale y manda a elegir perfil. */
+export const SALIR = "/api/auth/salir";

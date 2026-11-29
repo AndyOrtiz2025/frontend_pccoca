@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { EnConstruccion } from "@/components/layout/EnConstruccion";
+import { connection } from "next/server";
+import { ListaUsuarios } from "@/components/usuarios/ListaUsuarios";
+import { obtenerEmpleados } from "@/lib/api-usuarios";
 
 export const metadata: Metadata = { title: "Usuarios" };
 
-export default function Page() {
-  return (
-    <EnConstruccion
-      descripcion="Crear empleados, asignarles usuario y contraseña, editar sus datos, cambiar contraseña y desactivarlos."
-      referencia="Nueva (sin pantalla en el prototipo)"
-    />
-  );
+/** Cuentas de los empleados (solo Oscar). */
+export default async function Page() {
+  // Último ingreso y estado cambian a cada rato: se arma en cada visita.
+  await connection();
+  return <ListaUsuarios empleados={await obtenerEmpleados("oscar")} />;
 }

@@ -2,10 +2,8 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { MessageSquare } from "lucide-react";
-import { RecuperarForm } from "@/components/acceso/RecuperarForm";
 import { ModalComentario } from "@/components/comentarios/ModalComentario";
 import { useVentaOpcional } from "@/components/venta/VentaContext";
-import { Modal } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Rol } from "@/lib/auth/roles";
 import type { Contadores } from "@/types/contadores";
@@ -24,7 +22,6 @@ interface AppShellProps {
 export function AppShell({ rol, usuario, contadores, children }: AppShellProps) {
   const [menuMovil, setMenuMovil] = useState(false);
   const [comentario, setComentario] = useState(false);
-  const [cambiarPassword, setCambiarPassword] = useState(false);
   const venta = useVentaOpcional();
   const productosEnCarrito = venta?.lineas.length;
 
@@ -37,7 +34,6 @@ export function AppShell({ rol, usuario, contadores, children }: AppShellProps) 
           ? contadores
           : { ...contadores, carrito: productosEnCarrito },
       abrirComentario: () => setComentario(true),
-      abrirCambiarPassword: () => setCambiarPassword(true),
       cerrarMenuMovil: () => setMenuMovil(false),
     }),
     [rol, usuario, contadores, productosEnCarrito],
@@ -84,17 +80,6 @@ export function AppShell({ rol, usuario, contadores, children }: AppShellProps) 
 
       {rol === "empleado" && (
         <ModalComentario open={comentario} onClose={() => setComentario(false)} />
-      )}
-      {rol !== "empleado" && (
-        <Modal
-          open={cambiarPassword}
-          onClose={() => setCambiarPassword(false)}
-          title="Cambiar contraseña"
-          subtitle="Te enviaremos un enlace a tu correo para crear una nueva contraseña."
-          size="sm"
-        >
-          <RecuperarForm compacto />
-        </Modal>
       )}
     </ShellContext.Provider>
   );

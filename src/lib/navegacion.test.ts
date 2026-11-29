@@ -32,6 +32,8 @@ describe("tituloDeRuta y hrefActivo", () => {
   it("usa la coincidencia más larga", () => {
     expect(tituloDeRuta("paola", "/paola/tramites/en-proceso")).toBe("Trámites en proceso");
     expect(tituloDeRuta("paola", "/paola/tramites")).toBe("Trámites");
+    expect(tituloDeRuta("oscar", "/oscar/perfil")).toBe("Mi perfil");
+    expect(hrefActivo("oscar", "/oscar/perfil")).toBeNull();
     expect(hrefActivo("paola", "/paola/tramites/entradas")).toBe("/paola/tramites/entradas");
   });
 

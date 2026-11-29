@@ -23,7 +23,10 @@ export async function proxy(request: NextRequest) {
   }
 
   const esAcceso =
-    pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/recuperar");
+    pathname === "/" ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/recuperar") ||
+    pathname.startsWith("/restablecer");
   if (esAcceso && sesion) {
     return NextResponse.redirect(new URL(INICIO_ROL[sesion.rol], request.url));
   }
@@ -35,6 +38,7 @@ export const config = {
     "/",
     "/login/:path*",
     "/recuperar",
+    "/restablecer",
     "/empleado/:path*",
     "/paola/:path*",
     "/oscar/:path*",

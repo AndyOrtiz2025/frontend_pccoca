@@ -3,6 +3,7 @@ import type { ArchivoAdjunto, Entrada } from "@/types/entrada";
 import type { ClienteFrecuente } from "@/types/cliente";
 import type { Comentario, NotaPersonal } from "@/types/comentario";
 import type { GastosMes } from "@/lib/reglas/reportes";
+import type { TokenRestablecer, UsuarioRegistrado } from "@/types/usuario";
 import type { Cargo, CuentaPendiente, PagoCuenta } from "@/types/pendiente";
 import type { EnProceso } from "@/types/proceso";
 import type { Categoria, Producto } from "@/types/producto";
@@ -12,6 +13,7 @@ import type { CambioPrecioTramite, ModuloTramite, Tramite } from "@/types/tramit
 import type { Compra, Proveedor, Reclamo } from "@/types/proveedor";
 import type { Comprobante, TipoMovimiento } from "@/types/movimiento";
 import { CLIENTES_DEMO } from "./clientes";
+import { USUARIOS_DEMO } from "./usuarios";
 import { COMENTARIOS_DEMO, NOTAS_DEMO } from "./comentarios";
 import { CARGOS_DEMO, CUENTAS_DEMO, PAGOS_DEMO } from "./pendientes";
 import { ENTRADAS_DEMO, PROCESOS_DEMO } from "./procesos";
@@ -75,6 +77,12 @@ interface Almacen {
   notificacionesLeidas: Record<string, string[]>;
   /** Desde cuándo está agotado cada producto (para avisar una sola vez). */
   agotadoDesde: Record<string, string>;
+  /** Cuentas para entrar (Oscar crea y elimina empleados). */
+  usuarios: UsuarioRegistrado[];
+  /** Usuarios de empleados eliminados: no se vuelven a usar para no mezclar su historial. */
+  usuariosEliminados: string[];
+  /** Enlaces de "Olvidé mi contraseña" (Paola y Oscar). */
+  tokensRestablecer: TokenRestablecer[];
   /** Contenido de los archivos subidos, por id. */
   archivos: Map<string, { meta: ArchivoAdjunto; datos: Uint8Array }>;
   /**
@@ -122,6 +130,9 @@ export function almacen(): Almacen {
     gastos: [],
     notificacionesLeidas: {},
     agotadoDesde: {},
+    usuarios: structuredClone(USUARIOS_DEMO),
+    usuariosEliminados: [],
+    tokensRestablecer: [],
     archivos: archivosDemo(),
     historialVaciado: {},
     imagenes: new Map(),

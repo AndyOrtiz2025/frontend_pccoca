@@ -8,7 +8,12 @@ import { firmarSesion, leerSesion } from "./session";
 describe("sesión firmada", () => {
   it("lee lo que firma", async () => {
     const token = await firmarSesion({ usuario: "paola", nombre: "Paola", rol: "paola" });
-    expect(await leerSesion(token)).toEqual({ usuario: "paola", nombre: "Paola", rol: "paola" });
+    expect(await leerSesion(token)).toEqual({
+      usuario: "paola",
+      nombre: "Paola",
+      rol: "paola",
+      version: 1,
+    });
   });
 
   it("rechaza un token alterado o vacío", async () => {

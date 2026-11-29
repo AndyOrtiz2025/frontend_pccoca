@@ -1,23 +1,60 @@
-import type { Empleado } from "@/types/usuario";
+import type { UsuarioRegistrado } from "@/types/usuario";
 
-/** Empleados de prueba para la pantalla "Usuarios" de Oscar. */
-export const EMPLEADOS_DEMO: Empleado[] = [
+/** "pccoca2026" ya cifrada (sal fija solo para los datos de prueba). */
+const DEMO =
+  "scrypt$cGNjb2NhLWRlbW8tc2FsIQ==$Quy3e3VagC7CerG1t0UWSkopr1tXehQcwQXEIoSMc6DFqmSgkz3/sbKf68gUi2bA6Ec1xJIpqG34JZVwkccExA==";
+
+const creado = "2026-01-05T15:00:00.000Z";
+
+/** Cuentas de prueba (contraseña de todas: pccoca2026). */
+export const USUARIOS_DEMO: UsuarioRegistrado[] = [
   {
-    id: "u-1",
     usuario: "carlos",
     nombre: "Carlos",
-    telefono: "5555-1020",
+    rol: "empleado",
+    telefono: "5512-3344",
+    contrasenaCifrada: DEMO,
     activo: true,
-    creado: "2026-11-01",
-    ultimoAcceso: "2026-11-26T08:02:00-06:00",
+    version: 1,
+    creado,
+    ultimoIngreso: "2026-11-28T14:02:00.000Z",
   },
   {
-    id: "u-2",
     usuario: "ana",
     nombre: "Ana",
+    rol: "empleado",
+    contrasenaCifrada: DEMO,
     activo: true,
-    creado: "2026-11-01",
-    ultimoAcceso: "2026-11-25T17:40:00-06:00",
+    version: 1,
+    creado,
   },
-  { id: "u-3", usuario: "luis", nombre: "Luis", activo: false, creado: "2026-06-10" },
+  {
+    usuario: "paola",
+    nombre: "Paola",
+    rol: "paola",
+    correo: "paola@pccoca.com",
+    contrasenaCifrada: DEMO,
+    activo: true,
+    version: 1,
+    creado,
+  },
+  {
+    usuario: "oscar",
+    nombre: "Oscar",
+    rol: "oscar",
+    correo: "oscar@pccoca.com",
+    contrasenaCifrada: DEMO,
+    activo: true,
+    version: 1,
+    creado,
+  },
+  {
+    usuario: "luis",
+    nombre: "Luis",
+    rol: "empleado",
+    contrasenaCifrada: DEMO,
+    activo: false,
+    version: 1,
+    creado: "2026-06-10T15:00:00.000Z",
+  },
 ];

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { entradaServicioSchema, entradaTramiteSchema, pagoSchema } from "./entrada.schema";
 import { cargoSchema, cuentaSchema } from "./pendiente.schema";
 import { mermaSchema, productoSchema, type ProductoInput } from "./producto.schema";
-import { nuevoEmpleadoSchema } from "./usuario.schema";
+import { crearEmpleadoSchema } from "./usuario.schema";
 
 const base: ProductoInput = {
   nombre: "Folder tamaño carta",
@@ -167,28 +167,27 @@ describe("cuentaSchema", () => {
   });
 });
 
-describe("nuevoEmpleadoSchema (Usuarios de Oscar)", () => {
-  const ok = { nombre: "Luis", usuario: "Luis.P", password: "clave2026", confirmar: "clave2026" };
+describe("crearEmpleadoSchema (Usuarios de Oscar)", () => {
+  const ok = { nombre: "Luis", usuario: "Luis.P", nueva: "clave2026", confirmar: "clave2026" };
 
   it("normaliza el usuario a minúsculas", () => {
-    const r = nuevoEmpleadoSchema.safeParse(ok);
+    const r = crearEmpleadoSchema.safeParse(ok);
     expect(r.success && r.data.usuario).toBe("luis.p");
   });
 
   it("contraseña de al menos 8, con letra y número, y que coincida", () => {
     expect(
-      nuevoEmpleadoSchema.safeParse({ ...ok, password: "corta1", confirmar: "corta1" }).success,
+      crearEmpleadoSchema.safeParse({ ...ok, nueva: "corta1", confirmar: "corta1" }).success,
     ).toBe(false);
     expect(
-      nuevoEmpleadoSchema.safeParse({ ...ok, password: "solotexto", confirmar: "solotexto" })
-        .success,
+      crearEmpleadoSchema.safeParse({ ...ok, nueva: "solotexto", confirmar: "solotexto" }).success,
     ).toBe(false);
-    expect(errores(nuevoEmpleadoSchema.safeParse({ ...ok, confirmar: "otra2026" }))).toContain(
+    expect(errores(crearEmpleadoSchema.safeParse({ ...ok, confirmar: "otra2026" }))).toContain(
       "Las contraseñas no coinciden",
     );
   });
 
   it("usuario sin espacios", () => {
-    expect(nuevoEmpleadoSchema.safeParse({ ...ok, usuario: "luis perez" }).success).toBe(false);
+    expect(crearEmpleadoSchema.safeParse({ ...ok, usuario: "luis perez" }).success).toBe(false);
   });
 });

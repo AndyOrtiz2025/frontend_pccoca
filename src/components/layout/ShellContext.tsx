@@ -14,7 +14,6 @@ export interface ShellValue {
   usuario: UsuarioShell;
   contadores: Contadores;
   abrirComentario: () => void;
-  abrirCambiarPassword: () => void;
   cerrarMenuMovil: () => void;
 }
 

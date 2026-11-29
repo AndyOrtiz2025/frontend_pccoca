@@ -1,24 +1,38 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { LoaderCircle, Lock } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { LoaderCircle, Lock, RotateCw } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { recuperarSchema } from "@/schemas/auth.schema";
 import { ocultarCorreo } from "@/lib/format";
 
-interface RecuperarFormProps {
-  /** Dentro de la app (Cambiar contraseña) no se muestra el encabezado con candado. */
-  compacto?: boolean;
-}
+/** Segundos de espera antes de poder reenviar (y el servidor deja 3 cada 15 minutos). */
+export const ESPERA_REENVIO_SEG = 60;
 
-export function RecuperarForm({ compacto }: RecuperarFormProps) {
+/** "¿Olvidaste tu contraseña?" de Paola y Oscar: pedir el enlace y reenviarlo si no llegó. */
+export function RecuperarForm() {
   const [correo, setCorreo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviadoA, setEnviadoA] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [reenviado, setReenviado] = useState(false);
+  /** Desde cuándo se puede reenviar (hora real, aunque la pestaña quede en segundo plano). */
+  const [reenviarDesde, setReenviarDesde] = useState(0);
+  const [ahora, setAhora] = useState(0);
+  const espera = Math.max(0, Math.ceil((reenviarDesde - ahora) / 1000));
 
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
+  // Cuenta regresiva del botón "Reenviar enlace": se revisa cada segundo mientras falte.
+  useEffect(() => {
+    if (reenviarDesde === 0) return;
+    const id = setInterval(() => {
+      const t = Date.now();
+      setAhora(t);
+      if (t >= reenviarDesde) clearInterval(id);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [reenviarDesde]);
+
+  async function pedirEnlace(esReenvio: boolean) {
     const datos = recuperarSchema.safeParse({ correo });
     if (!datos.success) {
       setError(datos.error.issues[0]?.message ?? "Escribe un correo válido");
@@ -27,16 +41,21 @@ export function RecuperarForm({ compacto }: RecuperarFormProps) {
     setError(null);
     setEnviando(true);
     try {
-      const res = await fetch("/api/auth/recuperar", {
+      const res = await fetch("/api/auth/password/forgot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(datos.data),
       });
       if (!res.ok) {
-        setError("No se pudo enviar el enlace. Intenta de nuevo.");
+        const cuerpo = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(cuerpo.error ?? "No se pudo enviar el enlace. Intenta de nuevo.");
         return;
       }
       setEnviadoA(ocultarCorreo(datos.data.correo));
+      setReenviado(esReenvio);
+      const t = Date.now();
+      setAhora(t);
+      setReenviarDesde(t + ESPERA_REENVIO_SEG * 1000);
     } catch {
       setError("Sin conexión con el servidor. Revisa tu internet.");
     } finally {
@@ -44,19 +63,22 @@ export function RecuperarForm({ compacto }: RecuperarFormProps) {
     }
   }
 
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    void pedirEnlace(false);
+  }
+
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
-      {!compacto && (
-        <div className="mt-4 flex flex-col items-center text-center">
-          <span className="flex size-12 items-center justify-center rounded-full bg-gold-100 text-navy-900">
-            <Lock className="size-5" />
-          </span>
-          <h1 className="mt-3 text-h2 font-semibold text-ink-strong">Recuperar contraseña</h1>
-          <p className="mt-1 text-body text-ink-muted">
-            Te enviaremos un enlace a tu correo para crear una nueva contraseña.
-          </p>
-        </div>
-      )}
+      <div className="mt-4 flex flex-col items-center text-center">
+        <span className="flex size-12 items-center justify-center rounded-full bg-gold-100 text-navy-900">
+          <Lock className="size-5" />
+        </span>
+        <h1 className="mt-3 text-h2 font-semibold text-ink-strong">Recuperar contraseña</h1>
+        <p className="mt-1 text-body text-ink-muted">
+          Te enviaremos un enlace a tu correo para crear una nueva contraseña.
+        </p>
+      </div>
 
       <Field label="Correo electrónico" error={error ?? undefined}>
         {(id, desc) => (
@@ -65,6 +87,8 @@ export function RecuperarForm({ compacto }: RecuperarFormProps) {
             type="email"
             autoComplete="email"
             value={correo}
+            // Ya enviado: para otro correo, que recargue (así no se mezcla con el reenvío).
+            readOnly={!!enviadoA}
             onChange={(e) => setCorreo(e.target.value)}
             invalid={!!error}
             aria-describedby={desc}
@@ -73,15 +97,36 @@ export function RecuperarForm({ compacto }: RecuperarFormProps) {
         )}
       </Field>
 
-      <Button type="submit" disabled={enviando} className="h-9 w-full">
-        {enviando && <LoaderCircle className="animate-spin" />}
-        Enviar enlace
-      </Button>
-
-      {enviadoA && (
-        <Alert tone="success">
-          Si el correo está registrado, te llegará el enlace. Revisa tu correo: {enviadoA}
-        </Alert>
+      {!enviadoA ? (
+        <Button type="submit" disabled={enviando} className="h-9 w-full">
+          {enviando && <LoaderCircle className="animate-spin" />}
+          Enviar enlace
+        </Button>
+      ) : (
+        <>
+          <Alert tone="success">
+            {reenviado ? "Te enviamos un enlace nuevo. " : ""}Si el correo es válido, te enviamos un
+            mensaje para continuar. Revisa {enviadoA} (el enlace vence en 30 minutos).
+          </Alert>
+          <div className="flex flex-col items-center gap-1.5 text-center">
+            <p className="text-small text-ink-muted">
+              ¿No te llegó? Revisa también la carpeta de spam.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 w-full"
+              disabled={enviando || espera > 0}
+              onClick={() => pedirEnlace(true)}
+            >
+              {enviando ? <LoaderCircle className="animate-spin" /> : <RotateCw />}
+              {espera > 0 ? `Reenviar enlace en ${espera} s` : "Reenviar enlace"}
+            </Button>
+            <p className="text-small text-ink-muted">
+              El enlace anterior deja de servir al pedir uno nuevo.
+            </p>
+          </div>
+        </>
       )}
     </form>
   );

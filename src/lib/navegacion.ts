@@ -211,8 +211,15 @@ export function paginasDeRol(rol: Rol): { href: string; titulo: string }[] {
   );
 }
 
+/** Páginas que no están en el menú lateral (se abren desde el menú del usuario). */
+const FUERA_DEL_MENU: Record<string, string> = {
+  "/paola/perfil": "Mi perfil",
+  "/oscar/perfil": "Mi perfil",
+};
+
 /** Título de la barra superior para una ruta. Usa la coincidencia más larga. */
 export function tituloDeRuta(rol: Rol, pathname: string): string {
+  if (FUERA_DEL_MENU[pathname]) return FUERA_DEL_MENU[pathname];
   const paginas = paginasDeRol(rol)
     .filter((p) => pathname === p.href || pathname.startsWith(`${p.href}/`))
     .sort((a, b) => b.href.length - a.href.length);
@@ -221,6 +228,8 @@ export function tituloDeRuta(rol: Rol, pathname: string): string {
 
 /** El ítem o subítem activo es el de coincidencia más larga con la ruta actual. */
 export function hrefActivo(rol: Rol, pathname: string): string | null {
+  // "Mi perfil" no marca ningún ítem (si no, quedaría marcado el Dashboard).
+  if (FUERA_DEL_MENU[pathname]) return null;
   const candidatos = paginasDeRol(rol)
     .map((p) => p.href)
     .filter((h) => pathname === h || pathname.startsWith(`${h}/`))
