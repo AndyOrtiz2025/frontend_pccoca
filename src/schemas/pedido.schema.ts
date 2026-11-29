@@ -4,8 +4,12 @@ const cantidad = z
   .number({ error: "Escribe la cantidad" })
   .int({ error: "La cantidad debe ser entera" })
   .min(1, { error: "La cantidad debe ser mayor a 0" })
-  .max(100_000);
-const entero = z.number({ error: "Escribe la cantidad" }).int().min(0).max(100_000);
+  .max(100_000, { error: "Revisa la cantidad: máximo 100,000" });
+const entero = z
+  .number({ error: "Escribe la cantidad" })
+  .int()
+  .min(0)
+  .max(100_000, { error: "Revisa la cantidad: máximo 100,000" });
 const dinero = z
   .number({ error: "Escribe el costo" })
   .min(0, { error: "El costo no puede ser negativo" })

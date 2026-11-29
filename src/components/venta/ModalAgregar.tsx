@@ -8,7 +8,10 @@ import {
   cantidadCon,
   etiquetaPresentacion,
   nombrePaquete,
+  nombreSueltas,
+  nombreUnidad,
   pluralPaquete,
+  tieneUnidadPropia,
 } from "@/lib/presentacion";
 import { presentacionesPermitidas, tiposPermitidos, validarLinea } from "@/lib/reglas/carrito";
 import { centavos } from "@/lib/reglas/dinero";
@@ -136,17 +139,21 @@ export function ModalAgregar({
               value={presentacion}
               onChange={setPresentacion}
               options={[
-                { value: "unidad", label: "Por unidad" },
+                { value: "unidad", label: etiquetaPresentacion(producto, "unidad") },
                 {
                   value: "paquete",
-                  label: `${etiquetaPresentacion(producto, "paquete")} (${producto.fraccionable.unidadesPorPaquete} u.)`,
+                  label: `${etiquetaPresentacion(producto, "paquete")} (${
+                    tieneUnidadPropia(producto)
+                      ? cantidadCon(producto, "unidad", producto.fraccionable.unidadesPorPaquete)
+                      : `${producto.fraccionable.unidadesPorPaquete} u.`
+                  })`,
                 },
               ]}
               className="w-full"
             />
             <p className="text-small text-ink-muted tabular">
-              {formatQ(producto.precio)} por unidad · {formatQ(producto.fraccionable.precioPaquete)}{" "}
-              por {paquete}
+              {formatQ(producto.precio)} por {nombreUnidad(producto).toLowerCase()} ·{" "}
+              {formatQ(producto.fraccionable.precioPaquete)} por {paquete}
             </p>
           </div>
         )}
@@ -155,6 +162,9 @@ export function ModalAgregar({
           <div className="flex flex-col gap-1.5">
             <span id="cantidad-label" className="text-small font-medium text-ink">
               Cantidad
+              {presentacion === "unidad" && tieneUnidadPropia(producto) && (
+                <> ({pluralPaquete(nombreUnidad(producto)).toLowerCase()})</>
+              )}
             </span>
             <div
               className="flex items-center gap-1.5"
@@ -218,13 +228,13 @@ export function ModalAgregar({
             }
           >
             {d.sinPaquetes
-              ? `Se agotaron las unidades sueltas y no quedan ${pluralPaquete(nombrePaquete(producto)).toLowerCase()} sin abrir.`
-              : "No quedan unidades sueltas."}
+              ? `No quedan ${nombreSueltas(producto)} ni ${pluralPaquete(nombrePaquete(producto)).toLowerCase()} sin abrir.`
+              : `No quedan ${nombreSueltas(producto)}.`}
           </Alert>
         )}
         {producto.fraccionable && presentacion === "unidad" && !d.sinSueltas && !d.sinPaquetes && (
           <p className="flex items-center justify-between gap-3 text-small text-ink-muted">
-            ¿No alcanzan las unidades sueltas?
+            ¿No alcanza lo que hay suelto?
             <Button size="sm" variant="outline" onClick={abrir} disabled={abriendo}>
               {abriendo ? <LoaderCircle className="animate-spin" /> : <Boxes />}
               Abrir 1 {paquete}

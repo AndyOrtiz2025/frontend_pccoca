@@ -43,7 +43,7 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { descargarArchivo } from "@/lib/compartir";
 import { diaDeGuatemala } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
-import { cantidadCon, nombrePaquete } from "@/lib/presentacion";
+import { cantidadCon, nombrePaquete, tieneUnidadPropia } from "@/lib/presentacion";
 import { postApi } from "@/lib/http";
 import { normalizar } from "@/lib/reglas/busqueda";
 import { nivelProducto } from "@/lib/reglas/inventario";
@@ -510,7 +510,12 @@ function FilaProducto({
             <p className="text-small text-ink-muted">
               <span className="font-mono">{p.codigo}</span>
               {p.subcategoria && ` · ${p.subcategoria}`}
-              {p.fraccionable && ` · ${nombrePaquete(p)} de ${p.fraccionable.unidadesPorPaquete}`}
+              {p.fraccionable &&
+                ` · ${nombrePaquete(p)} de ${
+                  tieneUnidadPropia(p)
+                    ? cantidadCon(p, "unidad", p.fraccionable.unidadesPorPaquete)
+                    : p.fraccionable.unidadesPorPaquete
+                }`}
             </p>
           </div>
         </div>

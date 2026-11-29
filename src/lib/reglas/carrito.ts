@@ -1,4 +1,4 @@
-import { nombrePaquete } from "@/lib/presentacion";
+import { nombrePaquete, nombreUnidad, tieneUnidadPropia } from "@/lib/presentacion";
 import type {
   Comprobante,
   LineaCarrito,
@@ -18,6 +18,7 @@ type ProductoCarrito = Pick<
   | "precio"
   | "mayoreo"
   | "fraccionable"
+  | "nombreUnidad"
   | "aplicaConsumoInterno"
 >;
 
@@ -142,6 +143,8 @@ export function generarComprobante(
       nombre: l.producto.nombre,
       presentacion: l.presentacion,
       ...(l.presentacion === "paquete" && { nombrePaquete: nombrePaquete(l.producto) }),
+      ...(l.presentacion === "unidad" &&
+        tieneUnidadPropia(l.producto) && { nombreUnidad: nombreUnidad(l.producto) }),
       cantidad: l.cantidad,
       precioUnitario: l.precioUnitario,
       subtotal: l.subtotal,

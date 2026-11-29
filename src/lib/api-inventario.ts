@@ -2,7 +2,7 @@ import "server-only";
 import type { Rol } from "@/lib/auth/roles";
 import { SinPermisoError } from "@/lib/api";
 import { almacen } from "@/lib/mocks/store";
-import { nombrePaquete, pluralPaquete } from "@/lib/presentacion";
+import { nombrePaquete, pluralPaquete, sueltasCon } from "@/lib/presentacion";
 import { centavos } from "@/lib/reglas/dinero";
 import { nivelProducto, unidadesDisponibles } from "@/lib/reglas/inventario";
 import { CATEGORIAS_DE, mesDe, type Dueno } from "@/lib/reglas/reportes";
@@ -52,7 +52,7 @@ function detalleStock(p: Producto) {
   if (p.stock.tipo !== "fraccionable") return undefined;
   const nombre = nombrePaquete(p).toLowerCase();
   const { paquetes, sueltas } = p.stock;
-  return `${paquetes} ${paquetes === 1 ? nombre : pluralPaquete(nombre).toLowerCase()} + ${sueltas} suelta${sueltas === 1 ? "" : "s"}`;
+  return `${paquetes} ${paquetes === 1 ? nombre : pluralPaquete(nombre).toLowerCase()} + ${sueltasCon(p, sueltas)}`;
 }
 
 /** Pantalla 28: cuánto hay, cuánto vale y qué se perdió este mes (Paola y Oscar, lo suyo). */

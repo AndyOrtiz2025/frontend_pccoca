@@ -17,7 +17,7 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { diaDeGuatemala } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, postApi } from "@/lib/http";
-import { cantidadCon, nombrePaquete } from "@/lib/presentacion";
+import { cantidadCon, nombrePaquete, nombreUnidad } from "@/lib/presentacion";
 import { AvisosCosto } from "./AvisosCosto";
 import { buscarPorEscaneo, buscarProductos } from "@/lib/reglas/busqueda";
 import { centavos } from "@/lib/reglas/dinero";
@@ -390,10 +390,10 @@ export function ModalCompra({
                             <option value="paquete">
                               {nombrePaquete(p)} ({p.fraccionable.unidadesPorPaquete} u.)
                             </option>
-                            <option value="unidad">Unidad</option>
+                            <option value="unidad">{nombreUnidad(p)}</option>
                           </Select>
                         ) : (
-                          <span className="text-ink-muted">Unidad</span>
+                          <span className="text-ink-muted">{nombreUnidad(p)}</span>
                         )}
                       </td>
                       <td className="px-2 py-2">

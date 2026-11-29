@@ -38,6 +38,28 @@ export const PRODUCTOS_DEMO: Producto[] = [
     activo: true,
   },
   {
+    // Se vende por yarda: rollo de 50 yardas.
+    id: "p-lib-0080",
+    codigo: "LIB-0080",
+    codigoBarras: "LIB-0080",
+    nombre: "Nylon adhesivo transparente",
+    categoria: "libreria",
+    subcategoria: "Forros",
+    nombreUnidad: "Yarda",
+    precio: 6,
+    costo: 3.5,
+    aplicaConsumoInterno: false,
+    fraccionable: {
+      unidadesPorPaquete: 50,
+      nombrePaquete: "Rollo",
+      precioPaquete: 250,
+      costoPaquete: 175,
+    },
+    stock: { tipo: "fraccionable", paquetes: 2, sueltas: 18, referenciaPaquetes: 3 },
+    proveedorId: "prov-1",
+    activo: true,
+  },
+  {
     id: "p-lib-0035",
     codigo: "LIB-0035",
     codigoBarras: "LIB-0035",

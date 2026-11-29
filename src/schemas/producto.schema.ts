@@ -13,11 +13,26 @@ const dinero = (campo: string) =>
       },
     );
 
+/** Tope de cualquier cantidad de stock: más que esto es un error de dedo. */
+export const MAX_CANTIDAD = 100_000;
+/** Tope de unidades por paquete (un rollo de 305 m, una resma de 500 hojas…). */
+export const MAX_POR_PAQUETE = 10_000;
+
 const entero = (campo: string) =>
   z
     .number({ error: `${campo}: escribe un número` })
     .int(`${campo} debe ser entero`)
-    .nonnegative();
+    .nonnegative(`${campo} no puede ser negativo`)
+    .max(MAX_CANTIDAD, `${campo}: máximo ${MAX_CANTIDAD.toLocaleString("en-US")}`);
+
+/** "Caja", "Metro", "Yarda"…: solo letras, de 2 a 20. */
+const nombreMedida = (vacio: string) =>
+  z
+    .string()
+    .trim()
+    .min(2, vacio)
+    .max(20, "Máximo 20 letras")
+    .regex(/^[\p{L} ]+$/u, "Solo letras");
 
 /** Código interno: LIB-0034, TEC-0012, VAR-0003. */
 export const CODIGO_REGEX = /^(LIB|TEC|VAR)-\d{4}$/;
@@ -49,29 +64,37 @@ export const productoSchema = z
     costo: dinero("El costo").optional(),
     mayoreo: z
       .object({
-        desde: z.number().int().min(2, "El mayoreo aplica desde 2 unidades o más"),
+        desde: z
+          .number()
+          .int()
+          .min(2, "El mayoreo aplica desde 2 unidades o más")
+          .max(MAX_POR_PAQUETE, "Revisa desde cuántas aplica el mayoreo"),
         precio: dinero("El precio de mayoreo"),
       })
       .optional(),
+    /** Cómo se llama lo que se vende suelto ("Metro", "Yarda"…). Vacío o "Unidad": unidad. */
+    nombreUnidad: nombreMedida("Escribe cómo se llama la unidad").optional(),
     aplicaConsumoInterno: z.boolean(),
     fraccionable: z
       .object({
-        unidadesPorPaquete: z.number().int().min(2, "Un paquete debe traer al menos 2 unidades"),
+        unidadesPorPaquete: z
+          .number()
+          .int()
+          .min(2, "Un paquete debe traer al menos 2 unidades")
+          .max(MAX_POR_PAQUETE, `Máximo ${MAX_POR_PAQUETE.toLocaleString("en-US")} por paquete`),
         /** "Caja", "Bolsa", "Resma"… o el que escriba Paola en "Otro". */
-        nombrePaquete: z
-          .string()
-          .trim()
-          .min(2, "Escribe cómo se llama el paquete")
-          .max(20, "Máximo 20 letras")
-          .regex(/^[\p{L} ]+$/u, "Solo letras")
-          .optional(),
+        nombrePaquete: nombreMedida("Escribe cómo se llama el paquete").optional(),
         precioPaquete: dinero("El precio por paquete").refine(
           (n) => n > 0,
           "El precio por paquete debe ser mayor a 0",
         ),
         mayoreoPaquete: z
           .object({
-            desde: z.number().int().min(2, "El mayoreo aplica desde 2 o más"),
+            desde: z
+              .number()
+              .int()
+              .min(2, "El mayoreo aplica desde 2 o más")
+              .max(MAX_POR_PAQUETE, "Revisa desde cuántas aplica el mayoreo"),
             precio: dinero("El precio de mayoreo"),
           })
           .optional(),
@@ -88,7 +111,9 @@ export const productoSchema = z
     /** Fraccionable: unidades sueltas de un paquete ya abierto. Solo al crear. */
     sueltasIniciales: entero("Las unidades sueltas").optional(),
     /** Total "lleno" para el semáforo (unidades o paquetes). Si falta, se usa el stock inicial. */
-    stockReferencia: entero("El stock de referencia").optional(),
+    stockReferencia: entero("El stock ideal")
+      .min(1, "El stock ideal debe ser al menos 1")
+      .optional(),
     proveedorId: z.string().max(60).optional(),
   })
   .superRefine((p, ctx) => {
@@ -137,6 +162,16 @@ export const productoSchema = z
         message: "El código de la caja debe ser distinto al de la unidad",
       });
     }
+    const porPaquete = p.fraccionable?.unidadesPorPaquete;
+    if (porPaquete && (p.sueltasIniciales ?? 0) >= porPaquete) {
+      // Antes se recortaba sin avisar (305 de un rollo de 305 quedaba en 304).
+      const paq = (p.fraccionable?.nombrePaquete || "paquete").toLowerCase();
+      ctx.addIssue({
+        code: "custom",
+        path: ["sueltasIniciales"],
+        message: `Deben ser menos de ${porPaquete}: si está completo, cuéntalo como ${paq} sin abrir`,
+      });
+    }
     if (p.aplicaConsumoInterno && p.categoria === "varios") {
       ctx.addIssue({
         code: "custom",
@@ -151,7 +186,11 @@ export type ProductoInput = z.infer<typeof productoSchema>;
 export const mermaSchema = z.object({
   productoId: z.string().min(1),
   presentacion: z.enum(["unidad", "paquete"]),
-  cantidad: z.number().int().positive("La cantidad debe ser mayor a 0"),
+  cantidad: z
+    .number()
+    .int()
+    .positive("La cantidad debe ser mayor a 0")
+    .max(MAX_CANTIDAD, "Revisa la cantidad"),
   motivo: z.string().trim().min(3, "Escribe el motivo (ej. dañado, vencido, humedad)").max(200),
 });
 export type MermaInput = z.infer<typeof mermaSchema>;

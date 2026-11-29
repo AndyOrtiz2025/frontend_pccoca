@@ -1,6 +1,7 @@
 import { formatQ } from "@/lib/format";
 import type { Comprobante } from "@/types/movimiento";
 import {
+  cantidadLinea,
   fechaComprobante,
   NEGOCIO,
   nombreLinea,
@@ -92,7 +93,7 @@ export async function crearPdfComprobante(c: Comprobante): Promise<Blob> {
     }
     doc.setFontSize(8);
     doc.setTextColor(...GRIS);
-    doc.text(`${l.cantidad} × ${formatQ(l.precioUnitario)}`, MARGEN, y);
+    doc.text(`${cantidadLinea(l)} × ${formatQ(l.precioUnitario)}`, MARGEN, y);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
     doc.setTextColor(...NAVY);

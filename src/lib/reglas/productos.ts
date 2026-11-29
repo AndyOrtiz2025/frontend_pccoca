@@ -1,7 +1,7 @@
 import type { ProductoInput } from "@/schemas/producto.schema";
 import type { Categoria, Producto, Stock } from "@/types/producto";
 import { PREFIJO_CODIGO } from "@/types/producto";
-import { cantidadCon } from "@/lib/presentacion";
+import { cantidadCon, sueltasCon } from "@/lib/presentacion";
 import { centavos } from "./dinero";
 import { nivelProducto } from "./inventario";
 
@@ -66,6 +66,11 @@ function camposEditables(datos: ProductoInput) {
     codigoBarras: datos.codigoBarras || datos.codigo,
     nombre: datos.nombre,
     descripcion: datos.descripcion || undefined,
+    // "Unidad" es lo de siempre: no se guarda.
+    nombreUnidad:
+      datos.nombreUnidad && datos.nombreUnidad.toLowerCase() !== "unidad"
+        ? datos.nombreUnidad
+        : undefined,
     subcategoria: datos.subcategoria || undefined,
     precio: centavos(datos.precio),
     mayoreo: datos.mayoreo
@@ -171,11 +176,9 @@ export function resumenInventario(productos: Producto[]): ResumenInventario {
 
 /** "9 sueltas · 19 cajas" o "18 unidades". */
 export function describirStock(p: Producto): string {
-  if (p.stock.tipo === "simple") {
-    return `${p.stock.disponible} ${p.stock.disponible === 1 ? "unidad" : "unidades"}`;
-  }
+  if (p.stock.tipo === "simple") return cantidadCon(p, "unidad", p.stock.disponible);
   const { paquetes, sueltas } = p.stock;
-  return `${sueltas} ${sueltas === 1 ? "suelta" : "sueltas"} · ${cantidadCon(p, "paquete", paquetes)}`;
+  return `${sueltasCon(p, sueltas)} · ${cantidadCon(p, "paquete", paquetes)}`;
 }
 
 /** Inventario como CSV (separado por comas, con BOM para que Excel respete las tildes). */

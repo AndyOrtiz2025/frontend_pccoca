@@ -18,7 +18,7 @@ import { Button, Card, Chip, Field, Input, Select, Textarea, useToast } from "@/
 import { ImagenProducto } from "@/components/venta/ImagenProducto";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { ErrorApi, pedirApi } from "@/lib/http";
-import { cantidadCon, nombrePaquete } from "@/lib/presentacion";
+import { cantidadCon, nombrePaquete, nombreUnidad } from "@/lib/presentacion";
 import { buscarPorEscaneo, buscarProductos } from "@/lib/reglas/busqueda";
 import { sugerirPedido } from "@/lib/reglas/pedidos";
 import { describirStock } from "@/lib/reglas/productos";
@@ -413,10 +413,12 @@ export function FormPedido({
                                 <option value="paquete">
                                   {nombrePaquete(p)} ({p.fraccionable.unidadesPorPaquete} u.)
                                 </option>
-                                <option value="unidad">Unidad</option>
+                                <option value="unidad">{nombreUnidad(p)}</option>
                               </Select>
                             ) : (
-                              <span className="text-ink-muted">Unidad</span>
+                              <span className="text-ink-muted">
+                                {p ? nombreUnidad(p) : "Unidad"}
+                              </span>
                             )}
                           </td>
                           <td className="px-2 py-2">

@@ -6,7 +6,7 @@ import { LoaderCircle, PackageMinus } from "lucide-react";
 import { Button, Field, Input, Modal, SegmentedControl, Textarea, useToast } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
-import { nombrePaquete, pluralPaquete } from "@/lib/presentacion";
+import { nombrePaquete, nombreSueltas, pluralPaquete } from "@/lib/presentacion";
 import { ErrorApi, postApi } from "@/lib/http";
 import { describirStock } from "@/lib/reglas/productos";
 import type { Presentacion, Producto } from "@/types/producto";
@@ -77,7 +77,7 @@ export function ModalMerma({ producto: p, onClose }: { producto: Producto; onClo
           <SegmentedControl
             ariaLabel="Qué se perdió"
             options={[
-              { value: "unidad", label: "Unidades sueltas" },
+              { value: "unidad", label: mayuscula(nombreSueltas(p)) },
               {
                 value: "paquete",
                 label: `${pluralPaquete(nombrePaquete(p))} (${p.fraccionable.unidadesPorPaquete} u.)`,
@@ -140,3 +140,5 @@ export function ModalMerma({ producto: p, onClose }: { producto: Producto; onClo
     </Modal>
   );
 }
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

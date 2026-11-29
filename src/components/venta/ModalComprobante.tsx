@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CircleCheck, Download, LoaderCircle, Printer, Send, Share2, X } from "lucide-react";
 import { Button, CapaImpresion, useToast } from "@/components/ui";
 import {
+  cantidadLinea,
   fechaComprobante,
   NEGOCIO,
   nombreArchivoComprobante,
@@ -160,7 +161,7 @@ function Ticket({ c }: { c: Comprobante }) {
             <p className="text-body text-ink-strong">{nombreLinea(l)}</p>
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-small text-ink-muted tabular">
-                {l.cantidad} × {formatQ(l.precioUnitario)}
+                {cantidadLinea(l)} × {formatQ(l.precioUnitario)}
               </span>
               <span className="text-body font-semibold whitespace-nowrap text-ink-strong tabular">
                 {formatQ(l.subtotal)}

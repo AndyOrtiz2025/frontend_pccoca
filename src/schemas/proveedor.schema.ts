@@ -46,7 +46,11 @@ const dinero = z
   .min(0, { error: "El costo no puede ser negativo" })
   .max(100_000)
   .refine((n) => Math.round(n * 100) === n * 100, { error: "Máximo 2 decimales" });
-const entero = z.number({ error: "Escribe la cantidad" }).int().min(0).max(100_000);
+const entero = z
+  .number({ error: "Escribe la cantidad" })
+  .int()
+  .min(0)
+  .max(100_000, { error: "Revisa la cantidad: máximo 100,000" });
 
 /** Registrar compra: el costo lo pone Paola (es lo que pagó); el stock lo suma el servidor. */
 export const compraSchema = z.object({
