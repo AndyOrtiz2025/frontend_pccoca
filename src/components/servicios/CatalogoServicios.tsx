@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Plus, Send, Wrench } from "lucide-react";
 import { Button, Card, Chip, SearchInput } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { formatPrecio, formatQ } from "@/lib/format";
 import { normalizar } from "@/lib/reglas/busqueda";
 import type { ServicioTecnico } from "@/types/servicio";
@@ -45,24 +46,10 @@ export function CatalogoServicios({ servicios }: { servicios: ServicioTecnico[] 
       ) : (
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {visibles.map((s) => (
-            <article
+            <TarjetaServicio
               key={s.id}
-              className="flex flex-col rounded-md border border-gray-200 bg-white p-4 shadow-sm"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gold-100 text-navy-900">
-                  <IconoServicio nombre={s.icono} className="size-5" />
-                </span>
-                <div className="min-w-0">
-                  <h3 className="text-body leading-snug font-semibold text-ink-strong">
-                    {s.nombre}
-                  </h3>
-                  <p className="mt-1 text-small text-ink-muted">
-                    {s.descripcion ?? "Oscar revisa el equipo y dice cuánto cobrar."}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+              servicio={s}
+              acciones={
                 <Button
                   size="sm"
                   variant="outline"
@@ -71,9 +58,8 @@ export function CatalogoServicios({ servicios }: { servicios: ServicioTecnico[] 
                 >
                   <Send /> Enviar entrada
                 </Button>
-                <PrecioServicio servicio={s} />
-              </div>
-            </article>
+              }
+            />
           ))}
         </div>
       )}
@@ -89,8 +75,67 @@ export function CatalogoServicios({ servicios }: { servicios: ServicioTecnico[] 
   );
 }
 
+/** Tarjeta del catálogo de servicios: ícono, nombre, descripción, precio y sus botones. */
+export function TarjetaServicio({
+  servicio: s,
+  acciones,
+  apagado,
+  extra,
+}: {
+  servicio: ServicioTecnico;
+  acciones: ReactNode;
+  /** Desactivado: se ve en gris (solo en el catálogo de Oscar). */
+  apagado?: boolean;
+  /** Algo debajo del precio (ej. el último cambio de precio). */
+  extra?: ReactNode;
+}) {
+  return (
+    <article
+      aria-label={s.nombre}
+      className={cn(
+        "flex flex-col rounded-md border border-t-[3px] border-gray-200 p-4 shadow-sm",
+        apagado ? "border-t-gray-300 bg-gray-100" : "border-t-gold-500 bg-white",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <span
+          className={cn(
+            "flex size-11 shrink-0 items-center justify-center rounded-full",
+            apagado ? "bg-gray-200 text-ink-muted" : "bg-gold-100 text-navy-900",
+          )}
+        >
+          <IconoServicio nombre={s.icono} className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <h3
+            className={cn(
+              "text-body leading-snug font-semibold",
+              apagado ? "text-ink-muted" : "text-ink-strong",
+            )}
+          >
+            {s.nombre}
+          </h3>
+          <p className="mt-1 text-small text-ink-muted">
+            {s.descripcion ?? "Oscar revisa el equipo y dice cuánto cobrar."}
+          </p>
+        </div>
+      </div>
+      <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+        <div className="flex flex-wrap gap-1.5">{acciones}</div>
+        <div className="text-right">
+          <PrecioServicio servicio={s} />
+          {s.precio.nota && (
+            <p className="mt-0.5 max-w-52 text-badge text-ink-muted">{s.precio.nota}</p>
+          )}
+          {extra}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 /** Opciones con su precio, precio fijo o "Según revisión" si Oscar lo define al ver el equipo. */
-function PrecioServicio({ servicio }: { servicio: ServicioTecnico }) {
+export function PrecioServicio({ servicio }: { servicio: ServicioTecnico }) {
   if (servicio.opciones?.length) {
     return (
       <ul className="text-right">

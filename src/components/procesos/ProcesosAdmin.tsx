@@ -72,14 +72,21 @@ function nombreCorto(p: EnProceso) {
  * Pantalla 21 (Paola) / 25 (Oscar): expedientes activos. Cambiar estado, notas para el mostrador
  * y cuánto cobrar. Lo que se marca "Listo" le aparece al Empleado para entregar.
  */
-export function ProcesosAdmin({ procesos }: { procesos: EnProceso[] }) {
+export function ProcesosAdmin({
+  procesos,
+  tipo = "tramite",
+}: {
+  procesos: EnProceso[];
+  /** Paola: trámites; Oscar: servicios (los textos cambian aunque la lista esté vacía). */
+  tipo?: EnProceso["tipo"];
+}) {
   const router = useRouter();
   const [pestana, setPestana] = useState<Pestana>("todos");
   const [consulta, setConsulta] = useState("");
   const [grupo, setGrupo] = useState("");
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
 
-  const esTramite = procesos[0]?.tipo !== "servicio";
+  const esTramite = tipo === "tramite";
   const grupos = useMemo(() => [...new Set(procesos.map(grupoDe))].sort(), [procesos]);
   const contar = (e: Pestana) =>
     e === "todos" ? procesos.length : procesos.filter((p) => p.estado === e).length;
@@ -460,7 +467,9 @@ function FormCobro({
             <Input
               id={fid}
               maxLength={80}
-              placeholder="Ej. Incluye boleta"
+              placeholder={
+                p.tipo === "tramite" ? "Ej. Incluye boleta" : "Ej. Incluye cambio de pantalla"
+              }
               value={detalle}
               onChange={(e) => setDetalle(e.target.value)}
             />
@@ -538,7 +547,11 @@ function Notas({ proceso: p, onCambio }: { proceso: EnProceso; onCambio: () => v
               aria-describedby={desc}
               rows={2}
               maxLength={300}
-              placeholder="Ej. Falta confirmar correo de SAT"
+              placeholder={
+                p.tipo === "tramite"
+                  ? "Ej. Falta confirmar correo de SAT"
+                  : "Ej. Falta el repuesto, llega el jueves"
+              }
               value={texto}
               onChange={(e) => {
                 setTexto(e.target.value);

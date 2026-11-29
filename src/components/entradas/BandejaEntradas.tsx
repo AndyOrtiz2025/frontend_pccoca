@@ -69,8 +69,11 @@ function ChipPago({ pago }: { pago: PagoEntrada }) {
 export function BandejaEntradas({
   entradas,
   enProcesoHref,
+  tipo = "tramite",
 }: {
   entradas: Entrada[];
+  /** Paola recibe trámites y Oscar servicios. */
+  tipo?: Entrada["tipo"];
   /** A dónde ir después de pasar una entrada a En proceso. */
   enProcesoHref: string;
 }) {
@@ -168,7 +171,7 @@ export function BandejaEntradas({
         <div className="px-4 py-3">
           <SearchInput
             aria-label="Buscar entrada"
-            placeholder="Buscar cliente, trámite o quién la recibió"
+            placeholder={`Buscar cliente, ${tipo === "tramite" ? "trámite" : "equipo"} o quién la recibió`}
             value={consulta}
             onChange={(ev) => setConsulta(ev.target.value)}
             className="w-full max-w-sm"

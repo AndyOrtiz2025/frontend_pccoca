@@ -1,6 +1,5 @@
 import "server-only";
 import type { Rol } from "@/lib/auth/roles";
-import { SERVICIOS_DEMO } from "@/lib/mocks/servicios";
 import { detectarTipo, MAX_ARCHIVOS, MAX_BYTES_ARCHIVO, nombreSeguro } from "@/lib/archivos";
 import { formatQ } from "@/lib/format";
 import { almacen } from "@/lib/mocks/store";
@@ -80,7 +79,7 @@ import type {
 import type { EstadoProceso } from "@/types/estados";
 import type { EnProceso, ServicioEnProceso, TramiteEnProceso } from "@/types/proceso";
 import type { Categoria, Producto, ProductoVenta } from "@/types/producto";
-import type { ServicioTecnico } from "@/types/servicio";
+import { servicioActivo, type ServicioTecnico } from "@/types/servicio";
 import {
   tramiteActivo,
   type CambioPrecioTramite,
@@ -1583,10 +1582,13 @@ export async function eliminarModuloTramite(rol: Rol, id: string) {
   a.modulosTramite = a.modulosTramite.filter((m) => m.id !== id);
 }
 
-/** Catálogo de servicios técnicos. Paola no tiene acceso (sección 10.3). */
+/**
+ * Catálogo de servicios técnicos que ve el empleado: solo los activos. Paola no tiene acceso
+ * (sección 10.3); Oscar administra el catálogo completo en api-servicios.
+ */
 export async function obtenerServicios(rol: Rol): Promise<ServicioTecnico[]> {
   if (rol === "paola") throw new SinPermisoError();
-  return SERVICIOS_DEMO;
+  return almacen().servicios.filter(servicioActivo);
 }
 
 /**
@@ -1881,8 +1883,9 @@ export async function crearEntradaServicio(
   let servicio: ServicioTecnico | undefined;
   let cobro: EntradaServicio["cobro"];
   if (datos.servicioId) {
-    servicio = SERVICIOS_DEMO.find((s) => s.id === datos.servicioId);
-    if (!servicio) throw new ReglaNegocioError("Ese servicio ya no existe");
+    servicio = almacen().servicios.find((s) => s.id === datos.servicioId);
+    if (!servicio || !servicioActivo(servicio))
+      throw new ReglaNegocioError("Ese servicio ya no se ofrece");
     try {
       cobro = cobroDeServicio(servicio, datos.opcionId);
     } catch (e) {
