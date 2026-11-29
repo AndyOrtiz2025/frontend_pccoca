@@ -13,20 +13,18 @@ test.describe("Devoluciones de clientes", () => {
       ],
     });
     const comprobante = (await venta.json()).comprobante;
-    const numero = comprobante.id
-      .replace(/^V-/, "")
-      .replace(/[^a-zA-Z0-9]/g, "")
-      .slice(0, 8)
-      .toUpperCase();
+    const numero: string = comprobante.numero;
+    expect(numero).toMatch(/^\d{6}$/);
     const usb = comprobante.lineas.find((l: { codigo: string }) =>
       l.codigo.startsWith("TEC"),
     ).precioUnitario;
 
     await page.goto("/empleado/devoluciones");
-    await page.getByLabel("No. del comprobante").fill("ZZZZ9999");
+    await page.getByLabel("No. del comprobante").fill("999999");
     await page.getByRole("button", { name: "Buscar venta" }).click();
     await expect(page.getByText("No hay ninguna venta con ese número")).toBeVisible();
-    await page.getByLabel("No. del comprobante").fill(numero.toLowerCase());
+    // Se puede escribir sin los ceros de adelante.
+    await page.getByLabel("No. del comprobante").fill(String(Number(numero)));
     await page.getByLabel("No. del comprobante").press("Enter");
     await expect(page.getByText("Dentro del plazo: compró hoy")).toBeVisible();
     await expect(page.getByText("Pagó Q 15.00 c/u · puede devolver 2")).toBeVisible();
@@ -68,7 +66,7 @@ test.describe("Devoluciones de clientes", () => {
     await ticket.getByRole("button", { name: "Nueva devolución" }).click();
 
     // La misma venta ya no se puede devolver otra vez.
-    await page.getByLabel("No. del comprobante").fill(numero);
+    await page.getByLabel("No. del comprobante").fill(`No. ${numero}`);
     await page.getByLabel("No. del comprobante").press("Enter");
     await expect(page.getByText("Ya se devolvió completo")).toHaveCount(2);
 

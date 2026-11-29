@@ -5,7 +5,6 @@ import {
   fechaComprobante,
   NEGOCIO,
   nombreLinea,
-  numeroComprobante,
   totalArticulos,
 } from "./comprobante";
 
@@ -31,7 +30,7 @@ export async function crearPdfComprobante(c: Comprobante): Promise<Blob> {
   const alto = 92 + altoLineas + (c.vale ? 8.4 : 0);
 
   const doc = new jsPDF({ unit: "mm", format: [ANCHO, alto] });
-  doc.setProperties({ title: `Comprobante ${numeroComprobante(c)} · PC Coca` });
+  doc.setProperties({ title: `Comprobante ${c.numero} · PC Coca` });
   let y = 12;
   const centro = ANCHO / 2;
   const derecha = ANCHO - MARGEN;
@@ -76,7 +75,7 @@ export async function crearPdfComprobante(c: Comprobante): Promise<Blob> {
   doc.text("COMPROBANTE DE VENTA", centro, y, { align: "center" });
   y += 5;
   doc.setFont("helvetica", "normal");
-  dato("No.", numeroComprobante(c));
+  dato("No.", c.numero);
   dato("Fecha", fechaComprobante(c));
   dato("Atendió", c.atendio);
   y += 0.8;

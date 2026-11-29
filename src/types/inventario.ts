@@ -21,7 +21,7 @@ export type TipoEventoHistorial =
 export interface EventoHistorial {
   fecha: string;
   tipo: TipoEventoHistorial;
-  /** Ej. "Comprobante 3F2A9C1B", "Importadora Xela · FAC-8941", "Humedad". */
+  /** Ej. "Comprobante 000245", "Importadora Xela · FAC-8941", "Humedad". */
   detalle?: string;
   cambio: CambioStock;
   registradoPor: string;

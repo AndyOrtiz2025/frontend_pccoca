@@ -64,7 +64,11 @@ import type {
 } from "@/types/proveedor";
 import type { CompraInput, ProveedorInput, ResolverReclamoInput } from "@/schemas/proveedor.schema";
 import { aplicarCompra, construirHistorial, sumarAlStock } from "@/lib/reglas/compras";
-import { numeroComprobante } from "@/lib/comprobante";
+import {
+  formatoNumeroComprobante,
+  leerNumeroComprobante,
+  siguienteNumeroComprobante,
+} from "@/lib/comprobante";
 import { diaDeGuatemala } from "@/lib/fechas";
 import type { ArchivoAdjunto, Entrada, EntradaServicio, EntradaTramite } from "@/types/entrada";
 import type { EntradaServicioInput, EntradaTramiteInput } from "@/schemas/entrada.schema";
@@ -629,16 +633,13 @@ export async function buscarVentaParaDevolucion(
   numero: string,
   ahora = new Date(),
 ): Promise<VentaParaDevolucion | null> {
-  const n = numero
-    .trim()
-    .toUpperCase()
-    .replace(/^NO\.?\s*/, "");
-  if (!/^[A-Z0-9]{4,12}$/.test(n)) return null;
-  const c = almacen().comprobantes.find((x) => numeroComprobante(x) === n);
+  const n = leerNumeroComprobante(numero);
+  if (!n) return null;
+  const c = almacen().comprobantes.find((x) => x.numero === n);
   if (!c) return null;
   return {
     id: c.id,
-    numero: numeroComprobante(c),
+    numero: c.numero,
     fecha: c.fecha,
     atendio: c.atendio,
     dias: diasEntre(diaDeGuatemala(c.fecha), diaDeGuatemala(ahora)),
@@ -780,6 +781,7 @@ export async function registrarDevolucion(
   );
   const llevo = generarComprobante(calculado, {
     id: "x",
+    numero: "",
     fecha: "",
     atendio: "",
     usuario: "",
@@ -800,7 +802,7 @@ export async function registrarDevolucion(
     usuario: vendedor.usuario,
     ...(comprobante && {
       comprobanteId: comprobante.id,
-      numeroCompra: numeroComprobante(comprobante),
+      numeroCompra: comprobante.numero,
     }),
     fechaCompra,
     dias,
@@ -1156,7 +1158,7 @@ export async function obtenerHistorialProducto(
           fecha: c.fecha,
           presentacion: l.presentacion,
           cantidad: l.cantidad,
-          comprobante: numeroComprobante(c),
+          comprobante: c.numero,
           por: c.atendio,
         })),
     ),
@@ -1628,8 +1630,15 @@ export async function registrarVenta(
     const error = validarVale(subtotal, costo, vale.monto);
     if (error) throw new ReglaNegocioError(error);
   }
+  // El número se aparta aquí, pero el contador solo sube si de verdad hay comprobante (un
+  // carrito de solo consumo interno o merma no gasta número).
+  const numero = siguienteNumeroComprobante(
+    a.contadores.comprobante,
+    new Set(a.comprobantes.map((c) => c.numero)),
+  );
   const comprobante = generarComprobante(calculado, {
     id: `V-${crypto.randomUUID()}`,
+    numero: formatoNumeroComprobante(numero),
     fecha,
     atendio: vendedor.nombre,
     usuario: vendedor.usuario,
@@ -1651,6 +1660,7 @@ export async function registrarVenta(
   for (const [id, stock] of nuevosStocks) porId.get(id)!.stock = stock;
   if (comprobante) {
     a.comprobantes.push(comprobante);
+    a.contadores.comprobante = numero;
     // El costo de ese día, para que la ganancia del reporte no cambie si después sube el costo.
     a.costosVenta[comprobante.id] = comprobante.lineas.map((l) =>
       costoActual(porId.get(l.productoId!), l.presentacion),

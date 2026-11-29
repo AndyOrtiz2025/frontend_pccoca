@@ -28,7 +28,8 @@ import { ENTRADAS_DEMO, PROCESOS_DEMO } from "./procesos";
 import { PRODUCTOS_DEMO } from "./productos";
 import { COMPRAS_DEMO, PEDIDOS_DEMO, PROVEEDORES_DEMO, RECLAMOS_DEMO } from "./proveedores";
 import { MODULOS_TRAMITE_DEMO, TRAMITES_DEMO } from "./tramites";
-import { ventasDemo, ventasHistorialDemo } from "./ventas";
+import { formatoNumeroComprobante } from "@/lib/comprobante";
+import { ventasDemo, ventasHistorialDemo, type VentaDemo } from "./ventas";
 import type { GastosMes } from "@/types/reporte";
 
 /** Movimiento que no es venta: consumo interno o merma (secciones 11.4 y 11.7). */
@@ -64,6 +65,11 @@ interface Almacen {
   servicios: ServicioTecnico[];
   cambiosPrecioServicio: CambioPrecioServicio[];
   comprobantes: Comprobante[];
+  /**
+   * Último número que se dio a cada tipo de documento (como `document_counters` del backend).
+   * El de comprobante sube con cada venta que genera comprobante.
+   */
+  contadores: { comprobante: number };
   movimientos: MovimientoRegistrado[];
   conversiones: ConversionRegistrada[];
   entradas: Entrada[];
@@ -120,8 +126,17 @@ interface Almacen {
  */
 const g = globalThis as unknown as { __pccocaAlmacen?: Almacen };
 
+/** Las ventas de prueba reciben su número en orden de fecha: la más antigua es la 000001. */
+function numerarVentas(ventas: VentaDemo[]): Comprobante[] {
+  return [...ventas]
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))
+    .map((v, i) => ({ ...v, numero: formatoNumeroComprobante(i + 1) }));
+}
+
 export function almacen(): Almacen {
-  g.__pccocaAlmacen ??= {
+  if (g.__pccocaAlmacen) return g.__pccocaAlmacen;
+  const comprobantes = numerarVentas([...ventasHistorialDemo(), ...ventasDemo()]);
+  g.__pccocaAlmacen = {
     productos: structuredClone(PRODUCTOS_DEMO),
     proveedores: structuredClone(PROVEEDORES_DEMO),
     compras: structuredClone(COMPRAS_DEMO),
@@ -133,7 +148,8 @@ export function almacen(): Almacen {
     cambiosPrecioTramite: [],
     servicios: structuredClone(SERVICIOS_DEMO),
     cambiosPrecioServicio: [],
-    comprobantes: [...ventasHistorialDemo(), ...ventasDemo()],
+    comprobantes,
+    contadores: { comprobante: comprobantes.length },
     movimientos: movimientosDemo(),
     conversiones: [],
     entradas: structuredClone(ENTRADAS_DEMO),

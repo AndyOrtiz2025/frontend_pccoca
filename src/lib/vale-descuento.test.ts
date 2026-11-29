@@ -7,7 +7,6 @@ import {
   revisarVale,
 } from "./api";
 import { obtenerReporte } from "./api-reportes";
-import { numeroComprobante } from "./comprobante";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
   cobradoDeLinea,
@@ -96,7 +95,7 @@ describe("vale en la venta", () => {
 
   it("devolución: vale lo que pagó de verdad y en partes suma exacto", async () => {
     const { comprobante } = await registrarVenta(compra, carlos, ahora, vale);
-    const buscada = await buscarVentaParaDevolucion(numeroComprobante(comprobante!), ahora);
+    const buscada = await buscarVentaParaDevolucion(comprobante!.numero, ahora);
     expect(buscada!.lineas[0]!.precioUnitario).toBe(11.85);
     const devolver = async () =>
       registrarDevolucion(

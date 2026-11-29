@@ -136,6 +136,7 @@ describe("generarComprobante (sección 11.3)", () => {
     );
     const c = generarComprobante(calc, {
       id: "c-1",
+      numero: "000001",
       fecha: "2026-11-26T12:40:00-06:00",
       atendio: "Carlos",
       usuario: "carlos",
@@ -143,6 +144,7 @@ describe("generarComprobante (sección 11.3)", () => {
     expect(c.lineas).toHaveLength(1);
     expect(c.total).toBe(130);
     expect(c.atendio).toBe("Carlos");
+    expect(c.numero).toBe("000001");
   });
 
   it("consumo interno o merma solos no generan comprobante", () => {
@@ -151,7 +153,13 @@ describe("generarComprobante (sección 11.3)", () => {
       productos,
     );
     expect(
-      generarComprobante(calc, { id: "c-2", fecha: "", atendio: "Ana", usuario: "ana" }),
+      generarComprobante(calc, {
+        id: "c-2",
+        numero: "000002",
+        fecha: "",
+        atendio: "Ana",
+        usuario: "ana",
+      }),
     ).toBeNull();
   });
 });

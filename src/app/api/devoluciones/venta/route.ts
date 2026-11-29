@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buscarVentaParaDevolucion } from "@/lib/api";
 import { exigirSesion } from "@/lib/auth/respuestas";
 
-/** Buscar la venta por el número del comprobante: ?numero=3F2A9C1B */
+/** Buscar la venta por el número del comprobante: ?numero=000245 (también 245 o "No. 000245") */
 export async function GET(request: NextRequest) {
   const sesion = await exigirSesion(["empleado"]);
   if (sesion instanceof NextResponse) return sesion;

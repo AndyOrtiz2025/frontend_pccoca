@@ -313,11 +313,12 @@ export function FormDevolucion() {
                       <Input
                         id={id}
                         autoComplete="off"
-                        placeholder="Ej. 3F2A9C1B"
-                        maxLength={12}
+                        inputMode="numeric"
+                        placeholder="Ej. 000245"
+                        maxLength={14}
                         value={numero}
-                        onChange={(e) => setNumero(e.target.value.toUpperCase())}
-                        className="font-mono uppercase"
+                        onChange={(e) => setNumero(e.target.value)}
+                        className="font-mono"
                       />
                     )}
                   </Field>
