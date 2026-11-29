@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   obtenerCatalogoVenta,
-  obtenerEmpleados,
   obtenerEntradas,
   obtenerCuentas,
   obtenerProcesos,
@@ -9,6 +8,7 @@ import {
   obtenerServicios,
   SinPermisoError,
 } from "./api";
+import { obtenerEmpleados } from "./api-usuarios";
 
 describe("permisos de la capa de datos (sección 17)", () => {
   it("el catálogo de venta nunca trae costo", async () => {

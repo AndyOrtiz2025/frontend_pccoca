@@ -20,8 +20,12 @@ function vigente(clave: string, ahora: number) {
   return reg;
 }
 
-export function estaBloqueado(claves: string[], ahora = Date.now()): boolean {
-  return claves.some((c) => (vigente(c, ahora)?.fallos ?? 0) >= MAX_INTENTOS);
+export function estaBloqueado(
+  claves: string[],
+  ahora = Date.now(),
+  maximo = MAX_INTENTOS,
+): boolean {
+  return claves.some((c) => (vigente(c, ahora)?.fallos ?? 0) >= maximo);
 }
 
 export function registrarFallo(claves: string[], ahora = Date.now()) {

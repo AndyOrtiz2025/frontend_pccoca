@@ -2,8 +2,9 @@
 
 import { useCerrarFuera } from "@/hooks/useCerrarFuera";
 import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
-import { Camera, ChevronDown, KeyRound, LogOut } from "lucide-react";
+import { Camera, ChevronDown, UserRound, LogOut } from "lucide-react";
 import { useToast } from "@/components/ui";
 import { AvatarCuadrado } from "./AvatarCuadrado";
 import { useShell } from "./ShellContext";
@@ -17,7 +18,7 @@ const opcion =
  * su contraseña la administra Oscar desde "Usuarios".
  */
 export function MenuUsuario() {
-  const { rol, usuario, abrirCambiarPassword } = useShell();
+  const { rol, usuario } = useShell();
   const router = useRouter();
   const toast = useToast();
   const [abierto, setAbierto] = useState(false);
@@ -85,17 +86,14 @@ export function MenuUsuario() {
                 >
                   <Camera /> Cambiar foto
                 </button>
-                <button
-                  type="button"
+                <Link
+                  href={`/${rol}/perfil`}
                   role="menuitem"
                   className={opcion}
-                  onClick={() => {
-                    setAbierto(false);
-                    abrirCambiarPassword();
-                  }}
+                  onClick={() => setAbierto(false)}
                 >
-                  <KeyRound /> Cambiar contraseña
-                </button>
+                  <UserRound /> Mi perfil y contraseña
+                </Link>
               </>
             )}
             <button type="button" role="menuitem" className={opcion} onClick={salir}>

@@ -5,7 +5,6 @@ import { detectarTipo, MAX_ARCHIVOS, MAX_BYTES_ARCHIVO, nombreSeguro } from "@/l
 import { formatQ } from "@/lib/format";
 import { almacen } from "@/lib/mocks/store";
 import { centavos } from "@/lib/reglas/dinero";
-import { EMPLEADOS_DEMO } from "@/lib/mocks/usuarios";
 import { calcularCarrito, generarComprobante, validarLinea } from "@/lib/reglas/carrito";
 import { calcularPrecio } from "@/lib/reglas/precios";
 import {
@@ -86,7 +85,6 @@ import {
   type ModuloTramite,
   type Tramite,
 } from "@/types/tramite";
-import type { Empleado } from "@/types/usuario";
 
 /**
  * Capa de datos: el ÚNICO lugar donde las pantallas piden información.
@@ -1607,12 +1605,6 @@ function tipoDeResponsable(rol: Rol): "tramite" | "servicio" {
   if (rol === "paola") return "tramite";
   if (rol === "oscar") return "servicio";
   throw new SinPermisoError();
-}
-
-/** Usuarios: solo Oscar los administra. */
-export async function obtenerEmpleados(rol: Rol): Promise<Empleado[]> {
-  if (rol !== "oscar") throw new SinPermisoError();
-  return EMPLEADOS_DEMO;
 }
 
 // ─── Mutaciones ───────────────────────────────────────────────

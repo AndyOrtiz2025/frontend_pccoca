@@ -2,14 +2,19 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 export type Perfil = "empleado" | "paola" | "oscar";
 
-/** Usuario de prueba por perfil (src/lib/auth/mock-users.ts). */
+/** Usuario de prueba por perfil (src/lib/mocks/usuarios.ts). */
 const USUARIO: Record<Perfil, string> = { empleado: "carlos", paola: "paola", oscar: "oscar" };
 
 /** Entra con un perfil y espera su pantalla de inicio. */
-export async function entrar(page: Page, perfil: Perfil, usuario = USUARIO[perfil]) {
+export async function entrar(
+  page: Page,
+  perfil: Perfil,
+  usuario = USUARIO[perfil],
+  contrasena = "pccoca2026",
+) {
   await page.goto(`/login/${perfil}`);
   await page.getByLabel("Usuario").fill(usuario);
-  await page.getByLabel("Contraseña", { exact: true }).fill("pccoca2026");
+  await page.getByLabel("Contraseña", { exact: true }).fill(contrasena);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await page.waitForURL(`**/${perfil}`);
   // Que termine de cargar el inicio, para que una navegación que venga después no se pise con él.

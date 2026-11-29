@@ -11,6 +11,8 @@ export interface Sesion {
   usuario: string;
   nombre: string;
   rol: Rol;
+  /** Versión de la cuenta al entrar: si después cambian la contraseña o lo desactivan, ya no vale. */
+  version?: number;
 }
 
 function clave() {
@@ -26,7 +28,7 @@ function clave() {
 }
 
 export async function firmarSesion(sesion: Sesion): Promise<string> {
-  return new SignJWT({ nombre: sesion.nombre, rol: sesion.rol })
+  return new SignJWT({ nombre: sesion.nombre, rol: sesion.rol, v: sesion.version ?? 1 })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(sesion.usuario)
     .setIssuedAt()
@@ -40,7 +42,8 @@ export async function leerSesion(token: string | undefined): Promise<Sesion | nu
   try {
     const { payload } = await jwtVerify(token, clave(), { algorithms: ["HS256"] });
     if (!payload.sub || typeof payload.nombre !== "string" || !esRol(payload.rol)) return null;
-    return { usuario: payload.sub, nombre: payload.nombre, rol: payload.rol };
+    const version = typeof payload.v === "number" ? payload.v : 1;
+    return { usuario: payload.sub, nombre: payload.nombre, rol: payload.rol, version };
   } catch {
     return null;
   }

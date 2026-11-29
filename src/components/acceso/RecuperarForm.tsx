@@ -27,13 +27,14 @@ export function RecuperarForm({ compacto }: RecuperarFormProps) {
     setError(null);
     setEnviando(true);
     try {
-      const res = await fetch("/api/auth/recuperar", {
+      const res = await fetch("/api/auth/password/forgot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(datos.data),
       });
       if (!res.ok) {
-        setError("No se pudo enviar el enlace. Intenta de nuevo.");
+        const cuerpo = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(cuerpo.error ?? "No se pudo enviar el enlace. Intenta de nuevo.");
         return;
       }
       setEnviadoA(ocultarCorreo(datos.data.correo));
@@ -80,7 +81,8 @@ export function RecuperarForm({ compacto }: RecuperarFormProps) {
 
       {enviadoA && (
         <Alert tone="success">
-          Si el correo está registrado, te llegará el enlace. Revisa tu correo: {enviadoA}
+          Si el correo es válido, te enviamos un mensaje para continuar. Revisa {enviadoA} (el
+          enlace vence en 30 minutos).
         </Alert>
       )}
     </form>

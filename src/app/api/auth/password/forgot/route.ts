@@ -1,0 +1,43 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { solicitarRestablecer } from "@/lib/api-usuarios";
+import { guardarUltimoEnlace } from "@/lib/auth/enlaces-prueba";
+import { estaBloqueado, registrarFallo } from "@/lib/auth/rate-limit";
+import { recuperarSchema } from "@/schemas/auth.schema";
+
+/** Mensaje igual exista o no el correo: así nadie averigua qué correos están registrados. */
+const MENSAJE_GENERICO = "Si el correo es válido, te enviamos un mensaje para continuar.";
+/** Enlaces que se pueden pedir cada 15 minutos (por IP y por correo). */
+const MAX_PEDIDOS = 3;
+
+/**
+ * "Olvidé mi contraseña" (Paola y Oscar). Equivale a POST /api/v1/auth/password/forgot del backend.
+ */
+export async function POST(request: NextRequest) {
+  const datos = recuperarSchema.safeParse(await request.json().catch(() => null));
+  if (!datos.success) {
+    return NextResponse.json({ error: "Escribe un correo válido" }, { status: 400 });
+  }
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const claves = [`olvido-ip:${ip}`, `olvido-correo:${datos.data.correo.toLowerCase()}`];
+  if (estaBloqueado(claves, Date.now(), MAX_PEDIDOS)) {
+    return NextResponse.json(
+      { error: "Ya pediste varios enlaces. Espera 15 minutos e intenta de nuevo." },
+      { status: 429 },
+    );
+  }
+  registrarFallo(claves);
+
+  // TODO(backend): llamar a `${BACKEND_URL}/api/v1/auth/password/forgot`, que manda el correo.
+  const token = solicitarRestablecer(datos.data.correo);
+  if (token) {
+    const enlace = `${request.nextUrl.origin}/restablecer?token=${token}`;
+    // Sin backend no hay correo: el enlace se muestra en la terminal de `npm run dev`.
+    if (process.env.NODE_ENV !== "production") {
+      console.info(
+        `\n[PC Coca] Enlace para crear nueva contraseña (vence en 30 min):\n${enlace}\n`,
+      );
+    }
+    guardarUltimoEnlace(enlace);
+  }
+  return NextResponse.json({ mensaje: MENSAJE_GENERICO });
+}

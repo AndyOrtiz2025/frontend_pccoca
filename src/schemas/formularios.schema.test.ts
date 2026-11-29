@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cambioEstadoSchema, cobroSchema, notaProcesoSchema } from "./proceso.schema";
 import { compraSchema, proveedorSchema, resolverReclamoSchema } from "./proveedor.schema";
 import { subcategoriaSchema } from "./subcategoria.schema";
-import { nuevoEmpleadoSchema } from "./usuario.schema";
+import { crearEmpleadoSchema } from "./usuario.schema";
 import { ventaSchema } from "./venta.schema";
 
 const mensaje = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
@@ -124,10 +124,10 @@ describe("venta.schema", () => {
 
 describe("usuario.schema", () => {
   it("las contraseñas deben coincidir", () => {
-    const r = nuevoEmpleadoSchema.safeParse({
+    const r = crearEmpleadoSchema.safeParse({
       nombre: "Ana",
       usuario: "Ana.Ruiz",
-      password: "clave1234",
+      nueva: "clave1234",
       confirmar: "clave12345",
     });
     expect(r.success).toBe(false);
