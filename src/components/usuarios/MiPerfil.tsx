@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, LoaderCircle, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
+import { KeyRound, LoaderCircle, Mail, Phone, Save, UserRound } from "lucide-react";
 import { Button, Card, Field, Input, useToast } from "@/components/ui";
 import { PERFILES } from "@/lib/auth/roles";
 import { pedirApi, postApi } from "@/lib/http";
@@ -249,10 +249,6 @@ function CambiarContrasena() {
           error={errores.confirmar}
         />
       </div>
-      <p className="flex items-start gap-2 rounded-md border border-gold-200 bg-gold-50 px-3 py-2 text-small text-ink">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-navy-900" />
-        Tu contraseña se guarda cifrada: nadie más la puede ver, ni Oscar ni Paola.
-      </p>
     </Seccion>
   );
 }
