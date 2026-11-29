@@ -70,7 +70,6 @@ export function ListaPedidos({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Pedidos por llegar"
           value={String(abiertos.length)}
           detail={
@@ -81,21 +80,18 @@ export function ListaPedidos({
           icon={<ClipboardList />}
         />
         <KpiCard
-          tono="azul"
           label="Productos por llegar"
           value={String(porLlegar)}
           detail="Sumando todos los pedidos abiertos"
           icon={<PackageSearch />}
         />
         <KpiCard
-          tono="morado"
           label="Recibidos este mes"
           value={String(recibidosMes)}
           detail="Pedidos completos o cerrados"
           icon={<PackageCheck />}
         />
         <KpiCard
-          tono="verde"
           label="Pasan hoy con pedido"
           value={String(llegaHoy.length)}
           detail={llegaHoy.length ? llegaHoy.map((p) => p.nombre).join(", ") : "Ninguno"}

@@ -33,28 +33,24 @@ export function PendientesPaola({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Por cobrar"
           value={formatQ(resumen.porCobrar)}
           detail="Suma de todos los saldos"
           icon={<Wallet />}
         />
         <KpiCard
-          tono="azul"
           label="Cuentas con saldo"
           value={String(resumen.cuentasConSaldo)}
           detail={`De ${cuentas.length} cuentas`}
           icon={<Users />}
         />
         <KpiCard
-          tono="morado"
           label="Fiado este mes"
           value={formatQ(resumen.fiadoMes)}
           detail="Lo que se llevaron a cuenta"
           icon={<Receipt />}
         />
         <KpiCard
-          tono="verde"
           label="Cobrado este mes"
           value={formatQ(resumen.cobradoMes)}
           detail="Abonos y pagos"

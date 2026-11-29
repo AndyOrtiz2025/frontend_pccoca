@@ -31,12 +31,12 @@ export function CardBody({ className, ...props }: HTMLAttributes<HTMLDivElement>
 }
 
 /**
- * Franja del título de una sección, con el mismo color crema de "Mi perfil" (solo separa
+ * Franja del título de una sección, en celeste suave, igual en todo el sistema (solo separa
  * visualmente; las letras no cambian). Va en el primer hijo de la tarjeta, por eso redondea solo
  * arriba. La línea de abajo reemplaza la del contenido que sigue (para que no queden dos).
  */
 export const ENCABEZADO_SECCION =
-  "rounded-t-md border-b border-gray-200 bg-gold-50 [&+*]:border-t-0";
+  "rounded-t-md border-b border-celeste-borde bg-celeste [&+*]:border-t-0";
 
 /** Igual, para la franja de pestañas de una lista (las pestañas ya traen su línea de abajo). */
-export const ENCABEZADO_PESTANAS = "rounded-t-md bg-gold-50";
+export const ENCABEZADO_PESTANAS = "rounded-t-md bg-celeste";

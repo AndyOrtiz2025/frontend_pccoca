@@ -151,7 +151,6 @@ export function DashboardAdmin({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Ventas de hoy"
           value={formatQ(d.hoy.total)}
           detail={`${d.hoy.ventas} venta${d.hoy.ventas === 1 ? "" : "s"} · ${esPaola ? "Librería y Varios" : "Tecnología"}`}
@@ -159,7 +158,6 @@ export function DashboardAdmin({
         />
         <Link href={`${base}/${esPaola ? "tramites" : "servicios"}/en-proceso`} className="block">
           <KpiCard
-            tono="azul"
             label={esPaola ? "Trámites en proceso" : "Servicios en proceso"}
             value={String(d.enProceso.total)}
             detail={`${d.enProceso.listos} listo${d.enProceso.listos === 1 ? "" : "s"} para entregar`}
@@ -169,7 +167,6 @@ export function DashboardAdmin({
         </Link>
         <Link href={`${base}/${esPaola ? "tramites" : "servicios"}/entradas`} className="block">
           <KpiCard
-            tono="morado"
             label="Entradas sin leer"
             value={String(d.entradasSinLeer)}
             detail={d.entradasSinLeer ? "Del mostrador, por revisar" : "Todo revisado"}
@@ -179,7 +176,6 @@ export function DashboardAdmin({
         </Link>
         <Link href={`${base}/comentarios`} className="block">
           <KpiCard
-            tono="verde"
             label="Comentarios por atender"
             value={String(d.comentariosPorAtender)}
             detail={d.comentariosPorAtender ? "De los empleados" : "Nada pendiente"}

@@ -180,28 +180,24 @@ export function ReporteVista({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Ingresos del mes"
           value={formatQ(r.ingresos)}
           detail={`Mes anterior: ${formatQ(r.anterior.ingresos)}`}
           icon={<Banknote />}
         />
         <KpiCard
-          tono="azul"
           label="Ganancia de productos"
           value={formatQ(r.gananciaProductos)}
           detail={`Vendido ${formatQ(r.ventasProductos)} − costo ${formatQ(r.costoVendido)}`}
           icon={<TrendingUp />}
         />
         <KpiCard
-          tono="morado"
           label="Gastos del mes"
           value={formatQ(r.gastos.total)}
           detail={`Incluye ${formatQ(r.gastos.insumos)} de insumos`}
           icon={<Wallet />}
         />
         <KpiCard
-          tono="verde"
           label="Ganancia neta"
           value={formatQ(r.gananciaNeta)}
           detail={`Mes anterior: ${formatQ(r.anterior.gananciaNeta)}`}

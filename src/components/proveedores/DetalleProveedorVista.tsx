@@ -199,28 +199,24 @@ export function DetalleProveedorVista({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Comprado este mes"
           value={formatQ(p.totalMes)}
           detail={`${p.comprasMes} ${p.comprasMes === 1 ? "compra" : "compras"}`}
           icon={<ShoppingCart />}
         />
         <KpiCard
-          tono="azul"
           label="Compras en el año"
           value={String(detalle.comprasAnio)}
           detail={p.ultimaCompra ? `Última: ${formatFecha(p.ultimaCompra)}` : "Sin compras"}
           icon={<Receipt />}
         />
         <KpiCard
-          tono="morado"
           label="Productos que surte"
           value={String(detalle.productosQueSurte)}
           detail="Con este proveedor o comprados aquí"
           icon={<Package />}
         />
         <KpiCard
-          tono="verde"
           label="Reclamos pendientes"
           value={String(pendientes.length)}
           detail={pendientes.length ? "Mercadería dañada por resolver" : "Sin reclamos"}

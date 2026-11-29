@@ -108,7 +108,6 @@ export function ProcesosAdmin({
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Total en cola"
           value={String(procesos.length)}
           detail={
@@ -121,21 +120,18 @@ export function ProcesosAdmin({
           icon={<FolderOpen />}
         />
         <KpiCard
-          tono="azul"
           label="Recibidos"
           value={String(contar("recibido"))}
           detail="Por empezar"
           icon={<Inbox />}
         />
         <KpiCard
-          tono="dorado"
           label="En proceso"
           value={String(contar("en_proceso"))}
           detail="Trabajando en ellos"
           icon={<RefreshCw />}
         />
         <KpiCard
-          tono="morado"
           label="Listos para entregar"
           value={String(contar("listo"))}
           detail="Ya los ve el mostrador"

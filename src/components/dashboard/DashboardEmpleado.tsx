@@ -141,7 +141,6 @@ export function DashboardEmpleado({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Mis ventas de hoy"
           value={formatQ(ventas.total)}
           detail={
@@ -152,14 +151,12 @@ export function DashboardEmpleado({
           icon={<Receipt />}
         />
         <KpiCard
-          tono="azul"
           label="Productos vendidos hoy"
           value={String(ventas.unidades)}
           detail="Unidades, paquetes y cajas"
           icon={<Package />}
         />
         <KpiCard
-          tono="morado"
           label="Listos para entregar"
           value={String(listos.length)}
           detail={
@@ -175,7 +172,6 @@ export function DashboardEmpleado({
           icon={<CircleCheck />}
         />
         <KpiCard
-          tono="verde"
           label="Por cobrar en Pendientes"
           value={formatQ(pendientes.total)}
           detail={

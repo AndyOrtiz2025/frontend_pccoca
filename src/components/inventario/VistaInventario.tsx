@@ -103,28 +103,24 @@ export function VistaInventario({ inventario: inv }: { inventario: Inventario })
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Valor a costo"
           value={formatQ(inv.valorCosto)}
           detail={`${inv.unidades} unidades en bodega`}
           icon={<Boxes />}
         />
         <KpiCard
-          tono="azul"
           label="Valor a precio de venta"
           value={formatQ(inv.valorPrecio)}
           detail={`Si se vendiera todo: ${formatQ(inv.valorPrecio - inv.valorCosto)} de ganancia`}
           icon={<Tag />}
         />
         <KpiCard
-          tono="morado"
           label="Stock bajo o agotado"
           value={`${inv.conteo.bajo + inv.conteo.agotado}`}
           detail={`${inv.conteo.agotado} agotado${inv.conteo.agotado === 1 ? "" : "s"} · ${inv.conteo.ok} bien`}
           icon={<PackageX />}
         />
         <KpiCard
-          tono="verde"
           label="Mermas del mes"
           value={formatQ(inv.mermas.valor)}
           detail={`${inv.mermas.lista.length} registro${inv.mermas.lista.length === 1 ? "" : "s"} (a precio de venta)`}
