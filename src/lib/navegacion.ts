@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bell,
   BookOpen,
   Clock,
   Contact,
@@ -18,7 +19,8 @@ import {
 import type { Rol } from "@/lib/auth/roles";
 
 /** Claves de los contadores que muestra el menú (los calcula obtenerContadores en lib/api.ts). */
-export type ClaveContador = "pendientes" | "carrito" | "entradas" | "comentarios";
+export type ClaveContador =
+  "pendientes" | "carrito" | "entradas" | "comentarios" | "notificaciones";
 
 export interface SubItem {
   label: string;
@@ -145,6 +147,12 @@ export const MENU: Record<Rol, GrupoMenu[]> = {
           href: "/paola/comentarios",
           contador: "comentarios",
         },
+        {
+          label: "Notificaciones",
+          icon: Bell,
+          href: "/paola/notificaciones",
+          contador: "notificaciones",
+        },
         { label: "Block de notas", icon: StickyNote, href: "/paola/notas" },
       ],
     },
@@ -192,6 +200,12 @@ export const MENU: Record<Rol, GrupoMenu[]> = {
           icon: MessageSquare,
           href: "/oscar/comentarios",
           contador: "comentarios",
+        },
+        {
+          label: "Notificaciones",
+          icon: Bell,
+          href: "/oscar/notificaciones",
+          contador: "notificaciones",
         },
         { label: "Reportes mensuales", icon: BarChart3, href: "/oscar/reportes" },
         { label: "Block de notas", icon: StickyNote, href: "/oscar/notas" },

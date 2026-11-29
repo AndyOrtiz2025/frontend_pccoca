@@ -48,7 +48,10 @@ export function Topbar({ onAbrirMenu }: TopbarProps) {
           </Link>
         )}
 
-        <Campanita sinLeer={contadores.notificaciones ?? 0} />
+        <Campanita
+          sinLeer={contadores.notificaciones ?? 0}
+          verTodas={esEmpleado ? undefined : `/${rol}/notificaciones`}
+        />
 
         <span aria-hidden className="mx-1 hidden h-6 w-px bg-gray-200 sm:block" />
         <MenuUsuario />

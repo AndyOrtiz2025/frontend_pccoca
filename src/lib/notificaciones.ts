@@ -19,9 +19,15 @@ export interface Notificacion {
   leida: boolean;
 }
 
-/** Solo se muestran los avisos de los últimos días; lo viejo ya no se lista. */
-const DIAS_VISIBLES = 30;
-const MAXIMO = 30;
+/**
+ * Limpieza automática para no acumular basura: las no leídas se borran solas al mes y las
+ * leídas a los 15 días de leerlas.
+ */
+export const DIAS_NO_LEIDAS = 30;
+export const DIAS_LEIDAS = 15;
+/** La campanita muestra solo las más nuevas; la pestaña Notificaciones, todas. */
+const MAXIMO_CAMPANITA = 30;
+const DIA_MS = 86_400_000;
 
 const agotado = (p: Producto) =>
   unidadesDisponibles(p.stock, p.fraccionable?.unidadesPorPaquete) <= 0;
@@ -128,34 +134,76 @@ function avisosDe(rol: Rol, usuario: string): Omit<Notificacion, "leida">[] {
   return [...entradas, ...comentarios, ...devoluciones, ...agotados];
 }
 
-/** Avisos de la campanita de este usuario, los más nuevos primero. */
+const haceDias = (ahora: Date, dias: number) =>
+  new Date(ahora.getTime() - dias * DIA_MS).toISOString();
+
+/** Quita lo guardado de avisos que ya no pueden salir (para que no crezca sin fin). */
+function podar(registro: Record<string, string> | undefined, desde: string) {
+  return Object.fromEntries(Object.entries(registro ?? {}).filter(([, f]) => f >= desde));
+}
+
+/**
+ * Todos los avisos vigentes de este usuario, los más nuevos primero. No salen los que eliminó,
+ * las no leídas de hace más de un mes ni las leídas hace más de 15 días.
+ */
+export function todasLasNotificaciones(
+  rol: Rol,
+  usuario: string,
+  ahora = new Date(),
+): Notificacion[] {
+  sincronizarAgotados(ahora);
+  const a = almacen();
+  const leidas = a.notificacionesLeidas[usuario] ?? {};
+  const eliminadas = a.notificacionesEliminadas[usuario] ?? {};
+  const desdeNoLeidas = haceDias(ahora, DIAS_NO_LEIDAS);
+  const desdeLeidas = haceDias(ahora, DIAS_LEIDAS);
+  return (
+    avisosDe(rol, usuario)
+      // Las fechas vienen con distintos husos ("-06:00", "Z"): se pasan todas a UTC para compararlas.
+      .map((n) => ({ ...n, fecha: new Date(n.fecha).toISOString() }))
+      .filter((n) => !eliminadas[n.id])
+      .flatMap(({ _leida, ...n }: Omit<Notificacion, "leida"> & { _leida?: boolean }) => {
+        // Lo que ya abrió en su pantalla (una entrada, un comentario) cuenta como leído desde su fecha.
+        const leidaEn = leidas[n.id] ?? (_leida ? n.fecha : undefined);
+        if (leidaEn ? leidaEn < desdeLeidas : n.fecha < desdeNoLeidas) return [];
+        return [{ ...n, leida: !!leidaEn }];
+      })
+      .sort((x, y) => y.fecha.localeCompare(x.fecha))
+  );
+}
+
+/** Avisos de la campanita de este usuario (los más nuevos) y cuántos hay sin leer en total. */
 export function listarNotificaciones(
   rol: Rol,
   usuario: string,
   ahora = new Date(),
-): { lista: Notificacion[]; sinLeer: number } {
-  sincronizarAgotados(ahora);
-  const leidas = new Set(almacen().notificacionesLeidas[usuario] ?? []);
-  const desde = new Date(ahora.getTime() - DIAS_VISIBLES * 86_400_000).toISOString();
-  const lista = avisosDe(rol, usuario)
-    // Las fechas vienen con distintos husos ("-06:00", "Z"): se pasan todas a UTC para compararlas.
-    .map((n) => ({ ...n, fecha: new Date(n.fecha).toISOString() }))
-    .filter((n) => n.fecha >= desde)
-    .sort((x, y) => y.fecha.localeCompare(x.fecha))
-    .slice(0, MAXIMO)
-    .map(({ _leida, ...n }: Omit<Notificacion, "leida"> & { _leida?: boolean }) => ({
-      ...n,
-      // Lo que ya abrió en su pantalla (una entrada, un comentario) cuenta como leído.
-      leida: leidas.has(n.id) || !!_leida,
-    }));
-  return { lista, sinLeer: lista.filter((n) => !n.leida).length };
+): { lista: Notificacion[]; sinLeer: number; total: number } {
+  const todas = todasLasNotificaciones(rol, usuario, ahora);
+  return {
+    lista: todas.slice(0, MAXIMO_CAMPANITA),
+    sinLeer: todas.filter((n) => !n.leida).length,
+    total: todas.length,
+  };
 }
 
 export function notificacionesSinLeer(rol: Rol, usuario: string, ahora = new Date()): number {
   return listarNotificaciones(rol, usuario, ahora).sinLeer;
 }
 
-/** Marca como leídas las indicadas, o todas las que se ven ahora. Cada usuario las suyas. */
+/** Ids pedidos que de verdad son avisos vigentes de este usuario (o todos los que cumplen `filtro`). */
+function idsPropios(
+  rol: Rol,
+  usuario: string,
+  ids: string[] | ((n: Notificacion) => boolean),
+  ahora: Date,
+) {
+  const vigentes = todasLasNotificaciones(rol, usuario, ahora);
+  return typeof ids === "function"
+    ? vigentes.filter(ids).map((n) => n.id)
+    : ids.filter((id) => vigentes.some((n) => n.id === id));
+}
+
+/** Marca como leídas las indicadas, o todas. Cada usuario las suyas. */
 export function marcarNotificacionesLeidas(
   rol: Rol,
   usuario: string,
@@ -163,9 +211,30 @@ export function marcarNotificacionesLeidas(
   ahora = new Date(),
 ) {
   const a = almacen();
-  const visibles = listarNotificaciones(rol, usuario, ahora).lista.map((n) => n.id);
-  const nuevas = ids === "todas" ? visibles : ids.filter((id) => visibles.includes(id));
-  const actuales = a.notificacionesLeidas[usuario] ?? [];
-  // Se guardan las últimas 300: lo más viejo ya no se muestra de todos modos.
-  a.notificacionesLeidas[usuario] = [...new Set([...actuales, ...nuevas])].slice(-300);
+  const nuevas = idsPropios(rol, usuario, ids === "todas" ? (n) => !n.leida : ids, ahora);
+  const registro = podar(
+    a.notificacionesLeidas[usuario],
+    haceDias(ahora, DIAS_NO_LEIDAS + DIAS_LEIDAS),
+  );
+  for (const id of nuevas) registro[id] ??= ahora.toISOString();
+  a.notificacionesLeidas[usuario] = registro;
+}
+
+/** Elimina las indicadas, o todas las leídas. Ya no vuelven a salir. Devuelve cuántas. */
+export function eliminarNotificaciones(
+  rol: Rol,
+  usuario: string,
+  ids: string[] | "leidas",
+  ahora = new Date(),
+): number {
+  const a = almacen();
+  const quitar = idsPropios(rol, usuario, ids === "leidas" ? (n) => n.leida : ids, ahora);
+  // Un aviso eliminado no puede volver a salir pasado el mes: ahí ya se puede olvidar.
+  const registro = podar(
+    a.notificacionesEliminadas[usuario],
+    haceDias(ahora, DIAS_NO_LEIDAS + DIAS_LEIDAS),
+  );
+  for (const id of quitar) registro[id] = ahora.toISOString();
+  a.notificacionesEliminadas[usuario] = registro;
+  return quitar.length;
 }
