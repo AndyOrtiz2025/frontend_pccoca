@@ -25,6 +25,7 @@ test.describe("Recordatorios", () => {
     await expect(page.getByText(/^Te lo recuerdo el/)).toBeVisible();
     await expect(proximos.getByRole("article", { name: /Declaración/ })).toContainText("Pospuesto");
     await expect(yaToca).toHaveCount(0);
+    await expect(declaracion.getByRole("button", { name: "Hecho" })).toBeVisible();
 
     // Nuevo: hoy a las 00:00 (ya pasó), cada mes, que insista cada 2 horas.
     await page.getByRole("button", { name: "Nuevo recordatorio" }).click();
@@ -60,6 +61,8 @@ test.describe("Recordatorios", () => {
     await expect(proximos.getByRole("article", { name: "Pagar el internet" })).toContainText(
       "Próxima vez",
     );
+    // Hasta que llegue la fecha no se puede volver a marcar (no se adelantan los meses).
+    await expect(internet.getByRole("button", { name: "Hecho" })).toHaveCount(0);
 
     // Editar.
     await internet.getByRole("button", { name: "Editar Pagar el internet" }).click();
@@ -88,8 +91,14 @@ test.describe("Recordatorios", () => {
     await expect(page.getByRole("article", { name: /Declaración/ })).toHaveCount(0);
     await page.getByRole("button", { name: "Nuevo recordatorio" }).click();
     await expect(page.getByLabel("Cliente frecuente (opcional)")).toHaveCount(0);
-    const r = await pedir(page, "POST", "/api/recordatorios/rec-1/hecho");
+    let r = await pedir(page, "POST", "/api/recordatorios/rec-1/hecho");
     expect(r.status()).toBe(409);
+    // El de las cámaras ya llegó: Hecho lo pasa a dentro de 15 días; otra vez, ya no (aún no llega).
+    r = await pedir(page, "POST", "/api/recordatorios/rec-3/hecho");
+    expect(r.ok()).toBe(true);
+    r = await pedir(page, "POST", "/api/recordatorios/rec-3/hecho");
+    expect(r.status()).toBe(409);
+    expect((await r.json()).error).toMatch(/Todavía no llega la fecha/);
 
     await page.goto("/api/auth/salir");
     await entrar(page, "empleado");

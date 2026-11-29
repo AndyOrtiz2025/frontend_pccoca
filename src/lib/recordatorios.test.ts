@@ -171,8 +171,18 @@ describe("recordatorios de Paola y Oscar", () => {
     await expect(
       posponerRecordatorio("paola", r.id, { fecha: "2026-12-01", hora: "08:00" }, ahora),
     ).rejects.toThrow(/no haya pasado/);
+    // Pospuesto, pero la fecha ya llegó: sí se puede marcar.
+    expect(pos.llego).toBe(true);
     const hecho = await hechoRecordatorio("paola", r.id, ahora);
     expect(isoALocal(hecho.proxima)).toBe("2027-01-05T09:00");
+    expect(hecho.llego).toBe(false);
+    // Se respetan los tiempos: no se adelanta al otro mes antes de que llegue la fecha.
+    await expect(hechoRecordatorio("paola", r.id, ahora)).rejects.toThrow(/Todavía no llega/);
+    expect(
+      isoALocal(
+        (await obtenerRecordatorios("paola", ahora)).activos.find((x) => x.id === r.id)!.proxima,
+      ),
+    ).toBe("2027-01-05T09:00");
     await expect(eliminarRecordatorio("paola", r.id)).rejects.toThrow(/Primero termina/);
     await terminarRecordatorio("paola", r.id, ahora);
     await expect(hechoRecordatorio("paola", r.id, ahora)).rejects.toThrow(/terminado/);

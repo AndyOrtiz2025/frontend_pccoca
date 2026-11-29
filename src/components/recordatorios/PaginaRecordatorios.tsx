@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -134,17 +134,23 @@ export function PaginaRecordatorios({
           <>
             {tocan.length > 0 && (
               <section aria-label="Ya toca" className="flex flex-col gap-3">
-                <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
-                  <BellRing className="size-4 text-gold-600" /> Ya toca ({tocan.length})
-                </h3>
+                <Encabezado
+                  icono={<BellRing />}
+                  clase="bg-grad-gold text-navy-900"
+                  texto="Ya toca"
+                  cuantos={tocan.length}
+                />
                 {tocan.map(tarjeta)}
               </section>
             )}
             {proximos.length > 0 && (
               <section aria-label="Próximos" className="flex flex-col gap-3">
-                <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
-                  <Clock className="size-4 text-navy-900" /> Próximos ({proximos.length})
-                </h3>
+                <Encabezado
+                  icono={<Clock />}
+                  clase="bg-navy-900 text-white"
+                  texto="Próximos"
+                  cuantos={proximos.length}
+                />
                 {proximos.map(tarjeta)}
               </section>
             )}
@@ -196,12 +202,108 @@ export function PaginaRecordatorios({
   );
 }
 
+function Encabezado({
+  icono,
+  clase,
+  texto,
+  cuantos,
+}: {
+  icono: ReactNode;
+  clase: string;
+  texto: string;
+  cuantos: number;
+}) {
+  return (
+    <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
+      <span
+        className={cn("flex size-7 items-center justify-center rounded-full [&_svg]:size-4", clase)}
+      >
+        {icono}
+      </span>
+      {texto}
+      <span className="rounded-full bg-gray-200 px-2 py-0.5 text-small tabular">{cuantos}</span>
+    </h3>
+  );
+}
+
 function Vacio({ texto }: { texto: string }) {
   return (
     <Card className="flex flex-col items-center gap-2 px-5 py-10 text-center text-body text-ink-muted">
       <AlarmClock className="size-6" />
       {texto}
     </Card>
+  );
+}
+
+type Estado = "toca" | "pospuesto" | "proximo" | "hecho" | "terminado";
+
+/** Colores por estado: dorado ya toca, morado pospuesto, azul próximo, verde hecho, gris terminado. */
+const ESTILO: Record<
+  Estado,
+  { borde: string; fondo: string; hoja: string; texto: string; etiqueta: string }
+> = {
+  toca: {
+    borde: "border-l-gold-500",
+    fondo: "bg-gold-50",
+    hoja: "bg-grad-gold text-navy-900",
+    texto: "font-semibold text-gold-text",
+    etiqueta: "Ya toca",
+  },
+  pospuesto: {
+    borde: "border-l-st-listo",
+    fondo: "bg-st-listo-bg/40",
+    hoja: "bg-st-listo text-white",
+    texto: "font-medium text-st-listo-text",
+    etiqueta: "Pospuesto",
+  },
+  proximo: {
+    borde: "border-l-navy-700",
+    fondo: "bg-white",
+    hoja: "bg-navy-900 text-white",
+    texto: "text-ink-muted",
+    etiqueta: "Próximo",
+  },
+  hecho: {
+    borde: "border-l-stock-ok",
+    fondo: "bg-white",
+    hoja: "bg-st-entregado text-white",
+    texto: "font-medium text-stock-ok-text",
+    etiqueta: "Hecho",
+  },
+  terminado: {
+    borde: "border-l-gray-300",
+    fondo: "bg-white",
+    hoja: "bg-gray-200 text-ink",
+    texto: "text-ink-muted",
+    etiqueta: "Terminado",
+  },
+};
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+function estadoDe(r: RecordatorioVista): Estado {
+  if (r.terminado) return r.terminado.motivo;
+  if (r.toca) return "toca";
+  if (r.llego) return "pospuesto";
+  return "proximo";
+}
+
+/** Hojita de calendario con el día y el mes de la fecha que importa. */
+function HojaCalendario({ iso, clase }: { iso: string; clase: string }) {
+  const local = isoALocal(iso);
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-14 shrink-0 flex-col items-center justify-center rounded-md leading-none shadow-sm",
+        clase,
+      )}
+    >
+      <span className="text-[22px] font-bold tabular">{Number(local.slice(8, 10))}</span>
+      <span className="mt-1 text-overline font-semibold tracking-wider uppercase">
+        {MESES[Number(local.slice(5, 7)) - 1]}
+      </span>
+    </span>
   );
 }
 
@@ -222,44 +324,43 @@ function TarjetaRecordatorio({
   onTerminar: () => void;
   onEliminar: () => void;
 }) {
-  const pospuesto = r.pospuestoHasta && r.pospuestoHasta > r.proxima ? r.pospuestoHasta : null;
+  const estado = estadoDe(r);
+  const e = ESTILO[estado];
   let cuando: string;
-  if (r.terminado)
-    cuando = `${r.terminado.motivo === "hecho" ? "Hecho" : "Terminado"} el ${formatFechaHora(r.terminado.fecha)}`;
-  else if (r.toca) cuando = `Toca desde el ${formatFechaHora(r.proxima)}`;
-  else if (pospuesto) cuando = `Pospuesto: te aviso el ${formatFechaHora(pospuesto)}`;
-  else cuando = `Próxima vez: ${formatFechaHora(r.proxima)}`;
+  let fechaHoja = r.proxima;
+  if (r.terminado) {
+    cuando = `${e.etiqueta} el ${formatFechaHora(r.terminado.fecha)}`;
+    fechaHoja = r.terminado.fecha;
+  } else if (estado === "toca") cuando = `Toca desde el ${formatFechaHora(r.proxima)}`;
+  else if (estado === "pospuesto") {
+    cuando = `Pospuesto: te aviso el ${formatFechaHora(r.pospuestoHasta!)}`;
+    fechaHoja = r.pospuestoHasta!;
+  } else cuando = `Próxima vez: ${formatFechaHora(r.proxima)}`;
 
   return (
     <Card
       role="article"
       aria-label={r.titulo}
-      className={cn("px-5 py-4", r.toca && "border-gold-500/60 bg-gold-50")}
+      className={cn("border-l-4 px-5 py-4", e.borde, e.fondo)}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start gap-4">
+        <HojaCalendario iso={fechaHoja} clase={e.hoja} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-ink-strong">{r.titulo}</p>
           {r.nota && <p className="mt-0.5 text-body whitespace-pre-line text-ink">{r.nota}</p>}
-          <p
-            className={cn(
-              "mt-1 text-small",
-              r.toca ? "font-semibold text-gold-text" : "text-ink-muted",
-            )}
-          >
-            {cuando}
-          </p>
+          <p className={cn("mt-1 text-small", e.texto)}>{cuando}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Chip>
+            <Chip tono="bg-st-recibido-bg text-navy-900">
               <Repeat className="size-3" /> {textoRepeticion(r.repetir)}
             </Chip>
             {!r.terminado && (
-              <Chip>
+              <Chip tono="bg-stock-low-bg text-stock-low-text">
                 <BellRing className="size-3" /> {textoInsistir(r.insistirHoras)}
               </Chip>
             )}
             {r.clienteNombre && rol === "paola" && (
               <Link href={`/paola/clientes/${encodeURIComponent(r.clienteId!)}`}>
-                <Chip tono="bg-navy-900 text-white">
+                <Chip tono="bg-navy-900 text-white hover:bg-navy-800">
                   <Contact className="size-3" /> {r.clienteNombre}
                 </Chip>
               </Link>
@@ -273,9 +374,12 @@ function TarjetaRecordatorio({
             </Button>
           ) : (
             <>
-              <Button size="sm" variant={r.toca ? "primary" : "outline"} onClick={onHecho}>
-                <CircleCheck /> Hecho
-              </Button>
+              {/* Se respetan los tiempos: "Hecho" solo cuando ya llegó la fecha. */}
+              {r.llego && (
+                <Button size="sm" variant={r.toca ? "primary" : "outline"} onClick={onHecho}>
+                  <CircleCheck /> Hecho
+                </Button>
+              )}
               {r.toca && (
                 <Button size="sm" variant="outline" onClick={onPosponer}>
                   <AlarmClock /> Recordarme después

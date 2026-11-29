@@ -1,6 +1,7 @@
 import "server-only";
 import type { Rol } from "@/lib/auth/roles";
 import { ReglaNegocioError, SinPermisoError } from "@/lib/api";
+import { formatFechaHora } from "@/lib/fechas";
 import { almacen } from "@/lib/mocks/store";
 import {
   horaPospuesta,
@@ -43,9 +44,11 @@ function reemplazar(nuevo: Recordatorio) {
 
 function aVista(r: Recordatorio, ahora: Date): RecordatorioVista {
   const cliente = r.clienteId ? almacen().clientes.find((c) => c.id === r.clienteId) : undefined;
+  const proxima = proximaFecha(r);
   return {
     ...structuredClone(r),
-    proxima: proximaFecha(r),
+    proxima,
+    llego: !r.terminado && proxima <= ahora.toISOString(),
     toca: toca(r, ahora),
     ...(cliente && { clienteNombre: cliente.nombre }),
   };
@@ -145,13 +148,23 @@ export async function editarRecordatorio(
   return aVista(nuevo, ahora);
 }
 
-/** "Hecho": de una vez se termina; si se repite, pasa a la siguiente fecha. */
+/**
+ * "Hecho" (solo cuando ya llegó la fecha): de una vez se termina; si se repite, pasa a la
+ * siguiente fecha.
+ */
 export async function hechoRecordatorio(
   rol: Rol,
   id: string,
   ahora = new Date(),
 ): Promise<RecordatorioVista> {
-  const nuevo = marcarHecho(activo(rol, id), ahora);
+  const r = activo(rol, id);
+  // Se respetan los tiempos: no se puede adelantar a la siguiente vez antes de que llegue la fecha.
+  const proxima = proximaFecha(r);
+  if (proxima > ahora.toISOString())
+    throw new ReglaNegocioError(
+      `Todavía no llega la fecha (${formatFechaHora(proxima)}): no se puede marcar como hecho`,
+    );
+  const nuevo = marcarHecho(r, ahora);
   reemplazar(nuevo);
   return aVista(nuevo, ahora);
 }

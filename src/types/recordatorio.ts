@@ -38,6 +38,8 @@ export interface Recordatorio {
 export interface RecordatorioVista extends Recordatorio {
   /** Cuándo toca la vez actual (ISO). */
   proxima: string;
+  /** Ya llegó la fecha de la vez actual (aunque esté pospuesto): ya se puede marcar "Hecho". */
+  llego: boolean;
   /** Ya toca y no está pospuesto: está avisando. */
   toca: boolean;
   clienteNombre?: string;
