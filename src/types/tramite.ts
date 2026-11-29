@@ -25,13 +25,22 @@ export interface Tramite {
   activo?: boolean;
 }
 
-/** Cada vez que Paola cambia el precio de un trámite: quién, cuándo, de cuánto a cuánto. */
-export interface CambioPrecioTramite {
-  tramiteId: string;
+/** Cada vez que cambia un precio del catálogo: quién, cuándo, de cuánto a cuánto. */
+export interface CambioPrecio {
   fecha: string;
   por: string;
   antes: Precio;
   ahora: Precio;
+}
+
+/** Cambio de precio de un trámite (Paola). */
+export interface CambioPrecioTramite extends CambioPrecio {
+  tramiteId: string;
+}
+
+/** Cambio de precio de un servicio técnico (Oscar). */
+export interface CambioPrecioServicio extends CambioPrecio {
+  servicioId: string;
 }
 
 export const tramiteActivo = (t: Pick<Tramite, "activo">) => t.activo !== false;

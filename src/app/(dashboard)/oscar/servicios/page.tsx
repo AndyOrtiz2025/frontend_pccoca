@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import { EnConstruccion } from "@/components/layout/EnConstruccion";
+import { CatalogoServiciosAdmin } from "@/components/servicios/CatalogoServiciosAdmin";
+import { obtenerServiciosAdmin } from "@/lib/api-servicios";
 
 export const metadata: Metadata = { title: "Servicios Técnicos" };
 
-export default function Page() {
-  return (
-    <EnConstruccion
-      descripcion="Catálogo de servicios técnicos con agregar, editar y eliminar."
-      referencia="Pantalla 10"
-    />
-  );
+/** Pantalla 10 (Oscar): catálogo de servicios técnicos con agregar, editar y desactivar. */
+export default async function Page() {
+  return <CatalogoServiciosAdmin servicios={await obtenerServiciosAdmin("oscar")} />;
 }

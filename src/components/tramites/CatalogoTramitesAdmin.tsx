@@ -1,18 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { FileSearch, Layers, Pencil, Plus, Power, RotateCcw } from "lucide-react";
-import { Button, Card, Checkbox, Chip, SearchInput, Tabs, useToast } from "@/components/ui";
-import { useErrorApi } from "@/hooks/useErrorApi";
+import { FileSearch, Layers, Plus } from "lucide-react";
+import { Button, Card, Checkbox, Chip, SearchInput, Tabs } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatFecha } from "@/lib/fechas";
 import { formatPrecio } from "@/lib/format";
-import { postApi } from "@/lib/http";
 import { normalizar } from "@/lib/reglas/busqueda";
 import { requisitosFrecuentes } from "@/lib/reglas/tramites";
 import type { TramiteAdmin } from "@/lib/api";
 import { tramiteActivo, type ModuloTramite } from "@/types/tramite";
+import { AccionesCatalogo, FiltroPildora, useCambiarActivo } from "./AccionesCatalogo";
 import { ModalModulos } from "./ModalModulos";
 import { ModalTramite } from "./ModalTramite";
 
@@ -24,9 +22,6 @@ export function CatalogoTramitesAdmin({
   modulos: ModuloTramite[];
   tramites: TramiteAdmin[];
 }) {
-  const router = useRouter();
-  const toast = useToast();
-  const manejarError = useErrorApi();
   const [modulo, setModulo] = useState(modulos[0]?.id ?? "");
   const [consulta, setConsulta] = useState("");
   const [sinPrecio, setSinPrecio] = useState(false);
@@ -57,18 +52,7 @@ export function CatalogoTramitesAdmin({
       return palabras.every((p) => texto.includes(p));
     });
 
-  async function cambiarActivo(t: TramiteAdmin, activo: boolean) {
-    try {
-      await postApi(`/api/tramites/${encodeURIComponent(t.id)}/activo`, { activo });
-      toast(
-        activo ? `${t.nombre} está activo de nuevo` : `${t.nombre} ya no les sale a los empleados`,
-        "success",
-      );
-      router.refresh();
-    } catch (e) {
-      manejarError(e);
-    }
-  }
+  const cambiarActivo = useCambiarActivo("/api/tramites");
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,20 +87,12 @@ export function CatalogoTramitesAdmin({
           className="border-b-0"
         />
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            aria-pressed={sinPrecio}
-            onClick={() => setSinPrecio((v) => !v)}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-small font-medium transition-colors",
-              sinPrecio
-                ? "border-gold-500 bg-gold-100 text-gold-text"
-                : "hover:bg-gray-50 border-gray-300 bg-white text-ink",
-            )}
-          >
-            Sin precio
-            <span className="rounded-full bg-white/70 px-1.5 tabular">{pendientes.length}</span>
-          </button>
+          <FiltroPildora
+            activo={sinPrecio}
+            onCambio={() => setSinPrecio((v) => !v)}
+            texto="Sin precio"
+            cuantos={pendientes.length}
+          />
           {desactivados > 0 && (
             <Checkbox
               checked={verDesactivados}
@@ -188,33 +164,12 @@ export function CatalogoTramitesAdmin({
                 )}
                 <div className="mt-auto flex items-end justify-between gap-3 pt-4">
                   <div className="flex gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      aria-label={`Editar ${t.nombre}`}
-                      onClick={() => setEditando(t)}
-                    >
-                      <Pencil /> Editar
-                    </Button>
-                    {activo ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        aria-label={`Desactivar ${t.nombre}`}
-                        onClick={() => cambiarActivo(t, false)}
-                      >
-                        <Power /> Desactivar
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        aria-label={`Reactivar ${t.nombre}`}
-                        onClick={() => cambiarActivo(t, true)}
-                      >
-                        <RotateCcw /> Reactivar
-                      </Button>
-                    )}
+                    <AccionesCatalogo
+                      nombre={t.nombre}
+                      activo={activo}
+                      onEditar={() => setEditando(t)}
+                      onActivo={(v) => cambiarActivo(t, v)}
+                    />
                   </div>
                   <div className="text-right">
                     {t.precio.monto === null ? (

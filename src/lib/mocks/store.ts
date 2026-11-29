@@ -9,7 +9,14 @@ import type { EnProceso } from "@/types/proceso";
 import type { Categoria, Producto } from "@/types/producto";
 import type { Devolucion } from "@/types/devolucion";
 import type { Pedido } from "@/types/pedido";
-import type { CambioPrecioTramite, ModuloTramite, Tramite } from "@/types/tramite";
+import type {
+  CambioPrecioServicio,
+  CambioPrecioTramite,
+  ModuloTramite,
+  Tramite,
+} from "@/types/tramite";
+import type { ServicioTecnico } from "@/types/servicio";
+import { SERVICIOS_DEMO } from "./servicios";
 import type { Compra, Proveedor, Reclamo } from "@/types/proveedor";
 import type { Comprobante, TipoMovimiento } from "@/types/movimiento";
 import type { Recordatorio } from "@/types/recordatorio";
@@ -53,6 +60,9 @@ interface Almacen {
   modulosTramite: ModuloTramite[];
   tramites: Tramite[];
   cambiosPrecioTramite: CambioPrecioTramite[];
+  /** Catálogo de servicios técnicos de Oscar. */
+  servicios: ServicioTecnico[];
+  cambiosPrecioServicio: CambioPrecioServicio[];
   comprobantes: Comprobante[];
   movimientos: MovimientoRegistrado[];
   conversiones: ConversionRegistrada[];
@@ -121,6 +131,8 @@ export function almacen(): Almacen {
     modulosTramite: structuredClone(MODULOS_TRAMITE_DEMO),
     tramites: structuredClone(TRAMITES_DEMO),
     cambiosPrecioTramite: [],
+    servicios: structuredClone(SERVICIOS_DEMO),
+    cambiosPrecioServicio: [],
     comprobantes: [...ventasHistorialDemo(), ...ventasDemo()],
     movimientos: movimientosDemo(),
     conversiones: [],

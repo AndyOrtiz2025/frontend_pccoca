@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
-import { EnConstruccion } from "@/components/layout/EnConstruccion";
+import { HistorialProcesos } from "@/components/procesos/HistorialProcesos";
+import { ProcesosAdmin } from "@/components/procesos/ProcesosAdmin";
+import { obtenerHistorial, obtenerProcesos } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Servicios en proceso" };
 
-export default function Page() {
+/** Equipos que Oscar está trabajando y, abajo, el historial de entregados y descartados. */
+export default async function Page() {
+  const [procesos, historial] = await Promise.all([
+    obtenerProcesos("oscar"),
+    obtenerHistorial("oscar"),
+  ]);
   return (
-    <EnConstruccion
-      descripcion="Equipos en reparación con estados Recibido, En proceso y Listo para entregar."
-      referencia="Pantalla 29"
-    />
+    <div className="flex flex-col gap-4">
+      <ProcesosAdmin procesos={procesos} tipo="servicio" />
+      <HistorialProcesos historial={historial} />
+    </div>
   );
 }

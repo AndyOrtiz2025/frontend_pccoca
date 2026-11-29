@@ -26,16 +26,20 @@ export function useFormulario() {
   const limpiar = (campo: string) =>
     setErrores((e) => ({ ...e, [campo]: undefined, general: undefined }));
 
-  /** Devuelve true si se guardó. */
+  /**
+   * Devuelve true si se guardó. `claveDe` dice en qué campo va cada error (por defecto, el
+   * primero del camino: "nombre"; el precio usa "precio.monto").
+   */
   async function enviar<T>(
     esquema: Esquema<T>,
     datos: unknown,
     guardar: (validos: T) => Promise<unknown>,
+    claveDe: (camino: PropertyKey[]) => string = (c) => String(c[0]),
   ): Promise<boolean> {
     const r = esquema.safeParse(datos);
     if (!r.success) {
       const nuevos: Errores = {};
-      for (const i of r.error.issues) nuevos[String(i.path[0])] ??= i.message;
+      for (const i of r.error.issues) nuevos[claveDe(i.path)] ??= i.message;
       setErrores(nuevos);
       return false;
     }
@@ -53,7 +57,7 @@ export function useFormulario() {
     }
   }
 
-  return { errores, limpiar, guardando, enviar };
+  return { errores, setErrores, limpiar, guardando, enviar };
 }
 
 /** Mensaje del servidor debajo del formulario o en el pie de la ventana. */

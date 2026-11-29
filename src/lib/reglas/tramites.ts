@@ -46,3 +46,18 @@ export function idModulo(nombre: string, existentes: string[]): string {
   for (let i = 2; existentes.includes(id); i++) id = `${base}-${i}`;
   return id;
 }
+
+/**
+ * Precio de un servicio: si tiene opciones, va de la más barata a la más cara; si no, el del
+ * formulario (fijo, rango o "según revisión").
+ */
+export function precioDeServicio(
+  datos: Pick<TramiteInput, "precio" | "nota"> & { opciones: { precio: number }[] },
+): Precio {
+  if (datos.opciones.length === 0) return precioDesdeFormulario(datos);
+  const precios = datos.opciones.map((o) => centavos(o.precio));
+  const min = Math.min(...precios);
+  const max = Math.max(...precios);
+  const base: Precio = max > min ? { monto: min, montoMax: max } : { monto: min };
+  return datos.nota ? { ...base, nota: datos.nota } : base;
+}

@@ -2,22 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, History, LoaderCircle, Plus, Save, X } from "lucide-react";
-import { Button, Field, Input, Modal, SegmentedControl, Select, useToast } from "@/components/ui";
+import { ArrowDown, ArrowUp, LoaderCircle, Plus, Save, X } from "lucide-react";
+import { Button, Field, Input, Modal, Select, useToast } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
-import { formatFecha } from "@/lib/fechas";
-import { formatPrecio } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
 import { normalizar } from "@/lib/reglas/busqueda";
-import { precioDesdeFormulario } from "@/lib/reglas/tramites";
 import type { TramiteAdmin } from "@/lib/api";
 import { tramiteSchema } from "@/schemas/tramite.schema";
 import type { ModuloTramite } from "@/types/tramite";
-
-type TipoPrecio = "fijo" | "rango" | "pendiente";
-
-const soloDinero = (v: string) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
-const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
+import { CambiosPrecio, CamposPrecio, precioDelFormulario, valoresDePrecio } from "./CamposPrecio";
 
 /**
  * Nuevo / Editar trámite: nombre, módulo, requisitos (con sugerencias de los que ya se usan)
@@ -45,20 +38,7 @@ export function ModalTramite({
   const [moduloId, setModuloId] = useState(t?.moduloId ?? moduloInicial ?? modulos[0]?.id ?? "");
   const [requisitos, setRequisitos] = useState<string[]>(t?.requisitos ?? []);
   const [nuevoReq, setNuevoReq] = useState("");
-  const [tipo, setTipo] = useState<TipoPrecio>(
-    !t
-      ? "fijo"
-      : t.precio.monto === null
-        ? "pendiente"
-        : t.precio.montoMax !== undefined
-          ? "rango"
-          : "fijo",
-  );
-  const [monto, setMonto] = useState(t?.precio.monto != null ? String(t.precio.monto) : "");
-  const [montoMax, setMontoMax] = useState(
-    t?.precio.montoMax !== undefined ? String(t.precio.montoMax) : "",
-  );
-  const [nota, setNota] = useState(t?.precio.nota ?? "");
+  const [precioForm, setPrecioForm] = useState(() => valoresDePrecio(t?.precio));
   const [errores, setErrores] = useState<Record<string, string | undefined>>({});
   const [guardando, setGuardando] = useState(false);
 
@@ -68,13 +48,8 @@ export function ModalTramite({
     .filter((r) => !usados.has(normalizar(r)) && (!filtro || normalizar(r).includes(filtro)))
     .slice(0, 8);
 
-  const precio =
-    tipo === "pendiente"
-      ? { tipo }
-      : tipo === "rango"
-        ? { tipo, monto: num(monto), montoMax: num(montoMax) }
-        : { tipo, monto: num(monto) };
-  const vistaPrevia = tramiteSchema.shape.precio.safeParse(precio);
+  const precio = precioDelFormulario(precioForm);
+  const nota = precioForm.nota;
 
   function agregarRequisito(texto: string) {
     const r = texto.trim();
@@ -274,106 +249,21 @@ export function ModalTramite({
         </section>
 
         <section className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-small font-semibold text-ink-strong">Precio</h3>
-            <SegmentedControl
-              ariaLabel="Tipo de precio"
-              value={tipo}
-              onChange={(v) => {
-                setTipo(v);
-                setErrores({});
-              }}
-              options={[
-                { value: "fijo", label: "Fijo" },
-                { value: "rango", label: "Rango" },
-                { value: "pendiente", label: "Por confirmar" },
-              ]}
-            />
-          </div>
-          {tipo !== "pendiente" && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field
-                label={tipo === "rango" ? "Desde (Q)" : "Precio (Q)"}
-                error={errores["precio.monto"]}
-              >
-                {(id, d) => (
-                  <Input
-                    id={id}
-                    aria-describedby={d}
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    value={monto}
-                    invalid={!!errores["precio.monto"]}
-                    onChange={(e) => {
-                      setMonto(soloDinero(e.target.value));
-                      setErrores({});
-                    }}
-                  />
-                )}
-              </Field>
-              {tipo === "rango" && (
-                <Field label="Hasta (Q)" error={errores["precio.montoMax"]}>
-                  {(id, d) => (
-                    <Input
-                      id={id}
-                      aria-describedby={d}
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      value={montoMax}
-                      invalid={!!errores["precio.montoMax"]}
-                      onChange={(e) => {
-                        setMontoMax(soloDinero(e.target.value));
-                        setErrores({});
-                      }}
-                    />
-                  )}
-                </Field>
-              )}
-            </div>
-          )}
-          {tipo === "pendiente" && (
-            <p className="text-small text-ink-muted">
-              Al empleado le sale “Pendiente”: el precio se define al cobrar.
-            </p>
-          )}
-          <Field label="Nota del precio (opcional)" error={errores.nota}>
-            {(id, d) => (
-              <Input
-                id={id}
-                aria-describedby={d}
-                maxLength={160}
-                placeholder="Ej. Q 35.00 si es solo ratificación · Según vehículo"
-                value={nota}
-                onChange={(e) => setNota(e.target.value)}
-              />
-            )}
-          </Field>
-          {vistaPrevia.success && (
-            <p className="rounded-md bg-gray-100 px-3 py-2 text-small text-ink">
-              Así lo verá el empleado:{" "}
-              <strong className="text-ink-strong">
-                {formatPrecio(precioDesdeFormulario({ precio: vistaPrevia.data }))}
-              </strong>
-              {nota.trim() && <span className="text-ink-muted"> · {nota.trim()}</span>}
-            </p>
-          )}
+          <CamposPrecio
+            valores={precioForm}
+            onCambio={(v) => {
+              setPrecioForm((p) => ({ ...p, ...v }));
+              setErrores({});
+            }}
+            errores={errores}
+            textoPendiente="Por confirmar"
+            vistaPendiente="Pendiente"
+            explicacionPendiente="Al empleado le sale “Pendiente”: el precio se define al cobrar."
+            ejemploNota="Ej. Q 35.00 si es solo ratificación · Según vehículo"
+          />
         </section>
 
-        {t && t.cambios.length > 0 && (
-          <section className="flex flex-col gap-1.5">
-            <h3 className="flex items-center gap-1.5 text-small font-semibold text-ink-strong">
-              <History className="size-4" /> Cambios de precio
-            </h3>
-            <ul className="flex flex-col gap-1 text-small text-ink">
-              {t.cambios.map((c, i) => (
-                <li key={i}>
-                  {formatFecha(c.fecha)} · {c.por}: {formatPrecio(c.antes)} →{" "}
-                  <strong>{formatPrecio(c.ahora)}</strong>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {t && <CambiosPrecio cambios={t.cambios} />}
       </form>
     </Modal>
   );
