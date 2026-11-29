@@ -1,12 +1,13 @@
 import type { MovimientoRegistrado } from "@/lib/mocks/store";
 import { diaDeGuatemala } from "@/lib/fechas";
 import type { Devolucion } from "@/types/devolucion";
-import type { Comprobante, LineaComprobante } from "@/types/movimiento";
+import type { Autorizador, Comprobante, LineaComprobante } from "@/types/movimiento";
 import type { Cargo, PagoCuenta } from "@/types/pendiente";
 import type { EnProceso } from "@/types/proceso";
 import type { Categoria, Presentacion, Producto } from "@/types/producto";
 import type { Compra, Proveedor, Reclamo } from "@/types/proveedor";
 import { totalCargo } from "./cuentas";
+import { cobradoDeLinea } from "./descuento";
 import { centavos } from "./dinero";
 
 export type Dueno = "paola" | "oscar";
@@ -125,6 +126,20 @@ export interface ReporteMensual {
     }[];
     unidades: number;
     valor: number;
+  };
+  /** Vales de descuento del mes: solo la parte que cae en sus productos. */
+  descuentos: {
+    cantidad: number;
+    total: number;
+    porAutorizo: Record<Autorizador, number>;
+    lista: {
+      fecha: string;
+      comprobanteId: string;
+      monto: number;
+      autorizo: Autorizador;
+      motivo: string;
+      atendio: string;
+    }[];
   };
   devoluciones: {
     cantidad: number;
@@ -247,18 +262,44 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
     return c * l.cantidad;
   };
 
-  // 1. Ventas de mostrador.
+  // 1. Ventas de mostrador (lo cobrado de verdad: si hubo vale, ya sin su parte).
+  const descuentos: ReporteMensual["descuentos"] = {
+    cantidad: 0,
+    total: 0,
+    porAutorizo: { Paola: 0, Oscar: 0 },
+    lista: [],
+  };
   for (const v of d.comprobantes) {
     if (!enMes(v.fecha)) continue;
+    let descuentoMio = 0;
     v.lineas.forEach((l, i) => {
       const p = productoDe(l);
       if (!mio(p)) return;
-      sumarLinea(p!.categoria, l.subtotal);
+      const cobrado = cobradoDeLinea(l);
+      descuentoMio += l.descuento ?? 0;
+      sumarLinea(p!.categoria, cobrado);
       costoVendido += costoDe(p, l, d.costosVenta[v.id]?.[i]);
-      contarTop(p!, l.presentacion, l.cantidad, l.subtotal);
+      contarTop(p!, l.presentacion, l.cantidad, cobrado);
       conMovimiento.add(p!.id);
     });
+    if (v.vale && descuentoMio > 0) {
+      const monto = centavos(descuentoMio);
+      descuentos.cantidad++;
+      descuentos.total = centavos(descuentos.total + monto);
+      descuentos.porAutorizo[v.vale.autorizo] = centavos(
+        descuentos.porAutorizo[v.vale.autorizo] + monto,
+      );
+      descuentos.lista.push({
+        fecha: v.fecha,
+        comprobanteId: v.id,
+        monto,
+        autorizo: v.vale.autorizo,
+        motivo: v.vale.motivo,
+        atendio: v.atendio,
+      });
+    }
   }
+  descuentos.lista.sort((x, y) => y.fecha.localeCompare(x.fecha));
 
   // 2. Devoluciones: lo devuelto resta y lo que se llevó a cambio suma.
   const dev = {
@@ -438,6 +479,7 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
       unidades: unidadesMerma,
       valor: centavos(listaMermas.reduce((t, m) => t + m.valor, 0)),
     },
+    descuentos,
     devoluciones: dev,
     reclamos: recl,
     compras: {

@@ -6,20 +6,20 @@ import { Alert, Button, Card, Chip } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatQ } from "@/lib/format";
 import { etiquetaPresentacion, tieneUnidadPropia } from "@/lib/presentacion";
-import { ETIQUETA_MOVIMIENTO } from "@/types/movimiento";
+import { ETIQUETA_MOVIMIENTO, type ValeDescuento } from "@/types/movimiento";
 import { ModalRevisarVenta } from "./ModalRevisarVenta";
 import { useVenta } from "./VentaContext";
 
 /** Carrito (pantalla 5, columna derecha; y página Carrito a lo ancho). */
 export function PanelCarrito({ className }: { className?: string }) {
-  const { calculado, cambiar, vaciar, confirmar, confirmando } = useVenta();
+  const { calculado, lineas: lineasCarrito, cambiar, vaciar, confirmar, confirmando } = useVenta();
   const { lineas, total, avisosMayoreo, cantidadVentas } = calculado;
   const vacio = lineas.length === 0;
   // Primer clic: se revisa todo en pantalla. La venta se guarda solo al confirmar en la revisión.
   const [revisando, setRevisando] = useState(false);
 
-  async function confirmarDefinitivo() {
-    if (await confirmar()) setRevisando(false);
+  async function confirmarDefinitivo(vale?: ValeDescuento) {
+    if (await confirmar(vale)) setRevisando(false);
   }
 
   return (
@@ -131,6 +131,7 @@ export function PanelCarrito({ className }: { className?: string }) {
       {revisando && !vacio && (
         <ModalRevisarVenta
           calculado={calculado}
+          lineas={lineasCarrito}
           confirmando={confirmando}
           onConfirmar={confirmarDefinitivo}
           onClose={() => setRevisando(false)}

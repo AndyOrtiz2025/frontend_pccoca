@@ -65,7 +65,8 @@ import { normalizar } from "@/lib/reglas/busqueda";
 import { costoActual } from "@/lib/reglas/reportes";
 import { notificacionesSinLeer } from "@/lib/notificaciones";
 import type { Contadores } from "@/types/contadores";
-import type { Comprobante, LineaCarrito } from "@/types/movimiento";
+import type { Comprobante, LineaCarrito, ValeDescuento } from "@/types/movimiento";
+import { cobradoDeLinea, precioPagado, repartirVale, validarVale } from "@/lib/reglas/descuento";
 import type {
   Cargo,
   CuentaPendiente,
@@ -684,7 +685,7 @@ export async function buscarVentaParaDevolucion(
           nombre: l.nombre,
           presentacion: l.presentacion,
           nombrePaquete: l.nombrePaquete,
-          precioUnitario: l.precioUnitario,
+          precioUnitario: precioPagado(l),
           vendidas: l.cantidad,
           disponibles: Math.max(0, l.cantidad - devueltas),
         },
@@ -741,6 +742,7 @@ export async function registrarDevolucion(
       throw new ReglaNegocioError(`${p.nombre} está repetido: suma las cantidades`);
     claves.add(clave);
     let precioUnitario: number;
+    let valor: number | undefined;
     if (comprobante) {
       const l = comprobante.lineas.find(
         (x) => productoDeLinea(x)?.id === p.id && x.presentacion === d.presentacion,
@@ -757,7 +759,16 @@ export async function registrarDevolucion(
             : `${p.nombre} ya se devolvió completo`,
         );
       }
-      precioUnitario = l.precioUnitario;
+      // Con vale de descuento se reconoce lo que pagó de verdad, no el precio de lista.
+      precioUnitario = precioPagado(l);
+      // Proporcional a lo pagado, contando lo que ya se devolvió antes: entre todas las
+      // devoluciones de la línea suman exactamente lo que pagó (ni un centavo de más).
+      if (l.descuento) {
+        const pagado = cobradoDeLinea(l);
+        const antes = l.cantidad - disponibles + (pedidas - d.cantidad);
+        const hasta = (n: number) => centavos((pagado * n) / l.cantidad);
+        valor = centavos(hasta(antes + d.cantidad) - hasta(antes));
+      }
     } else {
       if (d.presentacion === "paquete" && !p.fraccionable) {
         throw new ReglaNegocioError(`${p.nombre} no se vende por caja`);
@@ -776,7 +787,7 @@ export async function registrarDevolucion(
       }),
       cantidad: d.cantidad,
       precioUnitario,
-      subtotal: centavos(precioUnitario * d.cantidad),
+      subtotal: valor ?? centavos(precioUnitario * d.cantidad),
       estado: d.estado,
       ...(d.nota && { nota: d.nota }),
     };
@@ -1651,10 +1662,47 @@ export interface ResultadoVenta {
  * Confirma el carrito (sección 8.7). Todo o nada: si una línea falla, no se descuenta nada.
  * Los precios se calculan AQUÍ con los datos del servidor; el navegador solo manda qué y cuánto.
  */
+/**
+ * Lo que se cobra (sin consumos ni mermas) y lo que costó, para saber hasta dónde llega un vale.
+ * Un producto sin costo configurado cuenta como costo 0.
+ */
+function cobroYCosto(lineas: LineaCarrito[], porId: Map<string, Producto>) {
+  const calculado = calcularCarrito(
+    lineas,
+    new Map([...porId].map(([id, p]) => [id, aVistaEmpleado(p)])),
+  );
+  const costo = calculado.lineas
+    .filter((l) => l.tipo === "venta")
+    .reduce(
+      (t, l) => t + (costoActual(porId.get(l.productoId), l.presentacion) ?? 0) * l.cantidad,
+      0,
+    );
+  return { calculado, subtotal: calculado.total, costo: centavos(costo) };
+}
+
+/**
+ * "¿Se puede dar este vale?" antes de confirmar. Solo responde sí o no y el nuevo total: el
+ * empleado nunca ve el costo ni la ganancia.
+ */
+export async function revisarVale(
+  lineas: LineaCarrito[],
+  monto: number,
+): Promise<{ subtotal: number; descuento: number; total: number }> {
+  const a = almacen();
+  const porId = new Map(a.productos.filter((p) => p.activo).map((p) => [p.id, p]));
+  if (lineas.some((l) => !porId.has(l.productoId)))
+    throw new ReglaNegocioError("Un producto del carrito ya no existe");
+  const { subtotal, costo } = cobroYCosto(lineas, porId);
+  const error = validarVale(subtotal, costo, monto);
+  if (error) throw new ReglaNegocioError(error);
+  return { subtotal, descuento: monto, total: centavos(subtotal - monto) };
+}
+
 export async function registrarVenta(
   lineas: LineaCarrito[],
   vendedor: Vendedor,
   ahora = new Date(),
+  vale?: ValeDescuento,
 ): Promise<ResultadoVenta> {
   const a = almacen();
   if (lineas.length === 0) throw new ReglaNegocioError("El carrito está vacío");
@@ -1677,16 +1725,29 @@ export async function registrarVenta(
   }
 
   const fecha = ahora.toISOString();
-  const calculado = calcularCarrito(
-    lineas,
-    new Map([...porId].map(([id, p]) => [id, aVistaEmpleado(p)])),
-  );
+  const { calculado, subtotal, costo } = cobroYCosto(lineas, porId);
+  if (vale) {
+    const error = validarVale(subtotal, costo, vale.monto);
+    if (error) throw new ReglaNegocioError(error);
+  }
   const comprobante = generarComprobante(calculado, {
     id: `V-${crypto.randomUUID()}`,
     fecha,
     atendio: vendedor.nombre,
     usuario: vendedor.usuario,
   });
+  if (comprobante && vale) {
+    const partes = repartirVale(
+      comprobante.lineas.map((l) => l.subtotal),
+      vale.monto,
+    );
+    comprobante.lineas.forEach((l, i) => {
+      if (partes[i]! > 0) l.descuento = partes[i];
+    });
+    comprobante.subtotal = subtotal;
+    comprobante.vale = { monto: vale.monto, autorizo: vale.autorizo, motivo: vale.motivo.trim() };
+    comprobante.total = centavos(subtotal - vale.monto);
+  }
 
   // Todo validado: ahora sí se aplica.
   for (const [id, stock] of nuevosStocks) porId.get(id)!.stock = stock;

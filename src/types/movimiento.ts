@@ -38,6 +38,20 @@ export interface LineaComprobante {
   cantidad: number;
   precioUnitario: number;
   subtotal: number;
+  /**
+   * Parte del vale de descuento que le toca a esta línea (repartido según lo que vale cada una).
+   * Lo que se cobró de verdad es `subtotal - descuento`.
+   */
+  descuento?: number;
+}
+
+export type Autorizador = "Paola" | "Oscar";
+
+/** Vale de descuento sobre el total de la compra, autorizado por Paola u Oscar. */
+export interface ValeDescuento {
+  monto: number;
+  autorizo: Autorizador;
+  motivo: string;
 }
 
 /** Comprobante de venta interno: consumidor final, sin NIT, con fecha y hora (sección 11.3). */
@@ -49,5 +63,10 @@ export interface Comprobante {
   /** Usuario que vendió; con él cada empleado ve solo sus ventas. */
   usuario: string;
   lineas: LineaComprobante[];
+  /** Antes del vale. Si no hubo vale es igual al total (y no se guarda). */
+  subtotal?: number;
+  /** Solo si hubo vale. Quién lo autorizó y por qué no sale en el ticket del cliente. */
+  vale?: ValeDescuento;
+  /** Lo que pagó el cliente. */
   total: number;
 }

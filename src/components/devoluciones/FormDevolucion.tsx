@@ -1,5 +1,6 @@
 "use client";
 
+import { CamposAutorizacion } from "@/components/venta/CamposAutorizacion";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -671,24 +672,13 @@ function PlazoAviso({
         Pasaron {dias} días (el plazo es de {PLAZO_DEVOLUCION_DIAS}). Solo con autorización de Paola
         u Oscar.
       </p>
-      <div className="grid gap-2 sm:grid-cols-[160px_1fr]">
-        <Select
-          aria-label="¿Quién autorizó?"
-          value={por}
-          onChange={(e) => onPor(e.target.value as "" | "Paola" | "Oscar")}
-        >
-          <option value="">¿Quién autorizó?</option>
-          <option value="Paola">Paola</option>
-          <option value="Oscar">Oscar</option>
-        </Select>
-        <Input
-          aria-label="Motivo de la autorización"
-          maxLength={150}
-          placeholder="Motivo. Ej. cliente frecuente"
-          value={motivo}
-          onChange={(e) => onMotivo(e.target.value)}
-        />
-      </div>
+      <CamposAutorizacion
+        por={por}
+        motivo={motivo}
+        onPor={onPor}
+        onMotivo={onMotivo}
+        ejemplo="cliente frecuente"
+      />
     </div>
   );
 }

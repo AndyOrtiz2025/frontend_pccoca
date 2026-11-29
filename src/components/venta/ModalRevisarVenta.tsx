@@ -1,11 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, CircleCheck, LoaderCircle, ShoppingBag } from "lucide-react";
 import { Alert, Button, Chip, Modal } from "@/components/ui";
 import { formatQ } from "@/lib/format";
 import { etiquetaPresentacion, tieneUnidadPropia } from "@/lib/presentacion";
 import type { CarritoCalculado } from "@/lib/reglas/carrito";
-import { ETIQUETA_MOVIMIENTO } from "@/types/movimiento";
+import { centavos } from "@/lib/reglas/dinero";
+import { ETIQUETA_MOVIMIENTO, type LineaCarrito, type ValeDescuento } from "@/types/movimiento";
+import { SeccionVale } from "./SeccionVale";
 
 /**
  * Paso previo a la venta definitiva: muestra todo lo que se va a registrar para revisarlo con
@@ -13,15 +16,20 @@ import { ETIQUETA_MOVIMIENTO } from "@/types/movimiento";
  */
 export function ModalRevisarVenta({
   calculado,
+  lineas,
   confirmando,
   onConfirmar,
   onClose,
 }: {
   calculado: CarritoCalculado;
+  /** Lo que se manda al servidor para revisar el vale (qué y cuánto, sin precios). */
+  lineas: LineaCarrito[];
   confirmando: boolean;
-  onConfirmar: () => void;
+  onConfirmar: (vale?: ValeDescuento) => void;
   onClose: () => void;
 }) {
+  const [vale, setVale] = useState<ValeDescuento | null>(null);
+  const total = vale ? centavos(calculado.total - vale.monto) : calculado.total;
   const ventas = calculado.lineas.filter((l) => l.tipo === "venta");
   const internos = calculado.lineas.filter((l) => l.tipo !== "venta");
   const articulos = ventas.reduce((t, l) => t + l.cantidad, 0);
@@ -46,11 +54,9 @@ export function ModalRevisarVenta({
           <Button variant="secondary" onClick={onClose} disabled={confirmando}>
             <ArrowLeft /> Regresar al carrito
           </Button>
-          <Button onClick={onConfirmar} disabled={confirmando}>
+          <Button onClick={() => onConfirmar(vale ?? undefined)} disabled={confirmando}>
             {confirmando ? <LoaderCircle className="animate-spin" /> : <CircleCheck />}
-            {soloInternos
-              ? "Registrar movimientos"
-              : `Confirmar venta · ${formatQ(calculado.total)}`}
+            {soloInternos ? "Registrar movimientos" : `Confirmar venta · ${formatQ(total)}`}
           </Button>
         </>
       }
@@ -135,6 +141,10 @@ export function ModalRevisarVenta({
       )}
 
       {!soloInternos && (
+        <SeccionVale lineas={lineas} vale={vale} onVale={setVale} deshabilitado={confirmando} />
+      )}
+
+      {!soloInternos && (
         <div className="mt-4 flex items-center justify-between gap-3 rounded-md border border-gold-500/40 bg-grad-gold-soft px-4 py-3">
           <div>
             <p className="text-overline font-semibold tracking-wider text-gold-text uppercase">
@@ -142,11 +152,15 @@ export function ModalRevisarVenta({
             </p>
             <p className="text-small text-ink-muted">
               {articulos} {articulos === 1 ? "artículo" : "artículos"}
+              {vale && (
+                <>
+                  {" "}
+                  · Subtotal {formatQ(calculado.total)} · Descuento - {formatQ(vale.monto)}
+                </>
+              )}
             </p>
           </div>
-          <span className="text-kpi font-bold text-navy-900 tabular">
-            {formatQ(calculado.total)}
-          </span>
+          <span className="text-kpi font-bold text-navy-900 tabular">{formatQ(total)}</span>
         </div>
       )}
     </Modal>

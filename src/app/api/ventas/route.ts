@@ -5,7 +5,8 @@ import { ventaSchema } from "@/schemas/venta.schema";
 
 /**
  * Confirmar carrito. Solo desde la vista Empleado (sección 9.1: Paola no vende desde su panel).
- * El cuerpo trae qué y cuánto; los precios los calcula el servidor.
+ * El cuerpo trae qué y cuánto (y el vale, si hay); los precios y el tope del vale los calcula
+ * el servidor.
  */
 export async function POST(request: NextRequest) {
   const sesion = await exigirSesion(["empleado"]);
@@ -21,10 +22,12 @@ export async function POST(request: NextRequest) {
 
   try {
     return NextResponse.json(
-      await registrarVenta(datos.data.lineas, {
-        usuario: sesion.usuario,
-        nombre: sesion.nombre,
-      }),
+      await registrarVenta(
+        datos.data.lineas,
+        { usuario: sesion.usuario, nombre: sesion.nombre },
+        new Date(),
+        datos.data.vale,
+      ),
     );
   } catch (e) {
     return respuestaDeError(e);

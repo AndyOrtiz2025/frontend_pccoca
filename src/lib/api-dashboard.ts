@@ -1,4 +1,5 @@
 import "server-only";
+import { cobradoDeLinea } from "@/lib/reglas/descuento";
 import type { Rol } from "@/lib/auth/roles";
 import { SinPermisoError } from "@/lib/api";
 import { diaDeGuatemala, diaSemanaGuatemala } from "@/lib/fechas";
@@ -73,7 +74,8 @@ export function resumenDelDia(dueno: Dueno, dia: string): ResumenDia {
     for (const l of v.lineas) {
       const p = l.productoId ? porId.get(l.productoId) : porCodigo.get(l.codigo);
       if (!mio(p)) continue;
-      deEsta += l.subtotal;
+      const cobrado = cobradoDeLinea(l);
+      deEsta += cobrado;
       const u =
         l.presentacion === "paquete"
           ? l.cantidad * (p!.fraccionable?.unidadesPorPaquete ?? 1)
@@ -81,7 +83,7 @@ export function resumenDelDia(dueno: Dueno, dia: string): ResumenDia {
       unidades += u;
       const fila = productos.get(p!.id) ?? { nombre: p!.nombre, cantidad: 0, total: 0 };
       fila.cantidad += u;
-      fila.total = centavos(fila.total + l.subtotal);
+      fila.total = centavos(fila.total + cobrado);
       productos.set(p!.id, fila);
     }
     if (deEsta === 0) continue;

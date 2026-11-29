@@ -337,22 +337,44 @@ export function ReporteVista({
           {r.mermas.lista.length === 0 ? (
             <Vacio>Sin mermas este mes.</Vacio>
           ) : (
-            <ul aria-label="Mermas" className="divide-y divide-gray-200 border-t border-gray-200">
-              {r.mermas.lista.map((m, i) => (
-                <li key={i} className="flex items-start justify-between gap-3 px-5 py-2">
-                  <span>
-                    <span className="text-ink">
-                      {m.cantidad} × {m.nombre}
-                      {m.presentacion === "paquete" && " (paquete)"}
-                    </span>
-                    <span className="block text-small text-ink-muted">
-                      {formatFecha(m.fecha)} · {m.motivo ?? "Sin motivo"} · {m.registradoPor}
-                    </span>
-                  </span>
-                  <span className="text-ink tabular">{formatQ(m.valor)}</span>
-                </li>
-              ))}
-            </ul>
+            <ListaDetalle
+              etiqueta="Mermas"
+              items={r.mermas.lista.map((m) => ({
+                titulo: `${m.cantidad} × ${m.nombre}${m.presentacion === "paquete" ? " (paquete)" : ""}`,
+                detalle: `${formatFecha(m.fecha)} · ${m.motivo ?? "Sin motivo"} · ${m.registradoPor}`,
+                valor: m.valor,
+              }))}
+            />
+          )}
+        </Seccion>
+
+        <Seccion
+          titulo="Vales de descuento"
+          detalle={`${r.descuentos.cantidad} vale${r.descuentos.cantidad === 1 ? "" : "s"} · ${formatQ(r.descuentos.total)} descontado (ya restado de las ventas)`}
+        >
+          {r.descuentos.lista.length === 0 ? (
+            <Vacio>Sin descuentos este mes.</Vacio>
+          ) : (
+            <>
+              <div className="pb-2">
+                <Fila
+                  etiqueta="Autorizados por Paola"
+                  valor={formatQ(r.descuentos.porAutorizo.Paola)}
+                />
+                <Fila
+                  etiqueta="Autorizados por Oscar"
+                  valor={formatQ(r.descuentos.porAutorizo.Oscar)}
+                />
+              </div>
+              <ListaDetalle
+                etiqueta="Vales de descuento"
+                items={r.descuentos.lista.map((x) => ({
+                  titulo: `Autorizó ${x.autorizo} · ${x.motivo}`,
+                  detalle: `${formatFecha(x.fecha)} · Atendió ${x.atendio}`,
+                  valor: x.monto,
+                }))}
+              />
+            </>
           )}
         </Seccion>
 
@@ -531,5 +553,28 @@ function ModalGasto({
         />
       </form>
     </Modal>
+  );
+}
+
+/** Lista de movimientos del mes (mermas, vales): qué fue, cuándo y por quién, y cuánto. */
+function ListaDetalle({
+  etiqueta,
+  items,
+}: {
+  etiqueta: string;
+  items: { titulo: string; detalle: string; valor: number }[];
+}) {
+  return (
+    <ul aria-label={etiqueta} className="divide-y divide-gray-200 border-t border-gray-200">
+      {items.map((m, i) => (
+        <li key={i} className="flex items-start justify-between gap-3 px-5 py-2">
+          <span>
+            <span className="text-ink">{m.titulo}</span>
+            <span className="block text-small text-ink-muted">{m.detalle}</span>
+          </span>
+          <span className="text-ink tabular">{formatQ(m.valor)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

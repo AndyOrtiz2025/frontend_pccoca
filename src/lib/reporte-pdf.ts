@@ -122,6 +122,19 @@ export async function crearPdfReporte(r: ReporteMensual): Promise<Blob> {
     );
   if (r.mermas.lista.length) fila("Valor perdido", formatQ(r.mermas.valor), true);
 
+  titulo("Vales de descuento");
+  if (r.descuentos.lista.length === 0) nota("Sin descuentos este mes.");
+  for (const x of r.descuentos.lista)
+    fila(
+      `${formatFecha(x.fecha)} · Autorizó ${x.autorizo} · ${x.motivo} · ${x.atendio}`,
+      formatQ(x.monto),
+    );
+  if (r.descuentos.lista.length) {
+    fila("Autorizados por Paola", formatQ(r.descuentos.porAutorizo.Paola));
+    fila("Autorizados por Oscar", formatQ(r.descuentos.porAutorizo.Oscar));
+    fila("Total descontado", formatQ(r.descuentos.total), true);
+  }
+
   titulo("Devoluciones y reclamos");
   fila("Devoluciones", String(r.devoluciones.cantidad));
   fila("Valor devuelto", formatQ(r.devoluciones.valorDevuelto));
