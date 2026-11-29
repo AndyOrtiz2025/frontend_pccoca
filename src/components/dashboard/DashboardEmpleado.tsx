@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -28,6 +29,7 @@ import {
   Th,
   THead,
   Tr,
+  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import { ConfirmarEntrega } from "@/components/seguimiento/ConfirmarEntrega";
 import { ModalComprobante } from "@/components/venta/ModalComprobante";
@@ -187,11 +189,11 @@ export function DashboardEmpleado({
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="self-start">
-          <div className="px-5 pt-4 pb-3">
+          <div className={cn("px-5 pt-4 pb-3", ENCABEZADO_SECCION)}>
             <h2 className="text-body font-semibold text-ink-strong">Accesos rápidos</h2>
             <p className="text-small text-ink-muted">Lo que más se usa en mostrador</p>
           </div>
-          <div className="grid grid-cols-2 gap-3 px-5 pb-5">
+          <div className="grid grid-cols-2 gap-3 px-5 pt-4 pb-5">
             {ACCESOS.map((a) => (
               <Link
                 key={a.href}
@@ -211,7 +213,12 @@ export function DashboardEmpleado({
         </Card>
 
         <Card className="min-w-0 self-start">
-          <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+          <div
+            className={cn(
+              "flex items-center justify-between gap-3 px-5 pt-4 pb-3",
+              ENCABEZADO_SECCION,
+            )}
+          >
             <h2 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
               Listos para entregar
               {listos.length > 0 && <Chip tono="bg-gold-100 text-gold-text">{listos.length}</Chip>}
@@ -282,7 +289,12 @@ export function DashboardEmpleado({
       </div>
 
       <Card>
-        <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 pt-4 pb-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-baseline justify-between gap-3 px-5 pt-4 pb-3",
+            ENCABEZADO_SECCION,
+          )}
+        >
           <h2 className="text-body font-semibold text-ink-strong">Mis últimas ventas de hoy</h2>
           {ventas.cantidad > ventas.ultimas.length && (
             <p className="text-small text-ink-muted">

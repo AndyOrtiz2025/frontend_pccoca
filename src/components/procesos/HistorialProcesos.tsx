@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Info, Trash2 } from "lucide-react";
@@ -16,6 +17,7 @@ import {
   Tr,
   Tabs,
   useToast,
+  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { diaDeGuatemala, formatFechaHora, haceCuanto } from "@/lib/fechas";
@@ -62,7 +64,12 @@ export function HistorialProcesos({ historial }: { historial: Historial }) {
 
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
+      <div
+        className={cn(
+          "flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3",
+          ENCABEZADO_SECCION,
+        )}
+      >
         <div>
           <h2 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
             <Archive className="size-4 text-ink-muted" /> Historial

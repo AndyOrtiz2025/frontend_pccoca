@@ -19,7 +19,16 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { Button, Card, Chip, Confirmar, SearchInput, Tabs, useToast } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Chip,
+  Confirmar,
+  SearchInput,
+  Tabs,
+  useToast,
+  ENCABEZADO_PESTANAS,
+} from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
 import { formatFechaHora, haceCuanto } from "@/lib/fechas";
@@ -151,7 +160,12 @@ export function BandejaEntradas({
   return (
     <div className={cn("grid gap-4", seleccionada && "xl:grid-cols-[minmax(0,1fr)_420px]")}>
       <Card className="min-w-0 self-start">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 px-4 pt-3",
+            ENCABEZADO_PESTANAS,
+          )}
+        >
           <Tabs
             ariaLabel="Entradas"
             value={pestana}

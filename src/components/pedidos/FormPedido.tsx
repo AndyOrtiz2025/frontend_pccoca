@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,7 +15,17 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { Button, Card, Chip, Field, Input, Select, Textarea, useToast } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Chip,
+  Field,
+  Input,
+  Select,
+  Textarea,
+  useToast,
+  ENCABEZADO_SECCION,
+} from "@/components/ui";
 import { ImagenProducto } from "@/components/venta/ImagenProducto";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { ErrorApi, pedirApi } from "@/lib/http";
@@ -216,7 +227,13 @@ export function FormPedido({
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card className="min-w-0">
           <form onSubmit={guardar} noValidate className="flex flex-col gap-4 p-5">
-            <div className="flex items-start justify-between gap-3">
+            <div
+              className={cn(
+                "flex items-start justify-between gap-3",
+                "-mx-5 -mt-5 px-5 pt-5 pb-4",
+                ENCABEZADO_SECCION,
+              )}
+            >
               <div>
                 <h2 className="text-h2 font-semibold text-ink-strong">
                   {pedido ? `Editar pedido ${pedido.numero}` : "Nuevo pedido"}
@@ -491,7 +508,7 @@ export function FormPedido({
         <div className="flex flex-col gap-4">
           {anteriores.length > 0 && (
             <Card className="border-stock-low/40">
-              <div className="px-4 pt-4 pb-2">
+              <div className={cn("px-4 pt-4 pb-2", ENCABEZADO_SECCION)}>
                 <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
                   <History className="size-4 text-stock-low" /> Faltó en pedidos anteriores
                 </h3>
@@ -518,7 +535,12 @@ export function FormPedido({
           )}
 
           <Card>
-            <div className="flex items-start justify-between gap-2 px-4 pt-4 pb-2">
+            <div
+              className={cn(
+                "flex items-start justify-between gap-2 px-4 pt-4 pb-2",
+                ENCABEZADO_SECCION,
+              )}
+            >
               <div>
                 <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
                   <Sparkles className="size-4 text-gold-600" /> Se están acabando

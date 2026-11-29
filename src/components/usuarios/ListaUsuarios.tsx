@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, KeyRound, LoaderCircle, Pencil, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
   THead,
   Tr,
   useToast,
+  ENCABEZADO_PESTANAS,
 } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, haceCuanto } from "@/lib/fechas";
@@ -90,7 +92,7 @@ export function ListaUsuarios({ empleados }: { empleados: UsuarioVista[] }) {
       </div>
 
       <Card className="min-w-0">
-        <div className="px-4 pt-3">
+        <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
           <Tabs
             ariaLabel="Empleados"
             value={pestana}

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight, Download, Plus, Wallet } from "lucide-react";
@@ -17,6 +18,7 @@ import {
   THead,
   Tr,
   Tabs,
+  ENCABEZADO_PESTANAS,
 } from "@/components/ui";
 import { descargarArchivo } from "@/lib/compartir";
 import { diaDeGuatemala, formatFecha } from "@/lib/fechas";
@@ -96,7 +98,7 @@ export function ListaCuentas({ cuentas, base, soloLectura }: ListaCuentasProps) 
 
   return (
     <Card>
-      <div className="px-4 pt-3">
+      <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
         <Tabs
           ariaLabel="Tipo de cliente"
           value={grupo}

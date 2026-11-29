@@ -1,9 +1,22 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState } from "react";
 import Link from "next/link";
 import { FileText, KeyRound, Plus } from "lucide-react";
-import { Button, Card, SearchInput, Table, TBody, Td, Th, THead, Tr, Tabs } from "@/components/ui";
+import {
+  Button,
+  Card,
+  SearchInput,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  Tabs,
+  ENCABEZADO_PESTANAS,
+} from "@/components/ui";
 import { formatFecha } from "@/lib/fechas";
 import { coincideCliente } from "@/lib/reglas/clientes";
 import type { ResumenCliente } from "@/types/cliente";
@@ -41,7 +54,12 @@ export function ListaClientes({ clientes, base }: { clientes: ResumenCliente[]; 
       </div>
 
       <Card className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 px-4 pt-3",
+            ENCABEZADO_PESTANAS,
+          )}
+        >
           <Tabs
             ariaLabel="Clientes"
             value={pestana}

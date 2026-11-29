@@ -34,6 +34,7 @@ import {
   Tr,
   Tabs,
   useToast,
+  ENCABEZADO_PESTANAS,
 } from "@/components/ui";
 import { DetalleCobro } from "@/components/seguimiento/DetalleCobro";
 import { useErrorApi } from "@/hooks/useErrorApi";
@@ -144,7 +145,7 @@ export function ProcesosAdmin({
 
       <div className={cn("grid gap-4", seleccionado && "xl:grid-cols-[minmax(0,1fr)_400px]")}>
         <Card className="min-w-0 self-start">
-          <div className="px-4 pt-3">
+          <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
             <Tabs
               ariaLabel="Estado"
               value={pestana}

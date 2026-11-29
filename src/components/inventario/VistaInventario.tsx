@@ -17,6 +17,7 @@ import {
   THead,
   Tr,
   ENCABEZADO_SECCION,
+  ENCABEZADO_PESTANAS,
 } from "@/components/ui";
 import type { Inventario } from "@/lib/api-inventario";
 import { descargarArchivo } from "@/lib/compartir";
@@ -141,7 +142,7 @@ export function VistaInventario({ inventario: inv }: { inventario: Inventario })
       )}
 
       <Card className="min-w-0">
-        <div className="px-4 pt-3">
+        <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
           <Tabs
             ariaLabel="Estado del stock"
             value={pestana}

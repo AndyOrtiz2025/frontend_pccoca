@@ -17,7 +17,16 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { Button, Card, Field, Input, SegmentedControl, Select, useToast } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Field,
+  Input,
+  SegmentedControl,
+  Select,
+  useToast,
+  ENCABEZADO_SECCION,
+} from "@/components/ui";
 import { ImagenProducto } from "@/components/venta/ImagenProducto";
 import { useVenta } from "@/components/venta/VentaContext";
 import { useErrorApi } from "@/hooks/useErrorApi";
@@ -263,7 +272,13 @@ export function FormDevolucion() {
         {/* ─── 1. Lo que devuelve ─── */}
         <Card className="min-w-0">
           <div className="flex flex-col gap-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              className={cn(
+                "flex flex-wrap items-center justify-between gap-3",
+                "-mx-5 -mt-5 px-5 pt-5 pb-4",
+                ENCABEZADO_SECCION,
+              )}
+            >
               <h2 className="text-h2 font-semibold text-ink-strong">1. ¿Qué devuelve?</h2>
               <SegmentedControl
                 ariaLabel="¿Trae comprobante?"
@@ -491,7 +506,15 @@ export function FormDevolucion() {
         {/* ─── 2. Lo que se lleva ─── */}
         <Card className={cn("min-w-0", saldo === 0 && "opacity-60")}>
           <div className="flex flex-col gap-4 p-5">
-            <h2 className="text-h2 font-semibold text-ink-strong">2. ¿Qué se lleva a cambio?</h2>
+            <h2
+              className={cn(
+                "text-h2 font-semibold text-ink-strong",
+                "-mx-5 -mt-5 px-5 pt-5 pb-4",
+                ENCABEZADO_SECCION,
+              )}
+            >
+              2. ¿Qué se lleva a cambio?
+            </h2>
             <Buscador
               id="buscar-llevo"
               label="El mismo producto u otro"
