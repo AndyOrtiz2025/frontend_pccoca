@@ -33,9 +33,8 @@ import { diaDeGuatemala, diaSemanaGuatemala, formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { normalizar } from "@/lib/reglas/busqueda";
 import { centavos } from "@/lib/reglas/dinero";
-import type { ResumenProveedor } from "@/lib/api";
 import { ETIQUETA_CATEGORIA, type Categoria, type Producto } from "@/types/producto";
-import { DIAS_SEMANA } from "@/types/proveedor";
+import { DIAS_SEMANA, type ResumenProveedor } from "@/types/proveedor";
 import { ModalCompra } from "./ModalCompra";
 import { ModalProveedor } from "./ModalProveedor";
 

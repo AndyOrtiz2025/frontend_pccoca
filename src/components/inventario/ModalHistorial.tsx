@@ -8,13 +8,10 @@ import { cn } from "@/lib/cn";
 import { formatFechaHora } from "@/lib/fechas";
 import { ErrorApi } from "@/lib/http";
 import { cantidadCon } from "@/lib/presentacion";
-import {
-  ETIQUETA_EVENTO,
-  type EventoHistorial,
-  type TipoEventoHistorial,
-} from "@/lib/reglas/compras";
+import { ETIQUETA_EVENTO } from "@/lib/reglas/compras";
 import { describirStock } from "@/lib/reglas/productos";
 import type { Producto } from "@/types/producto";
+import type { EventoHistorial, TipoEventoHistorial } from "@/types/inventario";
 
 const TONO: Record<TipoEventoHistorial, string> = {
   venta: "bg-navy-900 text-white",

@@ -5,47 +5,10 @@ import { almacen } from "@/lib/mocks/store";
 import { nombrePaquete, pluralPaquete, sueltasCon } from "@/lib/presentacion";
 import { centavos } from "@/lib/reglas/dinero";
 import { nivelProducto, unidadesDisponibles } from "@/lib/reglas/inventario";
-import { CATEGORIAS_DE, mesDe, type Dueno } from "@/lib/reglas/reportes";
-import type { NivelStock } from "@/lib/stock";
-import type { Categoria, Producto } from "@/types/producto";
-
-export interface FilaInventario {
-  productoId: string;
-  codigo: string;
-  nombre: string;
-  categoria: Categoria;
-  /** Todo en unidades (las cajas cerradas cuentan sus unidades). */
-  unidades: number;
-  /** "3 cajas + 5 sueltas" en fraccionables; vacío en los simples. */
-  detalle?: string;
-  nivel: NivelStock;
-  /** Sin costo configurado no se puede saber cuánto vale a costo. */
-  costo?: number;
-  precio: number;
-  valorCosto: number;
-  valorPrecio: number;
-}
-
-export interface Inventario {
-  dueno: Dueno;
-  filas: FilaInventario[];
-  valorCosto: number;
-  valorPrecio: number;
-  unidades: number;
-  conteo: Record<"ok" | "bajo" | "agotado", number>;
-  sinCosto: number;
-  mermas: {
-    lista: {
-      fecha: string;
-      nombre: string;
-      cantidad: number;
-      motivo?: string;
-      registradoPor: string;
-      valor: number;
-    }[];
-    valor: number;
-  };
-}
+import { CATEGORIAS_DE, mesDe } from "@/lib/reglas/reportes";
+import type { Producto } from "@/types/producto";
+import type { Dueno } from "@/types/reporte";
+import type { FilaInventario, Inventario } from "@/types/inventario";
 
 /** "3 cajas + 5 sueltas" en fraccionables (con el plural correcto del paquete). */
 function detalleStock(p: Producto) {

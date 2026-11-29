@@ -1,4 +1,5 @@
-import type { LineaComprobante } from "./movimiento";
+import type { Comprobante, LineaComprobante } from "./movimiento";
+import type { ProductoVenta } from "./producto";
 
 /** Días que tiene el cliente para devolver; después, solo con autorización de Paola u Oscar. */
 export const PLAZO_DEVOLUCION_DIAS = 3;
@@ -47,4 +48,29 @@ export interface Devolucion {
   totalLlevo: number;
   /** Lo que pagó el cliente porque se llevó más de su saldo (0 si quedó exacto). */
   diferencia: number;
+}
+
+export interface VentaParaDevolucion {
+  id: string;
+  numero: string;
+  fecha: string;
+  atendio: string;
+  dias: number;
+  lineas: {
+    productoId: string;
+    codigo: string;
+    nombre: string;
+    presentacion: Comprobante["lineas"][number]["presentacion"];
+    nombrePaquete?: string;
+    precioUnitario: number;
+    vendidas: number;
+    /** Lo que todavía se puede devolver (vendidas − ya devueltas). */
+    disponibles: number;
+  }[];
+}
+
+export interface ResultadoDevolucion {
+  devolucion: Devolucion;
+  /** Productos que cambiaron de stock, como los ve el Empleado (semáforo). */
+  productos: ProductoVenta[];
 }

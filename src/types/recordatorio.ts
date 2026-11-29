@@ -44,3 +44,10 @@ export interface RecordatorioVista extends Recordatorio {
   toca: boolean;
   clienteNombre?: string;
 }
+
+export interface ListaRecordatorios {
+  /** Primero los que ya tocan; luego por fecha. */
+  activos: RecordatorioVista[];
+  /** Los terminados del último mes, los más recientes primero. */
+  terminados: RecordatorioVista[];
+}

@@ -33,11 +33,11 @@ import { cantidadCon, nombrePaquete, nombreUnidad } from "@/lib/presentacion";
 import { buscarPorEscaneo, buscarProductos } from "@/lib/reglas/busqueda";
 import { sugerirPedido } from "@/lib/reglas/pedidos";
 import { describirStock } from "@/lib/reglas/productos";
-import type { DetallePedido, PendienteAnterior } from "@/lib/api";
 import { pedidoSchema } from "@/schemas/pedido.schema";
 import type { Categoria, Presentacion, Producto } from "@/types/producto";
 import type { Proveedor } from "@/types/proveedor";
 import { cantidadPedida } from "./comun";
+import type { DetallePedido, PendienteAnterior } from "@/types/pedido";
 
 interface Linea {
   key: string;

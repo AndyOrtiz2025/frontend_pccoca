@@ -1,7 +1,8 @@
 import { calcularMargen } from "@/lib/reglas/precios";
 import type { Presentacion, Producto, Stock } from "@/types/producto";
-import type { LineaCompra } from "@/types/proveedor";
+import type { AvisoCosto, LineaCompra } from "@/types/proveedor";
 import { centavos } from "./dinero";
+import type { CambioStock, EventoHistorial, TipoEventoHistorial } from "@/types/inventario";
 
 /** Suma al stock lo que llegó bueno, en su presentación. */
 export function sumarAlStock(stock: Stock, presentacion: Presentacion, cantidad: number): Stock {
@@ -12,19 +13,6 @@ export function sumarAlStock(stock: Stock, presentacion: Presentacion, cantidad:
   return presentacion === "paquete"
     ? { ...stock, paquetes: stock.paquetes + cantidad }
     : { ...stock, sueltas: stock.sueltas + cantidad };
-}
-
-export interface AvisoCosto {
-  productoId: string;
-  nombre: string;
-  presentacion: Presentacion;
-  antes: number;
-  ahora: number;
-  /** Precio de venta actual de esa presentación (para proponer uno nuevo). */
-  precio: number;
-  /** Ganancia con el precio actual y el costo nuevo (negativa = vende bajo el costo). */
-  ganancia: number;
-  porcentaje: number;
 }
 
 /**
@@ -92,17 +80,6 @@ export function aplicarCompra(
 
 // ─── Historial de un producto (kardex) ───────────────────────
 
-export type TipoEventoHistorial =
-  | "venta"
-  | "fiado"
-  | "compra"
-  | "merma"
-  | "consumo_interno"
-  | "abrir_paquete"
-  | "reposicion"
-  | "devolucion"
-  | "cambio";
-
 export const ETIQUETA_EVENTO: Record<TipoEventoHistorial, string> = {
   venta: "Venta",
   fiado: "A cuenta (fiado)",
@@ -114,23 +91,6 @@ export const ETIQUETA_EVENTO: Record<TipoEventoHistorial, string> = {
   devolucion: "Devolución de cliente",
   cambio: "Se lo llevó a cambio",
 };
-
-/** Cambio en el stock: cuántas unidades (simple o sueltas) y cuántos paquetes. */
-interface Cambio {
-  unidades: number;
-  paquetes: number;
-}
-
-export interface EventoHistorial {
-  fecha: string;
-  tipo: TipoEventoHistorial;
-  /** Ej. "Comprobante 3F2A9C1B", "Importadora Xela · FAC-8941", "Humedad". */
-  detalle?: string;
-  cambio: Cambio;
-  registradoPor: string;
-  /** Cómo quedó el stock después de este movimiento. */
-  despues: { unidades: number; paquetes: number };
-}
 
 /** Lo que se registró en cada parte del sistema, ya filtrado para este producto. */
 export interface FuentesHistorial {
@@ -190,7 +150,7 @@ export interface FuentesHistorial {
  */
 export function construirHistorial(producto: Producto, f: FuentesHistorial): EventoHistorial[] {
   const u = producto.fraccionable?.unidadesPorPaquete ?? 1;
-  const cambio = (p: Presentacion, n: number): Cambio =>
+  const cambio = (p: Presentacion, n: number): CambioStock =>
     p === "paquete" ? { unidades: 0, paquetes: n } : { unidades: n, paquetes: 0 };
 
   const eventos: Omit<EventoHistorial, "despues">[] = [

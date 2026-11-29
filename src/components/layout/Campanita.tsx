@@ -9,7 +9,7 @@ import { Counter } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { postApi } from "@/lib/http";
 import { AvisoContenido } from "@/components/notificaciones/AvisoContenido";
-import type { Notificacion } from "@/lib/notificaciones";
+import type { Notificacion } from "@/types/notificacion";
 
 /** Cada cuánto se revisan avisos nuevos sin recargar la página. */
 const CADA_MS = 60_000;

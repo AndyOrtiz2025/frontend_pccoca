@@ -5,18 +5,12 @@ import { almacen } from "@/lib/mocks/store";
 import { normalizar } from "@/lib/reglas/busqueda";
 import { mismoPrecio, precioDeServicio } from "@/lib/reglas/tramites";
 import type { ServicioInput } from "@/schemas/servicio.schema";
-import type { ServicioTecnico } from "@/types/servicio";
-import type { CambioPrecioServicio } from "@/types/tramite";
+import type { ServicioAdmin, ServicioTecnico } from "@/types/servicio";
 
 // ─── Catálogo de servicios técnicos (solo Oscar, sección 10.3) ──
 
 function exigirOscar(rol: Rol) {
   if (rol !== "oscar") throw new SinPermisoError();
-}
-
-export interface ServicioAdmin extends ServicioTecnico {
-  /** Cambios de precio, el más reciente primero. */
-  cambios: CambioPrecioServicio[];
 }
 
 /** Catálogo completo para Oscar: activos y desactivados, con sus cambios de precio. */

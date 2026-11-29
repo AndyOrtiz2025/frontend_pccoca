@@ -7,10 +7,11 @@ import {
   obtenerProveedoresAdmin,
   obtenerSubcategorias,
   sugerirCodigo,
-  type PendienteAnterior,
 } from "@/lib/api";
-import { CATEGORIAS_DE, type Dueno } from "@/lib/reglas/reportes";
+import { CATEGORIAS_DE } from "@/lib/reglas/reportes";
 import type { Categoria } from "@/types/producto";
+import type { PendienteAnterior } from "@/types/pedido";
+import type { Dueno } from "@/types/reporte";
 
 /**
  * Datos que usan las pantallas de Paola y de Oscar (cada uno con sus categorías):

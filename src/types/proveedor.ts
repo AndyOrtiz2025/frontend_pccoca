@@ -86,3 +86,53 @@ export interface Reclamo {
   estado: EstadoReclamo;
   resolucion?: { fecha: string; por: string; monto?: number; nota?: string };
 }
+
+export interface AvisoCosto {
+  productoId: string;
+  nombre: string;
+  presentacion: Presentacion;
+  antes: number;
+  ahora: number;
+  /** Precio de venta actual de esa presentación (para proponer uno nuevo). */
+  precio: number;
+  /** Ganancia con el precio actual y el costo nuevo (negativa = vende bajo el costo). */
+  ganancia: number;
+  porcentaje: number;
+}
+
+export interface ResumenProveedor extends Proveedor {
+  ultimaCompra?: string;
+  /** Total comprado en el mes en curso y cuántas compras. */
+  totalMes: number;
+  comprasMes: number;
+  reclamosPendientes: number;
+}
+
+export interface CompraDetallada extends Compra {
+  lineas: (Compra["lineas"][number] & { nombre: string; codigo: string; nombrePaquete?: string })[];
+}
+
+export interface ReclamoDetallado extends Reclamo {
+  nombre: string;
+  nombrePaquete?: string;
+  factura?: string;
+}
+
+export interface DetalleProveedor {
+  proveedor: ResumenProveedor;
+  compras: CompraDetallada[];
+  reclamos: ReclamoDetallado[];
+  /** Compras registradas en el año en curso. */
+  comprasAnio: number;
+  /** Productos que tienen a este proveedor o que se le han comprado. */
+  productosQueSurte: number;
+  /** Pedidos que todavía se esperan de este proveedor. */
+  pedidosAbiertos: { id: string; numero: string; fecha: string; porLlegar: number }[];
+}
+
+export interface ResultadoCompra {
+  compra: Compra;
+  /** Productos cuyo costo cambió, con la ganancia que queda con el precio actual. */
+  avisos: AvisoCosto[];
+  reclamos: number;
+}

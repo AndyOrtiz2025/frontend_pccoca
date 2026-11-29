@@ -18,11 +18,11 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, formatFechaHora } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { postApi } from "@/lib/http";
-import type { DetallePedido } from "@/lib/api";
 import type { Producto } from "@/types/producto";
 import { ChipPedido, cantidadPedida, estadoLinea } from "./comun";
 import { HojaPedido } from "./HojaPedido";
 import { ModalRevisarPedido, type DatosCrearProducto } from "./ModalRevisarPedido";
+import type { DetallePedido } from "@/types/pedido";
 
 /** Un pedido: qué se pidió, qué ha llegado y qué falta. Desde aquí se imprime y se revisa. */
 export function DetallePedidoVista({

@@ -51,9 +51,13 @@ import { normalizar } from "@/lib/reglas/busqueda";
 import { nivelProducto } from "@/lib/reglas/inventario";
 import { calcularMargen } from "@/lib/reglas/precios";
 import { describirStock, inventarioCsv, resumenInventario } from "@/lib/reglas/productos";
-import { ETIQUETA_CATEGORIA, type Categoria, type Producto } from "@/types/producto";
+import {
+  type Categoria,
+  ETIQUETA_CATEGORIA,
+  type Producto,
+  type Subcategoria,
+} from "@/types/producto";
 import type { Proveedor } from "@/types/proveedor";
-import type { Subcategoria } from "@/lib/api";
 import { ModalMerma } from "./ModalMerma";
 import { ModalCodigoBarras } from "@/components/codigos/ModalCodigoBarras";
 import { ModalEtiquetas } from "@/components/codigos/ModalEtiquetas";

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { etiquetaStock, type NivelStock } from "@/lib/stock";
+import { etiquetaStock } from "@/lib/stock";
 import { ETIQUETA_ESTADO, type EstadoProceso } from "@/types/estados";
+import type { NivelStock } from "@/types/producto";
 
 interface ChipProps {
   children: ReactNode;

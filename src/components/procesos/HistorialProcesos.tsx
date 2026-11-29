@@ -24,8 +24,8 @@ import { diaDeGuatemala, formatFechaHora, haceCuanto } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { postApi } from "@/lib/http";
 import { describirProceso } from "@/lib/reglas/procesos";
-import type { Historial } from "@/lib/api";
 import type { Entrada } from "@/types/entrada";
+import type { Historial } from "@/types/proceso";
 
 type Pestana = "entregados" | "descartadas";
 

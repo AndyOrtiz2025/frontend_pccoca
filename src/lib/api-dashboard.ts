@@ -7,50 +7,10 @@ import { diaDeGuatemala, diaSemanaGuatemala } from "@/lib/fechas";
 import { almacen } from "@/lib/mocks/store";
 import { centavos } from "@/lib/reglas/dinero";
 import { nivelProducto, unidadesDisponibles } from "@/lib/reglas/inventario";
-import { CATEGORIAS_DE, type Dueno } from "@/lib/reglas/reportes";
-import type { NivelStock } from "@/lib/stock";
+import { CATEGORIAS_DE } from "@/lib/reglas/reportes";
 import type { Producto } from "@/types/producto";
-
-export interface VentaEmpleado {
-  nombre: string;
-  total: number;
-  ventas: number;
-}
-
-export interface ResumenDia {
-  /** AAAA-MM-DD */
-  dia: string;
-  total: number;
-  ventas: number;
-  /** Unidades vendidas (un paquete cuenta sus unidades). */
-  unidades: number;
-  porEmpleado: VentaEmpleado[];
-  /** Lo más vendido del día. */
-  productos: { nombre: string; cantidad: number; total: number }[];
-  consumos: { nombre: string; cantidad: number; motivo?: string; registradoPor: string }[];
-  mermas: { nombre: string; cantidad: number; motivo?: string; registradoPor: string }[];
-  entradas: number;
-}
-
-export interface DashboardAdmin {
-  dueno: Dueno;
-  hoy: { total: number; ventas: number };
-  enProceso: { total: number; listos: number };
-  entradasSinLeer: number;
-  comentariosPorAtender: number;
-  stockBajo: {
-    productoId: string;
-    nombre: string;
-    codigo: string;
-    unidades: number;
-    nivel: NivelStock;
-  }[];
-  proveedoresHoy: { id: string; nombre: string; telefono?: string }[];
-  reclamosPendientes: number;
-  /** Recordatorios que ya tocan (lo más viejo primero). */
-  recordatorios: { id: string; titulo: string; proxima: string }[];
-  resumen: ResumenDia;
-}
+import type { Dueno } from "@/types/reporte";
+import type { DashboardAdmin, ResumenDia, VentaEmpleado } from "@/types/dashboard";
 
 function exigirDueno(rol: Rol): Dueno {
   if (rol !== "paola" && rol !== "oscar") throw new SinPermisoError();

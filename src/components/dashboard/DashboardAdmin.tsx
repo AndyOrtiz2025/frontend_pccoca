@@ -23,7 +23,7 @@ import {
 import { buttonClasses, Card, Chip, KpiCard, Select, ENCABEZADO_SECCION } from "@/components/ui";
 import { formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
-import type { DashboardAdmin as Datos } from "@/lib/api-dashboard";
+import type { DashboardAdmin as Datos } from "@/types/dashboard";
 
 const TONO = {
   critico: "bg-stock-out-bg text-stock-out-text",

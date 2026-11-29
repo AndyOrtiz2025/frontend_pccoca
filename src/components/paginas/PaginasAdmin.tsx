@@ -16,7 +16,7 @@ import {
   productosDe,
   RUTAS,
 } from "@/lib/paginas-admin";
-import type { Dueno } from "@/lib/reglas/reportes";
+import type { Dueno } from "@/types/reporte";
 
 /**
  * Pantallas que Paola y Oscar comparten (cada quien con sus categorías). Cada page.tsx solo

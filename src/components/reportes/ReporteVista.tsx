@@ -40,8 +40,9 @@ import { descargarArchivo } from "@/lib/compartir";
 import { formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
-import { nombreMes, type GastoItem, type ReporteMensual } from "@/lib/reglas/reportes";
+import { nombreMes } from "@/lib/reglas/reportes";
 import { gastoSchema } from "@/schemas/reporte.schema";
+import type { GastoItem, ReporteMensual } from "@/types/reporte";
 
 function Seccion({
   titulo,

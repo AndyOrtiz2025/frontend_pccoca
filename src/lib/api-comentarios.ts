@@ -4,7 +4,12 @@ import { ReglaNegocioError, SinPermisoError } from "@/lib/api";
 import { almacen } from "@/lib/mocks/store";
 import { normalizar } from "@/lib/reglas/busqueda";
 import type { ComentarioInput, NotaPersonalInput } from "@/schemas/comentario.schema";
-import type { Comentario, EstadoComentario, NotaPersonal } from "@/types/comentario";
+import type {
+  Comentario,
+  ComentarioEnviado,
+  EstadoComentario,
+  NotaPersonal,
+} from "@/types/comentario";
 
 // ─── Comentarios (sección 8.6) ───────────────────────────────
 
@@ -41,14 +46,6 @@ export async function enviarComentario(
   };
   almacen().comentarios.push(comentario);
   return comentario;
-}
-
-export interface ComentarioEnviado {
-  id: string;
-  para: "paola" | "oscar";
-  mensaje: string;
-  fecha: string;
-  estado: EstadoComentario;
 }
 
 /** "Enviados" del Empleado: solo los suyos, con su estado (Enviado, Visto, Entendido). */

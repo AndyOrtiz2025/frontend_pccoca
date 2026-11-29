@@ -22,8 +22,6 @@ import { formatQ } from "@/lib/format";
 import { ErrorApi, postApi } from "@/lib/http";
 import { cantidadCon, nombrePaquete, nombreUnidad } from "@/lib/presentacion";
 import { centavos } from "@/lib/reglas/dinero";
-import type { AvisoCosto } from "@/lib/reglas/compras";
-import type { DetallePedido, LineaPedidoDetallada, ResultadoRecepcion } from "@/lib/api";
 import { recibirPedidoSchema } from "@/schemas/pedido.schema";
 import {
   ETIQUETA_CATEGORIA,
@@ -31,8 +29,9 @@ import {
   type Presentacion,
   type Producto,
 } from "@/types/producto";
-import type { Proveedor } from "@/types/proveedor";
+import type { AvisoCosto, Proveedor } from "@/types/proveedor";
 import { cantidadPedida } from "./comun";
+import type { DetallePedido, LineaPedidoDetallada, ResultadoRecepcion } from "@/types/pedido";
 
 export interface DatosCrearProducto {
   categorias: Categoria[];

@@ -25,3 +25,11 @@ export interface NotaPersonal {
   creada: string;
   editada: string;
 }
+
+export interface ComentarioEnviado {
+  id: string;
+  para: "paola" | "oscar";
+  mensaje: string;
+  fecha: string;
+  estado: EstadoComentario;
+}

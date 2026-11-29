@@ -6,8 +6,7 @@ import { Check, Combine, LoaderCircle, Pencil, Plus, Tags, Trash2, X } from "luc
 import { Button, Confirmar, Input, Modal, Select, useToast } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { ErrorApi, postApi } from "@/lib/http";
-import type { Subcategoria } from "@/lib/api";
-import { ETIQUETA_CATEGORIA, type Categoria } from "@/types/producto";
+import { type Categoria, ETIQUETA_CATEGORIA, type Subcategoria } from "@/types/producto";
 
 type Edicion =
   | { tipo: "renombrar"; de: string; valor: string }

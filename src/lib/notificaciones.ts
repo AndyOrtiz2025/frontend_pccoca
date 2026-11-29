@@ -5,20 +5,7 @@ import { unidadesDisponibles } from "@/lib/reglas/inventario";
 import { CATEGORIAS_DE } from "@/lib/reglas/reportes";
 import { insistencia, textoInsistir, toca } from "@/lib/reglas/recordatorios";
 import type { Producto } from "@/types/producto";
-
-export type TipoNotificacion =
-  "listo" | "entendido" | "entrada" | "comentario" | "devolucion" | "agotado" | "recordatorio";
-
-export interface Notificacion {
-  id: string;
-  tipo: TipoNotificacion;
-  titulo: string;
-  detalle?: string;
-  fecha: string;
-  /** A dónde lleva al tocarla (sin esto solo se marca como leída). */
-  href?: string;
-  leida: boolean;
-}
+import type { Notificacion } from "@/types/notificacion";
 
 /**
  * Limpieza automática para no acumular basura: las no leídas se borran solas al mes y las

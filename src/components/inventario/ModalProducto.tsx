@@ -23,9 +23,14 @@ import { ErrorApi, pedirApi } from "@/lib/http";
 import { adjetivoSuelto, NOMBRES_PAQUETE, NOMBRES_UNIDAD, pluralPaquete } from "@/lib/presentacion";
 import { centavos } from "@/lib/reglas/dinero";
 import { calcularMargen } from "@/lib/reglas/precios";
-import { describirStock, type ProductoParecido } from "@/lib/reglas/productos";
+import { describirStock } from "@/lib/reglas/productos";
 import { productoSchema } from "@/schemas/producto.schema";
-import { ETIQUETA_CATEGORIA, type Categoria, type Producto } from "@/types/producto";
+import {
+  type Categoria,
+  ETIQUETA_CATEGORIA,
+  type Producto,
+  type ProductoParecido,
+} from "@/types/producto";
 import type { Proveedor } from "@/types/proveedor";
 
 const MAX_FOTO = 2 * 1024 * 1024;

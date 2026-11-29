@@ -1,4 +1,4 @@
-export type NivelStock = "ok" | "bajo" | "critico";
+import type { NivelStock } from "@/types/producto";
 
 /** Por debajo de este número de unidades el semáforo es rojo (documentación, sección 11.1). */
 export const UMBRAL_CRITICO = 5;

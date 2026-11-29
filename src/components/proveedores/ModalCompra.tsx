@@ -21,10 +21,9 @@ import { cantidadCon, nombrePaquete, nombreUnidad } from "@/lib/presentacion";
 import { AvisosCosto } from "./AvisosCosto";
 import { buscarPorEscaneo, buscarProductos } from "@/lib/reglas/busqueda";
 import { centavos } from "@/lib/reglas/dinero";
-import type { AvisoCosto } from "@/lib/reglas/compras";
 import { compraSchema } from "@/schemas/proveedor.schema";
 import type { Presentacion, Producto } from "@/types/producto";
-import type { Proveedor } from "@/types/proveedor";
+import type { AvisoCosto, Proveedor } from "@/types/proveedor";
 
 interface Linea {
   productoId: string;

@@ -39,8 +39,13 @@ import { buscarPorEscaneo, buscarProductos } from "@/lib/reglas/busqueda";
 import { calcularCarrito } from "@/lib/reglas/carrito";
 import { centavos } from "@/lib/reglas/dinero";
 import { cuadreCambio, diasEntre, fueraDePlazo } from "@/lib/reglas/devoluciones";
-import type { ResultadoDevolucion, VentaParaDevolucion } from "@/lib/api";
-import { PLAZO_DEVOLUCION_DIAS, type Devolucion, type EstadoDevuelto } from "@/types/devolucion";
+import {
+  type Devolucion,
+  type EstadoDevuelto,
+  PLAZO_DEVOLUCION_DIAS,
+  type ResultadoDevolucion,
+  type VentaParaDevolucion,
+} from "@/types/devolucion";
 import type { LineaCarrito } from "@/types/movimiento";
 import type { Presentacion, ProductoVenta } from "@/types/producto";
 import { ModalComprobanteDevolucion } from "./ModalComprobanteDevolucion";

@@ -2,7 +2,6 @@ import "server-only";
 import type { ArchivoAdjunto, Entrada } from "@/types/entrada";
 import type { ClienteFrecuente } from "@/types/cliente";
 import type { Comentario, NotaPersonal } from "@/types/comentario";
-import type { GastosMes } from "@/lib/reglas/reportes";
 import type { TokenRestablecer, UsuarioRegistrado } from "@/types/usuario";
 import type { Cargo, CuentaPendiente, PagoCuenta } from "@/types/pendiente";
 import type { EnProceso } from "@/types/proceso";
@@ -30,6 +29,7 @@ import { PRODUCTOS_DEMO } from "./productos";
 import { COMPRAS_DEMO, PEDIDOS_DEMO, PROVEEDORES_DEMO, RECLAMOS_DEMO } from "./proveedores";
 import { MODULOS_TRAMITE_DEMO, TRAMITES_DEMO } from "./tramites";
 import { ventasDemo, ventasHistorialDemo } from "./ventas";
+import type { GastosMes } from "@/types/reporte";
 
 /** Movimiento que no es venta: consumo interno o merma (secciones 11.4 y 11.7). */
 export interface MovimientoRegistrado {

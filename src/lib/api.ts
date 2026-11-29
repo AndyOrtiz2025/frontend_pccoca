@@ -12,13 +12,12 @@ import {
   precioFijo,
   puedeCambiarEstado,
 } from "@/lib/reglas/procesos";
-import { resumenVentasDelDia, type ResumenVentas } from "@/lib/reglas/resumen";
+import { resumenVentasDelDia } from "@/lib/reglas/resumen";
 import { abrirPaquete, aVistaEmpleado, descontarStock } from "@/lib/reglas/inventario";
 import {
   aplicarEdicion,
   crearDesdeFormulario,
   describirStock,
-  type ProductoParecido,
   productosParecidos,
   siguienteCodigo,
 } from "@/lib/reglas/productos";
@@ -30,29 +29,45 @@ import {
   siguienteNumeroPedido,
 } from "@/lib/reglas/pedidos";
 import type { NuevoPrecioInput, PedidoInput, RecibirPedidoInput } from "@/schemas/pedido.schema";
-import type { EstadoPedido, LineaPedido, Pedido } from "@/types/pedido";
+import type {
+  DetallePedido,
+  EstadoPedido,
+  LineaPedido,
+  LineaPedidoDetallada,
+  Pedido,
+  PendienteAnterior,
+  ResultadoRecepcion,
+  ResumenPedido,
+} from "@/types/pedido";
 import type { DevolucionInput } from "@/schemas/devolucion.schema";
-import type { EditarCargoInput } from "@/schemas/pendiente.schema";
+import type { CargoInput, CuentaInput, EditarCargoInput } from "@/schemas/pendiente.schema";
 import type { TramiteInput } from "@/schemas/tramite.schema";
 import { idModulo, mismoPrecio, precioDesdeFormulario } from "@/lib/reglas/tramites";
-import type { Devolucion, LineaDevuelta } from "@/types/devolucion";
+import type {
+  Devolucion,
+  LineaDevuelta,
+  ResultadoDevolucion,
+  VentaParaDevolucion,
+} from "@/types/devolucion";
 import { cuadreCambio, diasEntre, fueraDePlazo, numeroDevolucion } from "@/lib/reglas/devoluciones";
 import type { MermaInput, ProductoInput } from "@/schemas/producto.schema";
 import type { SubcategoriaInput } from "@/schemas/subcategoria.schema";
-import type { Compra, EstadoReclamo, Proveedor, Reclamo } from "@/types/proveedor";
+import type {
+  AvisoCosto,
+  Compra,
+  DetalleProveedor,
+  EstadoReclamo,
+  Proveedor,
+  Reclamo,
+  ResultadoCompra,
+  ResumenProveedor,
+} from "@/types/proveedor";
 import type { CompraInput, ProveedorInput, ResolverReclamoInput } from "@/schemas/proveedor.schema";
-import {
-  aplicarCompra,
-  construirHistorial,
-  sumarAlStock,
-  type AvisoCosto,
-  type EventoHistorial,
-} from "@/lib/reglas/compras";
+import { aplicarCompra, construirHistorial, sumarAlStock } from "@/lib/reglas/compras";
 import { numeroComprobante } from "@/lib/comprobante";
 import { diaDeGuatemala } from "@/lib/fechas";
 import type { ArchivoAdjunto, Entrada, EntradaServicio, EntradaTramite } from "@/types/entrada";
 import type { EntradaServicioInput, EntradaTramiteInput } from "@/schemas/entrada.schema";
-import type { CargoInput, CuentaInput } from "@/schemas/pendiente.schema";
 import {
   calcularSaldo,
   cargosPendientes,
@@ -77,15 +92,24 @@ import type {
   ActividadPendiente,
 } from "@/types/pendiente";
 import type { EstadoProceso } from "@/types/estados";
-import type { EnProceso, ServicioEnProceso, TramiteEnProceso } from "@/types/proceso";
-import type { Categoria, Producto, ProductoVenta } from "@/types/producto";
+import type { EnProceso, Historial, ServicioEnProceso, TramiteEnProceso } from "@/types/proceso";
+import type {
+  Categoria,
+  Producto,
+  ProductoParecido,
+  ProductoVenta,
+  Subcategoria,
+} from "@/types/producto";
 import { servicioActivo, type ServicioTecnico } from "@/types/servicio";
 import {
-  tramiteActivo,
-  type CambioPrecioTramite,
   type ModuloTramite,
   type Tramite,
+  tramiteActivo,
+  type TramiteAdmin,
 } from "@/types/tramite";
+import type { EventoHistorial } from "@/types/inventario";
+import type { ResultadoVenta } from "@/types/venta";
+import type { ResumenEmpleado } from "@/types/dashboard";
 
 /**
  * Capa de datos: el ÚNICO lugar donde las pantallas piden información.
@@ -322,14 +346,6 @@ function proveedorExistente(id: string): Proveedor {
 /** "2026-11" del mes en curso, en hora de Guatemala. */
 const mesDe = (fecha: string | Date) => diaDeGuatemala(fecha).slice(0, 7);
 
-export interface ResumenProveedor extends Proveedor {
-  ultimaCompra?: string;
-  /** Total comprado en el mes en curso y cuántas compras. */
-  totalMes: number;
-  comprasMes: number;
-  reclamosPendientes: number;
-}
-
 export async function obtenerProveedoresAdmin(
   rol: Rol,
   ahora = new Date(),
@@ -355,28 +371,6 @@ export async function obtenerProveedoresAdmin(
       };
     })
     .sort((x, y) => x.nombre.localeCompare(y.nombre, "es"));
-}
-
-export interface CompraDetallada extends Compra {
-  lineas: (Compra["lineas"][number] & { nombre: string; codigo: string; nombrePaquete?: string })[];
-}
-
-export interface ReclamoDetallado extends Reclamo {
-  nombre: string;
-  nombrePaquete?: string;
-  factura?: string;
-}
-
-export interface DetalleProveedor {
-  proveedor: ResumenProveedor;
-  compras: CompraDetallada[];
-  reclamos: ReclamoDetallado[];
-  /** Compras registradas en el año en curso. */
-  comprasAnio: number;
-  /** Productos que tienen a este proveedor o que se le han comprado. */
-  productosQueSurte: number;
-  /** Pedidos que todavía se esperan de este proveedor. */
-  pedidosAbiertos: { id: string; numero: string; fecha: string; porLlegar: number }[];
 }
 
 export async function obtenerDetalleProveedor(
@@ -484,13 +478,6 @@ export async function editarProveedor(
 export async function cambiarActivoProveedor(rol: Rol, id: string, activo: boolean) {
   exigirAdmin(rol);
   proveedorExistente(id).activo = activo;
-}
-
-export interface ResultadoCompra {
-  compra: Compra;
-  /** Productos cuyo costo cambió, con la ganancia que queda con el precio actual. */
-  avisos: AvisoCosto[];
-  reclamos: number;
 }
 
 /**
@@ -637,25 +624,6 @@ function productoDeLinea(l: Comprobante["lineas"][number]) {
     : ps.find((p) => p.codigo === l.codigo);
 }
 
-export interface VentaParaDevolucion {
-  id: string;
-  numero: string;
-  fecha: string;
-  atendio: string;
-  dias: number;
-  lineas: {
-    productoId: string;
-    codigo: string;
-    nombre: string;
-    presentacion: Comprobante["lineas"][number]["presentacion"];
-    nombrePaquete?: string;
-    precioUnitario: number;
-    vendidas: number;
-    /** Lo que todavía se puede devolver (vendidas − ya devueltas). */
-    disponibles: number;
-  }[];
-}
-
 /** Buscar la venta por el número del comprobante (cualquier empleado la puede buscar). */
 export async function buscarVentaParaDevolucion(
   numero: string,
@@ -692,12 +660,6 @@ export async function buscarVentaParaDevolucion(
       ];
     }),
   };
-}
-
-export interface ResultadoDevolucion {
-  devolucion: Devolucion;
-  /** Productos que cambiaron de stock, como los ve el Empleado (semáforo). */
-  productos: ProductoVenta[];
 }
 
 /**
@@ -888,39 +850,6 @@ function adminDe(rol: Rol): "paola" | "oscar" {
   return rol as "paola" | "oscar";
 }
 
-export interface LineaPedidoDetallada extends LineaPedido {
-  codigo?: string;
-  categoria?: Categoria;
-  nombrePaquete?: string;
-  unidadesPorPaquete?: number;
-  /** Cómo está el stock hoy, ej. "0 sueltas · 3 cajas". */
-  stock?: string;
-  /** Último costo que se pagó en esa presentación (para precargar la revisión). */
-  costo?: number;
-  faltan: number;
-}
-
-export interface ResumenPedido {
-  id: string;
-  numero: string;
-  proveedorId: string;
-  proveedor: string;
-  fecha: string;
-  creadoPor: string;
-  estado: EstadoPedido;
-  /** Productos pedidos (sin contar los que se pasaron a otro pedido). */
-  productos: number;
-  /** Productos que todavía se esperan. */
-  porLlegar: number;
-  ultimaRecepcion?: string;
-}
-
-export interface DetallePedido extends Omit<Pedido, "lineas"> {
-  proveedor: Proveedor;
-  estado: EstadoPedido;
-  lineas: LineaPedidoDetallada[];
-}
-
 function detallarLinea(l: LineaPedido): LineaPedidoDetallada {
   const p = l.productoId ? almacen().productos.find((x) => x.id === l.productoId) : undefined;
   if (!p) return { ...l, faltan: faltan(l) };
@@ -977,13 +906,6 @@ export async function obtenerPedido(rol: Rol, id: string): Promise<DetallePedido
     estado: estadoPedido(pedido),
     lineas: pedido.lineas.map(detallarLinea),
   };
-}
-
-export interface PendienteAnterior {
-  pedidoId: string;
-  numero: string;
-  fecha: string;
-  linea: LineaPedidoDetallada;
 }
 
 /** Lo que falta de pedidos anteriores a ese proveedor (para pasarlo a un pedido nuevo). */
@@ -1100,13 +1022,6 @@ export async function editarPedido(rol: Rol, id: string, datos: PedidoInput): Pr
   pedido.notas = datos.notas;
   for (const l of traer) Object.assign(l, { estado: "movida", movidaA: pedido.numero });
   return pedido;
-}
-
-export interface ResultadoRecepcion {
-  compra?: { id: string; total: number };
-  avisos: AvisoCosto[];
-  reclamos: number;
-  estado: EstadoPedido;
 }
 
 /**
@@ -1314,12 +1229,6 @@ export async function obtenerHistorialProducto(
 
 // ─── Subcategorías (Útiles escolares, Escritura, Folders…) ───
 
-export interface Subcategoria {
-  nombre: string;
-  /** Productos de la categoría que la usan (activos e inactivos). */
-  productos: number;
-}
-
 /** "Útiles  escolares" y "utiles escolares" son la misma subcategoría. */
 function mismaSubcategoria(a: string, b: string) {
   return normalizar(a) === normalizar(b);
@@ -1431,11 +1340,6 @@ export async function obtenerTramites(): Promise<Tramite[]> {
 /** Solo Paola administra el catálogo de trámites (Oscar tiene servicios técnicos). */
 function exigirPaola(rol: Rol) {
   if (rol !== "paola") throw new SinPermisoError();
-}
-
-export interface TramiteAdmin extends Tramite {
-  /** Cambios de precio, el más reciente primero. */
-  cambios: CambioPrecioTramite[];
 }
 
 /** Catálogo completo para Paola: activos e inactivos, con sus cambios de precio. */
@@ -1650,15 +1554,6 @@ export class ProductoParecidoError extends ReglaNegocioError {
 export interface Vendedor {
   usuario: string;
   nombre: string;
-}
-
-export interface ResultadoVenta {
-  /** null si el carrito solo tenía consumo interno o merma (no generan comprobante). */
-  comprobante: Comprobante | null;
-  consumos: number;
-  mermas: number;
-  /** Productos afectados, ya con el semáforo actualizado (vista Empleado). */
-  productos: ProductoVenta[];
 }
 
 /**
@@ -2092,15 +1987,6 @@ export async function definirCobro(
 
 // ─── Historial: entregados y descartados (solo Paola u Oscar) ───
 
-export interface Historial {
-  /** Entregados al cliente, los más recientes primero. */
-  entregados: EnProceso[];
-  /** Entradas descartadas en la bandeja. */
-  descartadas: Entrada[];
-  /** Última vez que se vació; `undefined` si nunca. */
-  ultimoVaciado?: string;
-}
-
 /** Lo ya terminado de Paola (trámites) u Oscar (servicios), hasta que lo vacíen. */
 export async function obtenerHistorial(rol: Rol): Promise<Historial> {
   const tipo = tipoDeResponsable(rol);
@@ -2153,14 +2039,6 @@ export async function obtenerContadores(rol: Rol, usuario?: string): Promise<Con
 }
 
 // ─── Dashboard del Empleado (pantalla 4) ─────────────────────
-
-export interface ResumenEmpleado {
-  ventas: ResumenVentas;
-  /** Trámites y servicios listos para entregar, los más antiguos primero (esperan más). */
-  listos: EnProceso[];
-  /** Total que deben los clientes en Pendientes y cuántas cuentas tienen saldo. */
-  porCobrar: { total: number; cuentas: number };
-}
 
 /**
  * Lo que ve el Empleado al entrar. Solo SUS ventas de hoy (hora de Guatemala) y sin costos

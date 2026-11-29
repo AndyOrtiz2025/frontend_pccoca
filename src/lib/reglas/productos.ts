@@ -1,6 +1,12 @@
 import type { ProductoInput } from "@/schemas/producto.schema";
-import type { Categoria, Producto, Stock } from "@/types/producto";
-import { PREFIJO_CODIGO } from "@/types/producto";
+import {
+  type Categoria,
+  PREFIJO_CODIGO,
+  type Producto,
+  type ProductoParecido,
+  type ResumenInventario,
+  type Stock,
+} from "@/types/producto";
 import { cantidadCon, sueltasCon } from "@/lib/presentacion";
 import { distancia, normalizar } from "./busqueda";
 import { centavos } from "./dinero";
@@ -146,16 +152,6 @@ export function valorStock(p: Producto): { costo: number; venta: number } {
   };
 }
 
-export interface ResumenInventario {
-  productos: number;
-  valorCosto: number;
-  valorVenta: number;
-  /** Productos activos en rojo o naranja. */
-  bajoStock: number;
-  /** Margen promedio de los productos con costo (en %). */
-  margenPromedio: number | null;
-}
-
 /** Totales de la pantalla de inventario (solo productos activos). */
 export function resumenInventario(productos: Producto[]): ResumenInventario {
   const activos = productos.filter((p) => p.activo);
@@ -238,15 +234,6 @@ export function inventarioCsv(productos: Producto[]): string {
     }),
   ];
   return "﻿" + filas.map((f) => f.map(celda).join(",")).join("\r\n");
-}
-
-export interface ProductoParecido {
-  id: string;
-  codigo: string;
-  nombre: string;
-  activo: boolean;
-  /** Mismo nombre (sin contar mayúsculas, tildes ni espacios de más). */
-  igual: boolean;
 }
 
 const limpio = (t: string) => normalizar(t).replace(/\s+/g, " ");
