@@ -4,37 +4,18 @@ import { useCerrarFuera } from "@/hooks/useCerrarFuera";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  Bell,
-  CheckCheck,
-  CircleCheck,
-  Inbox,
-  LoaderCircle,
-  MessageSquare,
-  Undo2,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, LoaderCircle } from "lucide-react";
 import { Counter } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { haceCuanto } from "@/lib/fechas";
 import { postApi } from "@/lib/http";
-import type { Notificacion, TipoNotificacion } from "@/lib/notificaciones";
-
-const ICONO: Record<TipoNotificacion, LucideIcon> = {
-  listo: CircleCheck,
-  entendido: CheckCheck,
-  entrada: Inbox,
-  comentario: MessageSquare,
-  devolucion: Undo2,
-  agotado: AlertTriangle,
-};
+import { AvisoContenido } from "@/components/notificaciones/AvisoContenido";
+import type { Notificacion } from "@/lib/notificaciones";
 
 /** Cada cuánto se revisan avisos nuevos sin recargar la página. */
 const CADA_MS = 60_000;
 
 /** Campanita de la barra superior: lista de avisos de este usuario. */
-export function Campanita({ sinLeer }: { sinLeer: number }) {
+export function Campanita({ sinLeer, verTodas }: { sinLeer: number; verTodas?: string }) {
   const router = useRouter();
   const ruta = usePathname();
   const [abierto, setAbierto] = useState(false);
@@ -133,39 +114,7 @@ export function Campanita({ sinLeer }: { sinLeer: number }) {
           ) : (
             <ul aria-label="Lista de notificaciones" className="overflow-y-auto">
               {lista.map((n) => {
-                const Icono = ICONO[n.tipo];
-                const contenido = (
-                  <>
-                    <Icono
-                      className={cn(
-                        "mt-0.5 size-4 shrink-0",
-                        n.tipo === "agotado" ? "text-stock-low-text" : "text-navy-900",
-                      )}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span
-                        className={cn(
-                          "block text-body",
-                          n.leida ? "text-ink" : "font-semibold text-ink-strong",
-                        )}
-                      >
-                        {n.titulo}
-                      </span>
-                      {n.detalle && (
-                        <span className="block text-small break-words text-ink-muted">
-                          {n.detalle}
-                        </span>
-                      )}
-                      <span className="block text-small text-ink-muted">{haceCuanto(n.fecha)}</span>
-                    </span>
-                    {!n.leida && (
-                      <span
-                        aria-label="Sin leer"
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-gold-500"
-                      />
-                    )}
-                  </>
-                );
+                const contenido = <AvisoContenido n={n} />;
                 const clases = cn(
                   "flex w-full items-start gap-3 border-b border-gray-100 px-4 py-2.5 text-left hover:bg-gray-100",
                   !n.leida && "bg-gold-50/60",
@@ -196,6 +145,15 @@ export function Campanita({ sinLeer }: { sinLeer: number }) {
                 );
               })}
             </ul>
+          )}
+          {verTodas && (
+            <Link
+              href={verTodas}
+              onClick={() => setAbierto(false)}
+              className="border-t border-gray-200 px-4 py-2.5 text-center text-small font-semibold text-navy-900 hover:bg-gray-100"
+            >
+              Ver todas las notificaciones
+            </Link>
           )}
         </div>
       )}

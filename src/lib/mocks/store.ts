@@ -74,7 +74,10 @@ interface Almacen {
   /** Gastos del mes de Paola y de Oscar (reportes, sección 15.2). */
   gastos: GastosMes[];
   /** Avisos de la campanita que cada usuario ya leyó (por usuario). */
-  notificacionesLeidas: Record<string, string[]>;
+  /** Por usuario: id del aviso → cuándo lo leyó (las leídas se borran solas a los 15 días). */
+  notificacionesLeidas: Record<string, Record<string, string>>;
+  /** Por usuario: id del aviso → cuándo lo eliminó (ya no vuelve a salir). */
+  notificacionesEliminadas: Record<string, Record<string, string>>;
   /** Desde cuándo está agotado cada producto (para avisar una sola vez). */
   agotadoDesde: Record<string, string>;
   /** Cuentas para entrar (Oscar crea y elimina empleados). */
@@ -129,6 +132,7 @@ export function almacen(): Almacen {
     costosCargo: {},
     gastos: [],
     notificacionesLeidas: {},
+    notificacionesEliminadas: {},
     agotadoDesde: {},
     usuarios: structuredClone(USUARIOS_DEMO),
     usuariosEliminados: [],

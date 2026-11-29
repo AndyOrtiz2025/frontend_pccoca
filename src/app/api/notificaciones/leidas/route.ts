@@ -1,12 +1,7 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { exigirSesion, leerJson, respuestaDeError } from "@/lib/auth/respuestas";
 import { marcarNotificacionesLeidas } from "@/lib/notificaciones";
-
-const leidasSchema = z.union([
-  z.object({ todas: z.literal(true) }),
-  z.object({ ids: z.array(z.string().max(200)).min(1).max(50) }),
-]);
+import { leidasSchema } from "@/schemas/notificacion.schema";
 
 /** Marcar avisos como leídos: { ids: [...] } o { todas: true }. */
 export async function POST(request: Request) {

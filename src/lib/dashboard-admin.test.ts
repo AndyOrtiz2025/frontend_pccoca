@@ -171,7 +171,7 @@ describe("notificaciones (campanita)", () => {
     expect(notificacionesSinLeer("paola", "paola")).toBe(0);
     // Ids que no son suyos no se guardan.
     marcarNotificacionesLeidas("oscar", "oscar", ["entrada-algo-de-paola"]);
-    expect(almacen().notificacionesLeidas.oscar).toEqual([]);
+    expect(almacen().notificacionesLeidas.oscar).toEqual({});
   });
 
   it("quien no es empleado, Paola ni Oscar no recibe avisos", () => {
