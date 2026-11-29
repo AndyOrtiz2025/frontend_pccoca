@@ -1668,7 +1668,7 @@ export async function registrarVenta(
   }
   lineas
     .filter((l) => l.tipo !== "venta")
-    .forEach((l, i) =>
+    .forEach((l) =>
       a.movimientos.push({
         id: `M-${crypto.randomUUID()}`,
         tipo: l.tipo as "consumo_interno" | "merma",
@@ -1739,7 +1739,7 @@ export async function crearEntradaTramite(
   if (archivosEntrantes.length > MAX_ARCHIVOS) {
     throw new ReglaNegocioError(`Máximo ${MAX_ARCHIVOS} archivos por entrada`);
   }
-  const archivos: { meta: ArchivoAdjunto; datos: Uint8Array }[] = archivosEntrantes.map((a, i) => {
+  const archivos: { meta: ArchivoAdjunto; datos: Uint8Array }[] = archivosEntrantes.map((a) => {
     const nombre = nombreSeguro(a.nombre);
     if (a.datos.byteLength > MAX_BYTES_ARCHIVO)
       throw new ReglaNegocioError(`${nombre}: pesa más de 5 MB`);
