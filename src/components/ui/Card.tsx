@@ -29,3 +29,9 @@ export function CardHeader({ title, actions, className }: CardHeaderProps) {
 export function CardBody({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("px-5 pb-5", className)} {...props} />;
 }
+
+/**
+ * Fondo de color suave para la franja del título de una sección (solo separa visualmente; las
+ * letras no cambian). Va en el primer hijo de la tarjeta, por eso redondea solo arriba.
+ */
+export const ENCABEZADO_SECCION = "rounded-t-md bg-st-recibido-bg";

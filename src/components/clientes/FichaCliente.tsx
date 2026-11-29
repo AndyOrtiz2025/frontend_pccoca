@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,16 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { Button, Card, Chip, Confirmar, SubirArchivos, Textarea, useToast } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Chip,
+  Confirmar,
+  SubirArchivos,
+  Textarea,
+  useToast,
+  ENCABEZADO_SECCION,
+} from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, formatFechaHora } from "@/lib/fechas";
 import { ErrorApi, pedirApi, postApi } from "@/lib/http";
@@ -248,7 +258,12 @@ export function FichaCliente({
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Datos */}
         <Card>
-          <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+          <div
+            className={cn(
+              "flex items-center justify-between gap-3 px-5 pt-4 pb-3",
+              ENCABEZADO_SECCION,
+            )}
+          >
             <h3 className="text-body font-semibold text-ink-strong">Datos</h3>
             {editable && (
               <Button size="sm" variant="outline" onClick={() => setDato("nuevo")}>
@@ -257,7 +272,7 @@ export function FichaCliente({
             )}
           </div>
           {c.datos.length === 0 ? (
-            <p className="px-5 pb-5 text-body text-ink-muted">
+            <p className="px-5 pt-3 pb-5 text-body text-ink-muted">
               Sin datos todavía. Agrega solo los que tenga (DPI, NIT, teléfono…).
             </p>
           ) : (
@@ -307,7 +322,12 @@ export function FichaCliente({
 
         {/* Contraseñas */}
         <Card>
-          <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+          <div
+            className={cn(
+              "flex items-center justify-between gap-3 px-5 pt-4 pb-3",
+              ENCABEZADO_SECCION,
+            )}
+          >
             <h3 className="text-body font-semibold text-ink-strong">Contraseñas</h3>
             {editable && (
               <Button size="sm" variant="outline" onClick={() => setContrasena("nueva")}>
@@ -316,7 +336,7 @@ export function FichaCliente({
             )}
           </div>
           {c.contrasenas.length === 0 ? (
-            <p className="px-5 pb-5 text-body text-ink-muted">Sin contraseñas guardadas.</p>
+            <p className="px-5 pt-3 pb-5 text-body text-ink-muted">Sin contraseñas guardadas.</p>
           ) : (
             <ul
               aria-label="Contraseñas del cliente"
@@ -397,7 +417,7 @@ export function FichaCliente({
 
         {/* Archivos */}
         <Card>
-          <div className="px-5 pt-4 pb-3">
+          <div className={cn("px-5 pt-4 pb-3", ENCABEZADO_SECCION)}>
             <h3 className="text-body font-semibold text-ink-strong">Archivos</h3>
           </div>
           {c.archivos.length > 0 && (
@@ -450,18 +470,18 @@ export function FichaCliente({
             </div>
           ) : (
             c.archivos.length === 0 && (
-              <p className="px-5 pb-5 text-body text-ink-muted">Sin archivos.</p>
+              <p className="px-5 pt-3 pb-5 text-body text-ink-muted">Sin archivos.</p>
             )
           )}
         </Card>
 
         {/* Notas */}
         <Card>
-          <div className="px-5 pt-4 pb-3">
+          <div className={cn("px-5 pt-4 pb-3", ENCABEZADO_SECCION)}>
             <h3 className="text-body font-semibold text-ink-strong">Notas</h3>
           </div>
           {editable && (
-            <div className="flex flex-col gap-2 px-5 pb-4">
+            <div className="flex flex-col gap-2 px-5 pt-3 pb-4">
               <Textarea
                 aria-label="Nueva nota"
                 rows={2}
@@ -480,7 +500,7 @@ export function FichaCliente({
             </div>
           )}
           {c.notas.length === 0 ? (
-            <p className="px-5 pb-5 text-body text-ink-muted">Sin notas.</p>
+            <p className="px-5 pt-3 pb-5 text-body text-ink-muted">Sin notas.</p>
           ) : (
             <ul
               aria-label="Notas del cliente"

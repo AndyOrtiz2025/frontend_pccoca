@@ -32,6 +32,7 @@ import {
   Input,
   KpiCard,
   useToast,
+  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
@@ -205,18 +206,21 @@ export function DetalleProveedorVista({
           icon={<ShoppingCart />}
         />
         <KpiCard
+          tono="azul"
           label="Compras en el año"
           value={String(detalle.comprasAnio)}
           detail={p.ultimaCompra ? `Última: ${formatFecha(p.ultimaCompra)}` : "Sin compras"}
           icon={<Receipt />}
         />
         <KpiCard
+          tono="morado"
           label="Productos que surte"
           value={String(detalle.productosQueSurte)}
           detail="Con este proveedor o comprados aquí"
           icon={<Package />}
         />
         <KpiCard
+          tono="verde"
           label="Reclamos pendientes"
           value={String(pendientes.length)}
           detail={pendientes.length ? "Mercadería dañada por resolver" : "Sin reclamos"}
@@ -226,7 +230,7 @@ export function DetalleProveedorVista({
 
       {basePedidos && detalle.pedidosAbiertos.length > 0 && (
         <Card>
-          <div className="px-5 pt-4 pb-2">
+          <div className={cn("px-5 pt-4 pb-2", ENCABEZADO_SECCION)}>
             <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
               <ClipboardList className="size-4 text-gold-600" /> Pedidos por llegar
             </h3>
@@ -253,7 +257,7 @@ export function DetalleProveedorVista({
 
       {pendientes.length > 0 && (
         <Card className="border-stock-low/40">
-          <div className="px-5 pt-4 pb-2">
+          <div className={cn("px-5 pt-4 pb-2", ENCABEZADO_SECCION)}>
             <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
               <AlertTriangle className="size-4 text-stock-low" /> Reclamos pendientes
             </h3>
@@ -270,7 +274,12 @@ export function DetalleProveedorVista({
       )}
 
       <Card>
-        <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
+        <div
+          className={cn(
+            "flex items-baseline justify-between gap-3 px-5 pt-4 pb-3",
+            ENCABEZADO_SECCION,
+          )}
+        >
           <h3 className="text-body font-semibold text-ink-strong">Historial de compras</h3>
           <span className="text-small text-ink-muted">{compras.length} registradas</span>
         </div>
@@ -371,7 +380,12 @@ export function DetalleProveedorVista({
 
       {resueltos.length > 0 && (
         <Card>
-          <h3 className="px-5 pt-4 pb-2 text-body font-semibold text-ink-strong">
+          <h3
+            className={cn(
+              "px-5 pt-4 pb-2 text-body font-semibold text-ink-strong",
+              ENCABEZADO_SECCION,
+            )}
+          >
             Reclamos resueltos
           </h3>
           <ul className="divide-y divide-gray-200">

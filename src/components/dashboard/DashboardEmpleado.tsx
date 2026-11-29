@@ -150,12 +150,14 @@ export function DashboardEmpleado({
           icon={<Receipt />}
         />
         <KpiCard
+          tono="azul"
           label="Productos vendidos hoy"
           value={String(ventas.unidades)}
           detail="Unidades, paquetes y cajas"
           icon={<Package />}
         />
         <KpiCard
+          tono="morado"
           label="Listos para entregar"
           value={String(listos.length)}
           detail={
@@ -171,6 +173,7 @@ export function DashboardEmpleado({
           icon={<CircleCheck />}
         />
         <KpiCard
+          tono="verde"
           label="Por cobrar en Pendientes"
           value={formatQ(pendientes.total)}
           detail={

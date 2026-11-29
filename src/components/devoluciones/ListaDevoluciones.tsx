@@ -53,18 +53,21 @@ export function ListaDevoluciones({ devoluciones }: { devoluciones: Devolucion[]
           icon={<Undo2 />}
         />
         <KpiCard
+          tono="azul"
           label="Valor devuelto"
           value={formatQ(valorMes)}
           detail="Saldo a favor que se usó este mes"
           icon={<Receipt />}
         />
         <KpiCard
+          tono="morado"
           label="Defectuosos"
           value={String(defectuosos)}
           detail="Quedaron como reclamo al proveedor"
           icon={<PackageX />}
         />
         <KpiCard
+          tono="verde"
           label="Fuera de plazo"
           value={String(autorizadas)}
           detail="Con autorización de Paola u Oscar"

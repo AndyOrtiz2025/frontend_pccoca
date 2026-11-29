@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState } from "react";
 import { AlertTriangle, Boxes, Download, PackageX, Tag, TrendingDown } from "lucide-react";
 import {
@@ -15,6 +16,7 @@ import {
   Th,
   THead,
   Tr,
+  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import type { Inventario } from "@/lib/api-inventario";
 import { descargarArchivo } from "@/lib/compartir";
@@ -107,18 +109,21 @@ export function VistaInventario({ inventario: inv }: { inventario: Inventario })
           icon={<Boxes />}
         />
         <KpiCard
+          tono="azul"
           label="Valor a precio de venta"
           value={formatQ(inv.valorPrecio)}
           detail={`Si se vendiera todo: ${formatQ(inv.valorPrecio - inv.valorCosto)} de ganancia`}
           icon={<Tag />}
         />
         <KpiCard
+          tono="morado"
           label="Stock bajo o agotado"
           value={`${inv.conteo.bajo + inv.conteo.agotado}`}
           detail={`${inv.conteo.agotado} agotado${inv.conteo.agotado === 1 ? "" : "s"} · ${inv.conteo.ok} bien`}
           icon={<PackageX />}
         />
         <KpiCard
+          tono="verde"
           label="Mermas del mes"
           value={formatQ(inv.mermas.valor)}
           detail={`${inv.mermas.lista.length} registro${inv.mermas.lista.length === 1 ? "" : "s"} (a precio de venta)`}
@@ -210,14 +215,14 @@ export function VistaInventario({ inventario: inv }: { inventario: Inventario })
       </Card>
 
       <Card>
-        <div className="px-5 pt-4 pb-3">
+        <div className={cn("px-5 pt-4 pb-3", ENCABEZADO_SECCION)}>
           <h3 className="text-body font-semibold text-ink-strong">Mermas del mes</h3>
           <p className="text-small text-ink-muted">
             Lo que se dañó o venció; para registrar una, entra al producto
           </p>
         </div>
         {inv.mermas.lista.length === 0 ? (
-          <p className="px-5 pb-5 text-body text-ink-muted">Sin mermas este mes.</p>
+          <p className="px-5 pt-3 pb-5 text-body text-ink-muted">Sin mermas este mes.</p>
         ) : (
           <ul
             aria-label="Mermas del mes"

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -27,6 +28,7 @@ import {
   THead,
   Tr,
   useToast,
+  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, formatFechaHora } from "@/lib/fechas";
@@ -175,7 +177,12 @@ export function DetalleCuenta({
 
       {/* Cargos */}
       <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3",
+            ENCABEZADO_SECCION,
+          )}
+        >
           <h3 className="text-body font-semibold text-ink-strong">Lo que se ha llevado</h3>
           {!soloLectura && seleccion.size > 0 && (
             <div className="flex items-center gap-3">
@@ -302,7 +309,12 @@ export function DetalleCuenta({
       {/* Pagos */}
       {pagos.length > 0 && (
         <Card>
-          <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
+          <div
+            className={cn(
+              "flex items-baseline justify-between gap-3 px-5 pt-4 pb-3",
+              ENCABEZADO_SECCION,
+            )}
+          >
             <h3 className="text-body font-semibold text-ink-strong">Pagos y abonos</h3>
             <p className="text-small text-ink-muted">
               Total pagado{" "}

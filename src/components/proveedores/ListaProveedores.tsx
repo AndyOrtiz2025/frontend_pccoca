@@ -169,18 +169,21 @@ export function ListaProveedores({
           icon={<Store />}
         />
         <KpiCard
+          tono="azul"
           label="Compras del mes"
           value={formatQ(totalMes)}
           detail={`${comprasMes} ${comprasMes === 1 ? "compra recibida" : "compras recibidas"}`}
           icon={<ShoppingCart />}
         />
         <KpiCard
+          tono="morado"
           label="Reclamos pendientes"
           value={String(reclamos)}
           detail={reclamos ? "Mercadería dañada por resolver" : "Sin reclamos"}
           icon={<AlertTriangle />}
         />
         <KpiCard
+          tono="verde"
           label="Pasan hoy"
           value={String(pasanHoy.length)}
           detail={pasanHoy.length ? pasanHoy.map((p) => p.nombre).join(", ") : "Ningún proveedor"}

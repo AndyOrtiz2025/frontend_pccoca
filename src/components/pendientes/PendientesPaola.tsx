@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { CalendarClock, HandCoins, Receipt, RefreshCw, Wallet, Users } from "lucide-react";
-import { Card, KpiCard } from "@/components/ui";
+import { Card, KpiCard, ENCABEZADO_SECCION } from "@/components/ui";
 import { formatFechaHora } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import type { ResumenCuenta, ResumenPendientes } from "@/types/pendiente";
@@ -39,18 +40,21 @@ export function PendientesPaola({
           icon={<Wallet />}
         />
         <KpiCard
+          tono="azul"
           label="Cuentas con saldo"
           value={String(resumen.cuentasConSaldo)}
           detail={`De ${cuentas.length} cuentas`}
           icon={<Users />}
         />
         <KpiCard
+          tono="morado"
           label="Fiado este mes"
           value={formatQ(resumen.fiadoMes)}
           detail="Lo que se llevaron a cuenta"
           icon={<Receipt />}
         />
         <KpiCard
+          tono="verde"
           label="Cobrado este mes"
           value={formatQ(resumen.cobradoMes)}
           detail="Abonos y pagos"
@@ -62,11 +66,16 @@ export function PendientesPaola({
         <ListaCuentas cuentas={cuentas} base={BASE} soloLectura />
 
         <Card>
-          <h3 className="flex items-center gap-2 px-4 pt-4 pb-2 text-body font-semibold text-ink-strong">
+          <h3
+            className={cn(
+              "flex items-center gap-2 px-4 pt-4 pb-2 text-body font-semibold text-ink-strong",
+              ENCABEZADO_SECCION,
+            )}
+          >
             <CalendarClock className="size-4 text-gold-600" /> Actividad reciente
           </h3>
           {resumen.actividad.length === 0 ? (
-            <p className="px-4 pb-4 text-small text-ink-muted">Todavía no hay movimientos.</p>
+            <p className="px-4 pt-3 pb-4 text-small text-ink-muted">Todavía no hay movimientos.</p>
           ) : (
             <ul
               aria-label="Actividad reciente"

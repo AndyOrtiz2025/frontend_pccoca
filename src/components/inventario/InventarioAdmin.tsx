@@ -234,18 +234,21 @@ export function InventarioAdmin({
           icon={<Boxes />}
         />
         <KpiCard
+          tono="azul"
           label="Valor del inventario"
           value={formatQ(resumen.valorCosto)}
           detail={`A precio de venta: ${formatQ(resumen.valorVenta)}`}
           icon={<Wallet />}
         />
         <KpiCard
+          tono="morado"
           label="Bajo stock"
           value={String(resumen.bajoStock)}
           detail={resumen.bajoStock ? "Revisar para reabastecer" : "Todo con buen stock"}
           icon={<AlertTriangle />}
         />
         <KpiCard
+          tono="verde"
           label="Margen promedio"
           value={resumen.margenPromedio === null ? "—" : `${resumen.margenPromedio}%`}
           detail="Ganancia sobre el precio"

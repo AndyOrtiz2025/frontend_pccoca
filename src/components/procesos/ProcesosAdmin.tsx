@@ -120,18 +120,21 @@ export function ProcesosAdmin({
           icon={<FolderOpen />}
         />
         <KpiCard
+          tono="azul"
           label="Recibidos"
           value={String(contar("recibido"))}
           detail="Por empezar"
           icon={<Inbox />}
         />
         <KpiCard
+          tono="dorado"
           label="En proceso"
           value={String(contar("en_proceso"))}
           detail="Trabajando en ellos"
           icon={<RefreshCw />}
         />
         <KpiCard
+          tono="morado"
           label="Listos para entregar"
           value={String(contar("listo"))}
           detail="Ya los ve el mostrador"
