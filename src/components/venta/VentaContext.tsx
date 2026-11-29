@@ -23,7 +23,7 @@ import {
   type CarritoCalculado,
 } from "@/lib/reglas/carrito";
 import { buscarPorEscaneo } from "@/lib/reglas/busqueda";
-import type { Comprobante, LineaCarrito } from "@/types/movimiento";
+import type { Comprobante, LineaCarrito, ValeDescuento } from "@/types/movimiento";
 import type { ProductoVenta } from "@/types/producto";
 import { carritoStore } from "./carritoStore";
 import { ModalAgregar } from "./ModalAgregar";
@@ -43,8 +43,8 @@ interface VentaValue {
   agregar: (linea: LineaCarrito) => void;
   cambiar: (indice: number, cantidad: number) => void;
   vaciar: () => void;
-  /** Registra la venta en el servidor. Devuelve `true` si se guardó. */
-  confirmar: () => Promise<boolean>;
+  /** Registra la venta en el servidor (con su vale, si hay). Devuelve `true` si se guardó. */
+  confirmar: (vale?: ValeDescuento) => Promise<boolean>;
   abrirPaquete: (productoId: string) => Promise<boolean>;
   /** Actualiza el semáforo de productos que cambiaron de stock (ej. tras una devolución). */
   actualizarProductos: (cambiados: ProductoVenta[]) => void;
@@ -189,7 +189,7 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
           return false;
         }
       },
-      confirmar: async () => {
+      confirmar: async (vale) => {
         setConfirmando(true);
         try {
           const r = await postApi<{
@@ -197,7 +197,7 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
             consumos: number;
             mermas: number;
             productos: ProductoVenta[];
-          }>("/api/ventas", { lineas: carritoStore.get() });
+          }>("/api/ventas", { lineas: carritoStore.get(), ...(vale && { vale }) });
           actualizarProductos(r.productos);
           carritoStore.set([]);
           if (r.comprobante) setComprobante(r.comprobante);

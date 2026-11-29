@@ -175,6 +175,18 @@ function Ticket({ c }: { c: Comprobante }) {
         <span>Artículos</span>
         <span className="tabular">{totalArticulos(c)}</span>
       </div>
+      {c.vale && (
+        <>
+          <div className="mt-1 flex justify-between text-small text-ink-muted">
+            <span>Subtotal</span>
+            <span className="tabular">{formatQ(c.subtotal ?? c.total + c.vale.monto)}</span>
+          </div>
+          <div className="mt-1 flex justify-between text-small font-medium text-stock-ok-text">
+            <span>Vale de descuento</span>
+            <span className="tabular">- {formatQ(c.vale.monto)}</span>
+          </div>
+        </>
+      )}
       <div className="mt-1 flex items-baseline justify-between gap-3">
         <span className="text-body font-bold text-navy-900">TOTAL</span>
         <span className="text-kpi font-bold whitespace-nowrap text-navy-900 tabular">

@@ -21,3 +21,4 @@ export * from "./Table";
 export * from "./Tabs";
 export * from "./TelefonoInput";
 export * from "./Toast";
+export * from "./InputDinero";

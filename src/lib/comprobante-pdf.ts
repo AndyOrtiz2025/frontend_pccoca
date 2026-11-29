@@ -28,7 +28,7 @@ export async function crearPdfComprobante(c: Comprobante): Promise<Blob> {
   medir.setFontSize(9);
   const nombres = c.lineas.map((l) => medir.splitTextToSize(nombreLinea(l), UTIL) as string[]);
   const altoLineas = nombres.reduce((t, n) => t + n.length * 4 + 5.5, 0);
-  const alto = 92 + altoLineas;
+  const alto = 92 + altoLineas + (c.vale ? 8.4 : 0);
 
   const doc = new jsPDF({ unit: "mm", format: [ANCHO, alto] });
   doc.setProperties({ title: `Comprobante ${numeroComprobante(c)} · PC Coca` });
@@ -106,6 +106,10 @@ export async function crearPdfComprobante(c: Comprobante): Promise<Blob> {
   // Total
   doc.setFont("helvetica", "normal");
   dato("Artículos", String(totalArticulos(c)));
+  if (c.vale) {
+    dato("Subtotal", formatQ(c.subtotal ?? c.total + c.vale.monto));
+    dato("Vale de descuento", `- ${formatQ(c.vale.monto)}`);
+  }
   y += 1.5;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
