@@ -32,6 +32,7 @@ import {
   Input,
   KpiCard,
   useToast,
+  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
@@ -198,7 +199,6 @@ export function DetalleProveedorVista({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Comprado este mes"
           value={formatQ(p.totalMes)}
           detail={`${p.comprasMes} ${p.comprasMes === 1 ? "compra" : "compras"}`}
@@ -226,7 +226,7 @@ export function DetalleProveedorVista({
 
       {basePedidos && detalle.pedidosAbiertos.length > 0 && (
         <Card>
-          <div className="px-5 pt-4 pb-2">
+          <div className={cn("px-5 pt-4 pb-2", ENCABEZADO_SECCION)}>
             <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
               <ClipboardList className="size-4 text-gold-600" /> Pedidos por llegar
             </h3>
@@ -253,7 +253,7 @@ export function DetalleProveedorVista({
 
       {pendientes.length > 0 && (
         <Card className="border-stock-low/40">
-          <div className="px-5 pt-4 pb-2">
+          <div className={cn("px-5 pt-4 pb-2", ENCABEZADO_SECCION)}>
             <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
               <AlertTriangle className="size-4 text-stock-low" /> Reclamos pendientes
             </h3>
@@ -270,7 +270,12 @@ export function DetalleProveedorVista({
       )}
 
       <Card>
-        <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
+        <div
+          className={cn(
+            "flex items-baseline justify-between gap-3 px-5 pt-4 pb-3",
+            ENCABEZADO_SECCION,
+          )}
+        >
           <h3 className="text-body font-semibold text-ink-strong">Historial de compras</h3>
           <span className="text-small text-ink-muted">{compras.length} registradas</span>
         </div>
@@ -371,7 +376,12 @@ export function DetalleProveedorVista({
 
       {resueltos.length > 0 && (
         <Card>
-          <h3 className="px-5 pt-4 pb-2 text-body font-semibold text-ink-strong">
+          <h3
+            className={cn(
+              "px-5 pt-4 pb-2 text-body font-semibold text-ink-strong",
+              ENCABEZADO_SECCION,
+            )}
+          >
             Reclamos resueltos
           </h3>
           <ul className="divide-y divide-gray-200">

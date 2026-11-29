@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState } from "react";
 import Link from "next/link";
 import { ClipboardList, PackageCheck, PackageSearch, Plus, Truck } from "lucide-react";
@@ -15,6 +16,7 @@ import {
   THead,
   Tr,
   Tabs,
+  ENCABEZADO_PESTANAS,
 } from "@/components/ui";
 import { diaDeGuatemala, diaSemanaGuatemala, formatFecha } from "@/lib/fechas";
 import { normalizar } from "@/lib/reglas/busqueda";
@@ -68,7 +70,6 @@ export function ListaPedidos({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Pedidos por llegar"
           value={String(abiertos.length)}
           detail={
@@ -99,7 +100,7 @@ export function ListaPedidos({
       </div>
 
       <Card className="min-w-0">
-        <div className="px-4 pt-3">
+        <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
           <Tabs
             ariaLabel="Pedidos"
             value={pestana}

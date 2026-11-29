@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -32,6 +33,7 @@ import {
   THead,
   Tr,
   useToast,
+  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { descargarArchivo } from "@/lib/compartir";
@@ -54,7 +56,12 @@ function Seccion({
 }) {
   return (
     <Card className="min-w-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
+      <div
+        className={cn(
+          "flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3",
+          ENCABEZADO_SECCION,
+        )}
+      >
         <div>
           <h3 className="text-body font-semibold text-ink-strong">{titulo}</h3>
           {detalle && <p className="text-small text-ink-muted">{detalle}</p>}
@@ -95,7 +102,7 @@ function Fila({
 }
 
 const Vacio = ({ children }: { children: ReactNode }) => (
-  <p className="px-5 pb-5 text-body text-ink-muted">{children}</p>
+  <p className="px-5 pt-3 pb-5 text-body text-ink-muted">{children}</p>
 );
 
 /** Pantalla 23: reporte del mes (Paola u Oscar, cada quien el suyo). Informativo, sin presión. */
@@ -173,7 +180,6 @@ export function ReporteVista({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Ingresos del mes"
           value={formatQ(r.ingresos)}
           detail={`Mes anterior: ${formatQ(r.anterior.ingresos)}`}
@@ -307,7 +313,10 @@ export function ReporteVista({
             <Vacio>Todos los productos se movieron este mes.</Vacio>
           ) : (
             <>
-              <ul aria-label="Productos sin movimiento" className="flex flex-wrap gap-2 px-5 pb-3">
+              <ul
+                aria-label="Productos sin movimiento"
+                className="flex flex-wrap gap-2 px-5 pt-3 pb-3"
+              >
                 {sinMov.map((p) => (
                   <li
                     key={p.productoId}

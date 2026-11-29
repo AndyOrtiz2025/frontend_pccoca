@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -37,6 +38,7 @@ import {
   Tr,
   Tabs,
   useToast,
+  ENCABEZADO_PESTANAS,
 } from "@/components/ui";
 import { ImagenProducto } from "@/components/venta/ImagenProducto";
 import { useErrorApi } from "@/hooks/useErrorApi";
@@ -227,7 +229,6 @@ export function InventarioAdmin({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Productos activos"
           value={String(resumen.productos)}
           detail={contar("inactivos") ? `${contar("inactivos")} inactivos` : "Todos a la venta"}
@@ -254,7 +255,7 @@ export function InventarioAdmin({
       </div>
 
       <Card className="min-w-0">
-        <div className="px-4 pt-3">
+        <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
           <Tabs
             ariaLabel="Filtrar productos"
             value={pestana}

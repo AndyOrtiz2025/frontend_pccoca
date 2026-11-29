@@ -16,6 +16,8 @@ import {
   THead,
   Tr,
   Tabs,
+  ENCABEZADO_PESTANAS,
+  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatFechaHora, haceCuanto } from "@/lib/fechas";
@@ -92,7 +94,7 @@ export function Seguimiento({ procesos, tipo }: SeguimientoProps) {
 
       <div className={cn("grid gap-4", seleccionado && "xl:grid-cols-[minmax(0,1fr)_360px]")}>
         <Card className="min-w-0">
-          <div className="px-4 pt-3">
+          <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
             <Tabs
               ariaLabel="Estado"
               value={pestana}
@@ -191,7 +193,12 @@ export function Seguimiento({ procesos, tipo }: SeguimientoProps) {
 
         {seleccionado && (
           <Card className="flex flex-col self-start xl:sticky xl:top-[calc(var(--spacing-topbar)+1.5rem)]">
-            <div className="flex items-start justify-between gap-2 border-b border-gray-200 px-5 py-4">
+            <div
+              className={cn(
+                "flex items-start justify-between gap-2 border-b border-gray-200 px-5 py-4",
+                ENCABEZADO_SECCION,
+              )}
+            >
               <div>
                 <h2 className="text-h2 font-semibold text-ink-strong">
                   {seleccionado.cliente.nombre}

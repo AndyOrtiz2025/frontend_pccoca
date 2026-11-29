@@ -50,6 +50,12 @@
   --color-stock-out-text: #991b1b;
   --color-danger-border: #f5c2c2;
 
+  /* Franjas de título y de pestañas (separador suave) */
+  --color-celeste: #e3f1fc;
+  --color-celeste-borde: #c4def3;
+  /* Cifra de alerta sobre fondo oscuro */
+  --color-stock-out-claro: #fca5a5;
+
   /* Estados de trámites y servicios */
   --color-st-recibido: #14213d;
   --color-st-recibido-bg: #e8ebf2;

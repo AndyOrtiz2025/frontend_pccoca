@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState } from "react";
 import { AlertTriangle, Boxes, Download, PackageX, Tag, TrendingDown } from "lucide-react";
 import {
@@ -15,6 +16,8 @@ import {
   Th,
   THead,
   Tr,
+  ENCABEZADO_SECCION,
+  ENCABEZADO_PESTANAS,
 } from "@/components/ui";
 import type { Inventario } from "@/lib/api-inventario";
 import { descargarArchivo } from "@/lib/compartir";
@@ -100,7 +103,6 @@ export function VistaInventario({ inventario: inv }: { inventario: Inventario })
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Valor a costo"
           value={formatQ(inv.valorCosto)}
           detail={`${inv.unidades} unidades en bodega`}
@@ -136,7 +138,7 @@ export function VistaInventario({ inventario: inv }: { inventario: Inventario })
       )}
 
       <Card className="min-w-0">
-        <div className="px-4 pt-3">
+        <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
           <Tabs
             ariaLabel="Estado del stock"
             value={pestana}
@@ -210,14 +212,14 @@ export function VistaInventario({ inventario: inv }: { inventario: Inventario })
       </Card>
 
       <Card>
-        <div className="px-5 pt-4 pb-3">
+        <div className={cn("px-5 pt-4 pb-3", ENCABEZADO_SECCION)}>
           <h3 className="text-body font-semibold text-ink-strong">Mermas del mes</h3>
           <p className="text-small text-ink-muted">
             Lo que se dañó o venció; para registrar una, entra al producto
           </p>
         </div>
         {inv.mermas.lista.length === 0 ? (
-          <p className="px-5 pb-5 text-body text-ink-muted">Sin mermas este mes.</p>
+          <p className="px-5 pt-3 pb-5 text-body text-ink-muted">Sin mermas este mes.</p>
         ) : (
           <ul
             aria-label="Mermas del mes"

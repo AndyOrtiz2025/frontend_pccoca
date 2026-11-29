@@ -13,6 +13,7 @@ import {
   Select,
   Tabs,
   useToast,
+  ENCABEZADO_PESTANAS,
 } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
@@ -118,7 +119,12 @@ export function PaginaNotificaciones({
         no leídas al mes ({diasNoLeidas} días).
       </p>
       <Card className="min-w-0">
-        <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-end justify-between gap-3 px-4 pt-3",
+            ENCABEZADO_PESTANAS,
+          )}
+        >
           <Tabs
             ariaLabel="Notificaciones"
             value={pestana}

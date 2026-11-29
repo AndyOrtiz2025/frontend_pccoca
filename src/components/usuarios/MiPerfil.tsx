@@ -75,7 +75,7 @@ function Seccion({
   return (
     <Card className="overflow-hidden" id={id}>
       <form onSubmit={onSubmit} noValidate aria-label={titulo}>
-        <div className="flex items-center gap-3 border-b border-gray-200 bg-gold-50 px-6 py-4">
+        <div className="flex items-center gap-3 border-b border-celeste-borde bg-celeste px-6 py-4">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy-900 text-gold-500 [&_svg]:size-5">
             {icono}
           </span>

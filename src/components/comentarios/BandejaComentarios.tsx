@@ -1,9 +1,18 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCheck, MessageSquare } from "lucide-react";
-import { Button, Card, Chip, SearchInput, Tabs, useToast } from "@/components/ui";
+import {
+  Button,
+  Card,
+  Chip,
+  SearchInput,
+  Tabs,
+  useToast,
+  ENCABEZADO_PESTANAS,
+} from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFechaHora } from "@/lib/fechas";
 import { postApi } from "@/lib/http";
@@ -54,7 +63,7 @@ export function BandejaComentarios({ comentarios }: { comentarios: Comentario[] 
         en sus enviados.
       </p>
       <Card className="min-w-0">
-        <div className="px-4 pt-3">
+        <div className={cn("px-4 pt-3", ENCABEZADO_PESTANAS)}>
           <Tabs
             ariaLabel="Comentarios"
             value={pestana}

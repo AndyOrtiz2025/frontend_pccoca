@@ -29,3 +29,14 @@ export function CardHeader({ title, actions, className }: CardHeaderProps) {
 export function CardBody({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("px-5 pb-5", className)} {...props} />;
 }
+
+/**
+ * Franja del título de una sección, en celeste suave, igual en todo el sistema (solo separa
+ * visualmente; las letras no cambian). Va en el primer hijo de la tarjeta, por eso redondea solo
+ * arriba. La línea de abajo reemplaza la del contenido que sigue (para que no queden dos).
+ */
+export const ENCABEZADO_SECCION =
+  "rounded-t-md border-b border-celeste-borde bg-celeste [&+*]:border-t-0";
+
+/** Igual, para la franja de pestañas de una lista (las pestañas ya traen su línea de abajo). */
+export const ENCABEZADO_PESTANAS = "rounded-t-md bg-celeste";

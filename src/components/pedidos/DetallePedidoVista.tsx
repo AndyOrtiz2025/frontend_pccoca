@@ -1,10 +1,19 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Ban, PackageOpen, Pencil, Printer, Receipt } from "lucide-react";
-import { Button, buttonClasses, Card, Chip, Confirmar, useToast } from "@/components/ui";
+import {
+  Button,
+  buttonClasses,
+  Card,
+  Chip,
+  Confirmar,
+  useToast,
+  ENCABEZADO_SECCION,
+} from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, formatFechaHora } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
@@ -128,7 +137,14 @@ export function DetallePedidoVista({
       </Card>
 
       <Card>
-        <h3 className="px-5 pt-4 pb-3 text-body font-semibold text-ink-strong">Lo que se pidió</h3>
+        <h3
+          className={cn(
+            "px-5 pt-4 pb-3 text-body font-semibold text-ink-strong",
+            ENCABEZADO_SECCION,
+          )}
+        >
+          Lo que se pidió
+        </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-body">
             <thead>
@@ -180,11 +196,16 @@ export function DetallePedidoVista({
       </Card>
 
       <Card>
-        <h3 className="px-5 pt-4 pb-2 text-body font-semibold text-ink-strong">
+        <h3
+          className={cn(
+            "px-5 pt-4 pb-2 text-body font-semibold text-ink-strong",
+            ENCABEZADO_SECCION,
+          )}
+        >
           Paquetes revisados
         </h3>
         {pedido.recepciones.length === 0 ? (
-          <p className="px-5 pb-5 text-body text-ink-muted">
+          <p className="px-5 pt-3 pb-5 text-body text-ink-muted">
             Todavía no ha llegado nada. Cuando llegue, usa “Revisar paquete”.
           </p>
         ) : (

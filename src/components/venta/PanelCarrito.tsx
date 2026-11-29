@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { Alert, Button, Card, Chip } from "@/components/ui";
+import { Alert, Button, Card, Chip, ENCABEZADO_SECCION } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { formatQ } from "@/lib/format";
 import { etiquetaPresentacion, tieneUnidadPropia } from "@/lib/presentacion";
@@ -24,7 +24,12 @@ export function PanelCarrito({ className }: { className?: string }) {
 
   return (
     <Card className={cn("flex flex-col", className)}>
-      <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+      <div
+        className={cn(
+          "flex items-center justify-between border-b border-gray-200 px-5 py-4",
+          ENCABEZADO_SECCION,
+        )}
+      >
         <h2 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
           <ShoppingBag className="size-4" /> Carrito
         </h2>

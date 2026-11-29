@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -19,7 +20,7 @@ import {
   Truck,
   Wrench,
 } from "lucide-react";
-import { buttonClasses, Card, Chip, KpiCard, Select } from "@/components/ui";
+import { buttonClasses, Card, Chip, KpiCard, Select, ENCABEZADO_SECCION } from "@/components/ui";
 import { formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import type { DashboardAdmin as Datos } from "@/lib/api-dashboard";
@@ -150,7 +151,6 @@ export function DashboardAdmin({
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          highlight
           label="Ventas de hoy"
           value={formatQ(d.hoy.total)}
           detail={`${d.hoy.ventas} venta${d.hoy.ventas === 1 ? "" : "s"} · ${esPaola ? "Librería y Varios" : "Tecnología"}`}
@@ -189,7 +189,12 @@ export function DashboardAdmin({
         <div className="grid gap-4 lg:grid-cols-3">
           {d.stockBajo.length > 0 && (
             <Card className="lg:col-span-2">
-              <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+              <div
+                className={cn(
+                  "flex items-center justify-between gap-3 px-5 pt-4 pb-3",
+                  ENCABEZADO_SECCION,
+                )}
+              >
                 <div>
                   <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
                     <AlertTriangle className="size-4 text-stock-low-text" /> Stock bajo
@@ -296,7 +301,12 @@ export function DashboardAdmin({
       )}
 
       <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3",
+            ENCABEZADO_SECCION,
+          )}
+        >
           <div>
             <h3 className="text-body font-semibold text-ink-strong">
               {r.dia === hoy ? "Resumen de hoy" : `Resumen del ${formatFecha(r.dia)}`}
