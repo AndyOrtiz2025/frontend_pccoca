@@ -1,5 +1,6 @@
 import "server-only";
 import { cobradoDeLinea } from "@/lib/reglas/descuento";
+import { proximaFecha, toca } from "@/lib/reglas/recordatorios";
 import type { Rol } from "@/lib/auth/roles";
 import { SinPermisoError } from "@/lib/api";
 import { diaDeGuatemala, diaSemanaGuatemala } from "@/lib/fechas";
@@ -46,6 +47,8 @@ export interface DashboardAdmin {
   }[];
   proveedoresHoy: { id: string; nombre: string; telefono?: string }[];
   reclamosPendientes: number;
+  /** Recordatorios que ya tocan (lo más viejo primero). */
+  recordatorios: { id: string; titulo: string; proxima: string }[];
   resumen: ResumenDia;
 }
 
@@ -166,6 +169,10 @@ export async function obtenerDashboard(
       const p = a.productos.find((x) => x.id === r.productoId);
       return r.estado === "pendiente" && !!p && cats.has(p.categoria);
     }).length,
+    recordatorios: a.recordatorios
+      .filter((r) => r.dueno === dueno && toca(r, ahora))
+      .map((r) => ({ id: r.id, titulo: r.titulo, proxima: proximaFecha(r) }))
+      .sort((x, y) => x.proxima.localeCompare(y.proxima)),
     // Un día futuro o inválido muestra hoy.
     resumen:
       dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) && dia <= hoy ? resumenDelDia(dueno, dia) : resumenHoy,

@@ -33,7 +33,7 @@ import {
 } from "@/schemas/usuario.schema";
 import type { UsuarioVista } from "@/types/usuario";
 import { CampoContrasena, REGLAS_CONTRASENA } from "./CampoContrasena";
-import { ErrorGeneral, useFormulario } from "./useFormulario";
+import { ErrorGeneral, useFormulario } from "@/hooks/useFormulario";
 
 const ruta = (u: string) => `/api/usuarios/${encodeURIComponent(u)}`;
 
