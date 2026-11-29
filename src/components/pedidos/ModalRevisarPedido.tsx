@@ -20,7 +20,7 @@ import { cn } from "@/lib/cn";
 import { diaDeGuatemala } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, postApi } from "@/lib/http";
-import { cantidadCon, nombrePaquete } from "@/lib/presentacion";
+import { cantidadCon, nombrePaquete, nombreUnidad } from "@/lib/presentacion";
 import { centavos } from "@/lib/reglas/dinero";
 import type { AvisoCosto } from "@/lib/reglas/compras";
 import type { DetallePedido, LineaPedidoDetallada, ResultadoRecepcion } from "@/lib/api";
@@ -382,7 +382,7 @@ export function ModalRevisarPedido({
                             <option value="paquete">
                               {nombrePaquete(p)} ({p.fraccionable.unidadesPorPaquete} u.)
                             </option>
-                            <option value="unidad">Unidad</option>
+                            <option value="unidad">{nombreUnidad(p)}</option>
                           </Select>
                         </label>
                       )}

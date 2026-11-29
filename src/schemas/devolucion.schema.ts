@@ -4,7 +4,7 @@ const cantidad = z
   .number({ error: "Escribe la cantidad" })
   .int({ error: "La cantidad debe ser entera" })
   .min(1, { error: "La cantidad debe ser mayor a 0" })
-  .max(10_000);
+  .max(10_000, { error: "Revisa la cantidad: máximo 10,000" });
 const linea = {
   productoId: z.string().min(1).max(60),
   presentacion: z.enum(["unidad", "paquete"]),

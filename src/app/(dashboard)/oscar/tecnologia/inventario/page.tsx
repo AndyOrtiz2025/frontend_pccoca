@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { EnConstruccion } from "@/components/layout/EnConstruccion";
+import { PaginaInventario } from "@/components/paginas/PaginasAdmin";
 
 export const metadata: Metadata = { title: "Inventario" };
 
 export default function Page() {
-  return (
-    <EnConstruccion
-      descripcion="Inventario de Tecnología: stock, mínimos, valor del inventario y mermas del mes."
-      referencia="Pantalla 28"
-    />
-  );
+  return <PaginaInventario rol="oscar" />;
 }

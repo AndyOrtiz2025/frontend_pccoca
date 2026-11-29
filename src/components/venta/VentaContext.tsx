@@ -14,7 +14,7 @@ import {
 import { useToast } from "@/components/ui";
 import { useLectorCodigoBarras } from "@/hooks/useLectorCodigoBarras";
 import { useErrorApi } from "@/hooks/useErrorApi";
-import { nombrePaquete, pluralPaquete } from "@/lib/presentacion";
+import { nombrePaquete, nombreSueltas, pluralPaquete } from "@/lib/presentacion";
 import { postApi } from "@/lib/http";
 import {
   agregarLinea,
@@ -180,7 +180,7 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
           actualizarProductos([producto]);
           const u = producto.fraccionable?.unidadesPorPaquete ?? 0;
           toast(
-            `Se abrió 1 ${nombrePaquete(producto).toLowerCase()}: ${u} unidades sueltas disponibles`,
+            `Se abrió 1 ${nombrePaquete(producto).toLowerCase()}: ${u} ${nombreSueltas(producto)} disponibles`,
             "success",
           );
           return true;

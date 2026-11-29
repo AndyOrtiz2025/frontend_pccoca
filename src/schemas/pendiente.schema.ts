@@ -23,7 +23,7 @@ const comunCargo = {
     .number({ error: "Escribe la cantidad" })
     .int("La cantidad debe ser entera")
     .positive("La cantidad debe ser mayor a 0")
-    .max(10_000),
+    .max(10_000, "Revisa la cantidad: máximo 10,000"),
   llevadoPor: z.string().trim().max(100).optional(),
   nota: z.string().trim().max(500, "Máximo 500 caracteres").optional(),
 };

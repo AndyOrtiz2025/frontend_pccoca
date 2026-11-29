@@ -88,6 +88,7 @@ export function aVistaEmpleado(producto: Producto): ProductoVenta {
     imagenUrl: producto.imagenUrl,
     categoria: producto.categoria,
     subcategoria: producto.subcategoria,
+    nombreUnidad: producto.nombreUnidad,
     precio: producto.precio,
     mayoreo: producto.mayoreo,
     aplicaConsumoInterno: producto.aplicaConsumoInterno,

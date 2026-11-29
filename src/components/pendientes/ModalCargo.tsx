@@ -1,5 +1,6 @@
 "use client";
 
+import { nombreUnidad } from "@/lib/presentacion";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { LoaderCircle, X } from "lucide-react";
@@ -335,7 +336,8 @@ export function ModalCargo({ cuenta, onClose }: ModalCargoProps) {
         {precioProducto?.mayoreo && (
           <Alert tone="info">
             Mayoreo: el precio cambió de {formatQ(precioProducto.normal)} a{" "}
-            {formatQ(precioProducto.unitario)} por unidad.
+            {formatQ(precioProducto.unitario)} por{" "}
+            {producto ? nombreUnidad(producto).toLowerCase() : "unidad"}.
           </Alert>
         )}
       </form>

@@ -74,6 +74,11 @@ export interface Producto {
   imagenUrl?: string;
   categoria: Categoria;
   subcategoria?: string;
+  /**
+   * Cómo se llama lo que se vende suelto: "Metro", "Yarda", "Pliego"… Si falta, es "Unidad".
+   * Se usa en ventas, comprobantes y stock ("15 metros", "Quedan 120 metros").
+   */
+  nombreUnidad?: string;
   /** Precio normal por unidad (o por pieza si no es fraccionable). */
   precio: number;
   mayoreo?: Mayoreo;

@@ -1,3 +1,4 @@
+import { pluralPaquete } from "@/lib/presentacion";
 import type { Comprobante, LineaComprobante } from "@/types/movimiento";
 
 /** Datos fijos del negocio que salen en el comprobante. */
@@ -52,6 +53,13 @@ export function nombreLinea(l: LineaComprobante): string {
   return l.presentacion === "paquete"
     ? `${l.nombre} (${(l.nombrePaquete ?? "paquete").toLowerCase()})`
     : l.nombre;
+}
+
+/** "3 ×", o "15 metros ×" cuando se vendió por metro, yarda, pliego… */
+export function cantidadLinea(l: LineaComprobante): string {
+  if (!l.nombreUnidad) return `${l.cantidad}`;
+  const u = l.cantidad === 1 ? l.nombreUnidad : pluralPaquete(l.nombreUnidad);
+  return `${l.cantidad} ${u.toLowerCase()}`;
 }
 
 /** Total de artículos (unidades y paquetes). */

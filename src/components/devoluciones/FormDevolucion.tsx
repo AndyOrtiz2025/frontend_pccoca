@@ -24,7 +24,7 @@ import { cn } from "@/lib/cn";
 import { diaDeGuatemala, formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, postApi } from "@/lib/http";
-import { nombrePaquete } from "@/lib/presentacion";
+import { etiquetaPresentacion, nombrePaquete, nombreUnidad } from "@/lib/presentacion";
 import { buscarPorEscaneo, buscarProductos } from "@/lib/reglas/busqueda";
 import { calcularCarrito } from "@/lib/reglas/carrito";
 import { centavos } from "@/lib/reglas/dinero";
@@ -420,7 +420,7 @@ export function FormDevolucion() {
                               });
                             }}
                           >
-                            <option value="unidad">Por unidad</option>
+                            <option value="unidad">{etiquetaPresentacion(p, "unidad")}</option>
                             <option value="paquete">Por {nombrePaquete(p).toLowerCase()}</option>
                           </Select>
                         </div>
@@ -540,7 +540,7 @@ export function FormDevolucion() {
                           )
                         }
                       >
-                        <option value="unidad">Unidad</option>
+                        <option value="unidad">{nombreUnidad(l.producto)}</option>
                         <option value="paquete">{nombrePaquete(l.producto)}</option>
                       </Select>
                     )}

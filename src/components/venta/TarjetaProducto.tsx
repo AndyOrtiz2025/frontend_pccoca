@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { Button, Chip, StockChip } from "@/components/ui";
 import { formatQ } from "@/lib/format";
-import { cantidadCon, nombrePaquete } from "@/lib/presentacion";
+import { cantidadCon, nombrePaquete, nombreUnidad, tieneUnidadPropia } from "@/lib/presentacion";
 import { admiteMayoreo } from "@/lib/reglas/precios";
 import type { ProductoVenta } from "@/types/producto";
 import { ImagenProducto } from "./ImagenProducto";
@@ -28,7 +28,7 @@ export function TarjetaProducto({
         />
         {producto.fraccionable && (
           <Chip tono="bg-white/90 text-navy-900 shadow-sm" className="absolute top-2 left-2">
-            Unidad / {nombrePaquete(producto)}
+            {nombreUnidad(producto)} / {nombrePaquete(producto)}
           </Chip>
         )}
       </div>
@@ -37,16 +37,26 @@ export function TarjetaProducto({
         <p className="text-badge text-ink-muted tabular">{producto.codigo}</p>
         <p className="mt-1 text-price font-semibold text-ink-strong tabular">
           {formatQ(producto.precio)}
+          {tieneUnidadPropia(producto) && (
+            <span className="text-body font-normal text-ink-muted">
+              {" "}
+              / {nombreUnidad(producto).toLowerCase()}
+            </span>
+          )}
         </p>
         {producto.mayoreo && admiteMayoreo(producto) && (
           <p className="text-small text-ink-muted tabular">
-            Desde {producto.mayoreo.desde} u.: {formatQ(producto.mayoreo.precio)}
+            Desde {cantidadCon(producto, "unidad", producto.mayoreo.desde)}:{" "}
+            {formatQ(producto.mayoreo.precio)}
           </p>
         )}
         {producto.fraccionable && (
           <p className="text-small text-ink-muted tabular">
-            {nombrePaquete(producto)} ({producto.fraccionable.unidadesPorPaquete} u.):{" "}
-            {formatQ(producto.fraccionable.precioPaquete)}
+            {nombrePaquete(producto)} (
+            {tieneUnidadPropia(producto)
+              ? cantidadCon(producto, "unidad", producto.fraccionable.unidadesPorPaquete)
+              : `${producto.fraccionable.unidadesPorPaquete} u.`}
+            ): {formatQ(producto.fraccionable.precioPaquete)}
           </p>
         )}
         {producto.fraccionable?.mayoreoPaquete && admiteMayoreo(producto) && (

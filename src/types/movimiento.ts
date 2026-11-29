@@ -33,6 +33,8 @@ export interface LineaComprobante {
   presentacion: Presentacion;
   /** Si se vendió por paquete: cómo se llama ("Caja", "Bolsa"…), para el comprobante. */
   nombrePaquete?: string;
+  /** Si se vendió suelto y la unidad tiene nombre ("Metro", "Yarda"), para el comprobante. */
+  nombreUnidad?: string;
   cantidad: number;
   precioUnitario: number;
   subtotal: number;

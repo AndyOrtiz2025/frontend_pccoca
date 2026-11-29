@@ -20,10 +20,10 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
-import { NOMBRES_PAQUETE, pluralPaquete } from "@/lib/presentacion";
+import { adjetivoSuelto, NOMBRES_PAQUETE, NOMBRES_UNIDAD, pluralPaquete } from "@/lib/presentacion";
 import { centavos } from "@/lib/reglas/dinero";
 import { calcularMargen } from "@/lib/reglas/precios";
-import { describirStock } from "@/lib/reglas/productos";
+import { describirStock, type ProductoParecido } from "@/lib/reglas/productos";
 import { productoSchema } from "@/schemas/producto.schema";
 import { ETIQUETA_CATEGORIA, type Categoria, type Producto } from "@/types/producto";
 import type { Proveedor } from "@/types/proveedor";
@@ -108,6 +108,12 @@ export function ModalProducto({
   const [costo, setCosto] = useState(txt(p?.costo));
   const [barrasCaja, setBarrasCaja] = useState(f?.codigoBarrasPaquete ?? "");
 
+  // ─── ¿Cómo se vende suelto? (metro, yarda, pliego…) ───
+  const unidadInicial = p?.nombreUnidad || "Unidad";
+  const unidadConocida = NOMBRES_UNIDAD.some((n) => n.singular === unidadInicial);
+  const [unidadSel, setUnidadSel] = useState(unidadConocida ? unidadInicial : OTRO);
+  const [unidadOtra, setUnidadOtra] = useState(unidadConocida ? "" : unidadInicial);
+
   // ─── ¿A cuánto lo vendes? ───
   const [precioPaquete, setPrecioPaquete] = useState(txt(f?.precioPaquete));
   const [conMayoreoPaquete, setConMayoreoPaquete] = useState(!!f?.mayoreoPaquete);
@@ -140,6 +146,7 @@ export function ModalProducto({
   const vistaPrevia = urlFoto ?? (quitarFoto ? undefined : p?.imagenUrl);
 
   const [errores, setErrores] = useState<Errores>({});
+  const [parecidos, setParecidos] = useState<ProductoParecido[] | null>(null);
   const [guardando, setGuardando] = useState(false);
   const limpiar = (campo: string) => setErrores((e) => ({ ...e, [campo]: undefined }));
   const error = (k: string) => errores[k];
@@ -149,6 +156,12 @@ export function ModalProducto({
   const nombrePaq = (nombreSel === OTRO ? nombreOtro.trim() : nombreSel) || "Paquete";
   const paq = nombrePaq.toLowerCase();
   const paqs = pluralPaquete(nombrePaq).toLowerCase();
+  const nombreUni = (unidadSel === OTRO ? unidadOtra.trim() : unidadSel) || "Unidad";
+  const esUnidad = nombreUni.toLowerCase() === "unidad";
+  const u = nombreUni.toLowerCase();
+  const us = pluralPaquete(nombreUni).toLowerCase();
+  const Us = pluralPaquete(nombreUni);
+  const sueltosTxt = adjetivoSuelto(nombreUni, 2);
   const unidades = num(unidadesPaquete);
   const costoUnidad =
     porPaquete && unidades && unidades > 0 && num(costoPaquete) !== undefined
@@ -194,8 +207,8 @@ export function ModalProducto({
     if (inputFoto.current) inputFoto.current.value = "";
   }
 
-  async function guardar(e: FormEvent) {
-    e.preventDefault();
+  async function guardar(e?: FormEvent, confirmado = false) {
+    e?.preventDefault();
     const datos = {
       nombre,
       codigo,
@@ -203,6 +216,7 @@ export function ModalProducto({
       categoria,
       subcategoria: subcategoria.trim() || undefined,
       descripcion: descripcion.trim() || undefined,
+      nombreUnidad: esUnidad ? undefined : nombreUni,
       precio: num(precio) ?? NaN,
       // En productos por paquete el servidor calcula el costo por unidad desde el paquete.
       costo: porPaquete ? undefined : num(costo),
@@ -242,10 +256,13 @@ export function ModalProducto({
     else if (quitarFoto && p) form.set("quitarFoto", "1");
 
     setGuardando(true);
+    setParecidos(null);
+    // "Sí, es otro producto": se guarda aunque el nombre se parezca a uno que ya existe.
+    const extra = confirmado ? "?confirmado=1" : "";
     try {
-      if (p) await pedirApi("PATCH", `/api/productos/${encodeURIComponent(p.id)}`, form);
+      if (p) await pedirApi("PATCH", `/api/productos/${encodeURIComponent(p.id)}${extra}`, form);
       else {
-        const creado = await pedirApi<{ id: string }>("POST", "/api/productos", form);
+        const creado = await pedirApi<{ id: string }>("POST", `/api/productos${extra}`, form);
         onCreado?.(creado.id);
       }
       toast(
@@ -255,7 +272,9 @@ export function ModalProducto({
       onClose();
       router.refresh();
     } catch (err) {
-      if (err instanceof ErrorApi && [400, 409, 413].includes(err.status)) {
+      if (err instanceof ErrorApi && Array.isArray(err.datos?.parecidos)) {
+        setParecidos(err.datos.parecidos as ProductoParecido[]);
+      } else if (err instanceof ErrorApi && [400, 409, 413].includes(err.status)) {
         setErrores({ general: err.message });
       } else manejarError(err);
     } finally {
@@ -272,20 +291,53 @@ export function ModalProducto({
       size="lg"
       variante="destacado"
       footer={
-        <>
-          {errores.general && (
-            <p role="alert" className="mr-auto text-small text-stock-out">
-              {errores.general}
-            </p>
-          )}
-          <Button variant="secondary" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" form="form-producto" disabled={guardando}>
-            {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
-            {p ? "Guardar cambios" : "Agregar producto"}
-          </Button>
-        </>
+        parecidos ? (
+          <div role="alert" className="flex w-full flex-col gap-3">
+            <div className="flex items-start gap-2 rounded-md bg-stock-low-bg px-3 py-2.5 text-small text-stock-low-text">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {parecidos[0]?.igual
+                    ? "Ya existe un producto con ese nombre"
+                    : "Hay productos con un nombre parecido"}
+                </p>
+                <ul className="mt-1 flex flex-col gap-0.5">
+                  {parecidos.map((x) => (
+                    <li key={x.id}>
+                      {x.nombre} · {x.codigo}
+                      {!x.activo && " · desactivado (puedes reactivarlo en la pestaña Inactivos)"}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1">¿Es el mismo? Si es otro producto, puedes guardarlo igual.</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setParecidos(null)}>
+                Revisar
+              </Button>
+              <Button onClick={() => guardar(undefined, true)} disabled={guardando}>
+                {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
+                Sí, es otro producto
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {errores.general && (
+              <p role="alert" className="mr-auto text-small text-stock-out">
+                {errores.general}
+              </p>
+            )}
+            <Button variant="secondary" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="form-producto" disabled={guardando}>
+              {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
+              {p ? "Guardar cambios" : "Agregar producto"}
+            </Button>
+          </>
+        )
       }
     >
       <form
@@ -465,7 +517,7 @@ export function ModalProducto({
           <Bloque titulo="1 · ¿Cómo lo compras?">
             {p ? (
               <p className="mb-3 text-small text-ink-muted">
-                {porPaquete ? `Se compra por ${paq}.` : "Se compra por unidad."} Esto no se cambia
+                {porPaquete ? `Se compra por ${paq}.` : `Se compra por ${u}.`} Esto no se cambia
                 después de crearlo.
               </p>
             ) : (
@@ -505,7 +557,7 @@ export function ModalProducto({
                     )}
                   </Field>
                   <Field
-                    label={`Unidades por ${paq}`}
+                    label={`${Us} por ${paq}`}
                     error={error("fraccionable.unidadesPorPaquete")}
                   >
                     {(id, d) => (
@@ -513,6 +565,7 @@ export function ModalProducto({
                         id={id}
                         aria-describedby={d}
                         inputMode="numeric"
+                        maxLength={5}
                         disabled={!puedeCambiarUnidades}
                         placeholder="Ej. 12"
                         value={unidadesPaquete}
@@ -543,8 +596,8 @@ export function ModalProducto({
                 )}
                 {p && !puedeCambiarUnidades && (
                   <p className="text-small text-ink-muted">
-                    Hay unidades sueltas: las unidades por {paq} solo se corrigen cuando no queda
-                    ninguna suelta.
+                    Hay {us} {sueltosTxt}: los {us} por {paq} solo se corrigen cuando no queda nada
+                    suelto.
                   </p>
                 )}
                 <div className="grid grid-cols-2 items-end gap-3">
@@ -555,7 +608,7 @@ export function ModalProducto({
                     onChange={setCostoPaquete}
                   />
                   <div className="bg-gray-50 rounded-md px-3 py-2 text-small">
-                    <p className="text-ink-muted">Costo por unidad</p>
+                    <p className="text-ink-muted">Costo por {u}</p>
                     <p className="font-semibold text-ink-strong tabular">
                       {costoUnidad === undefined || Number.isNaN(costoUnidad)
                         ? "—"
@@ -600,7 +653,7 @@ export function ModalProducto({
               </div>
             ) : (
               <CampoDinero
-                label="Costo de compra por unidad"
+                label={`Costo de compra por ${u}`}
                 valor={costo}
                 error={error("costo")}
                 onChange={(v) => {
@@ -613,6 +666,49 @@ export function ModalProducto({
 
           <Bloque titulo="2 · ¿A cuánto lo vendes?">
             <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Field
+                  label={porPaquete ? "Lo suelto se vende por" : "Se vende por"}
+                  error={unidadSel === OTRO ? undefined : error("nombreUnidad")}
+                  hint={esUnidad ? undefined : `Ventas y stock dirán "${us}"`}
+                >
+                  {(id, d) => (
+                    <Select
+                      id={id}
+                      aria-describedby={d}
+                      value={unidadSel}
+                      onChange={(e) => {
+                        setUnidadSel(e.target.value);
+                        limpiar("nombreUnidad");
+                      }}
+                    >
+                      {NOMBRES_UNIDAD.map((n) => (
+                        <option key={n.singular} value={n.singular}>
+                          {n.singular}
+                        </option>
+                      ))}
+                      <option value={OTRO}>Otro…</option>
+                    </Select>
+                  )}
+                </Field>
+                {unidadSel === OTRO && (
+                  <Field label="Nombre de la unidad" error={error("nombreUnidad")}>
+                    {(id, d) => (
+                      <Input
+                        id={id}
+                        aria-describedby={d}
+                        maxLength={20}
+                        placeholder="Ej. Vara, Galón"
+                        value={unidadOtra}
+                        onChange={(e) => {
+                          setUnidadOtra(e.target.value.replace(/[^\p{L} ]/gu, ""));
+                          limpiar("nombreUnidad");
+                        }}
+                      />
+                    )}
+                  </Field>
+                )}
+              </div>
               {porPaquete && (
                 <div className="flex flex-col gap-2.5">
                   <CampoDinero
@@ -656,7 +752,13 @@ export function ModalProducto({
                 )}
               >
                 <CampoDinero
-                  label={porPaquete ? "Precio por unidad suelta" : "Precio de venta"}
+                  label={
+                    !esUnidad
+                      ? `Precio por ${u}`
+                      : porPaquete
+                        ? "Precio por unidad suelta"
+                        : "Precio de venta"
+                  }
                   valor={precio}
                   error={error("precio")}
                   onChange={(v) => {
@@ -664,17 +766,17 @@ export function ModalProducto({
                     limpiar("precio");
                   }}
                 />
-                <Margen margen={margenUnidad} etiqueta="Por unidad" />
+                <Margen margen={margenUnidad} etiqueta={`Por ${u}`} />
                 {sueltasMasBaratas !== null && (
                   <p className="flex items-start gap-1.5 text-small text-stock-low-text">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                    {unidades} sueltas suman {formatQ(sueltasMasBaratas)}: sale más barato que
-                    comprar por {paq}.
+                    {unidades} {esUnidad ? "sueltas" : us} suman {formatQ(sueltasMasBaratas)}: sale
+                    más barato que comprar por {paq}.
                   </p>
                 )}
                 {permiteMayoreo && (
                   <Mayoreo
-                    titulo="Mayoreo por unidad"
+                    titulo={`Mayoreo por ${u}`}
                     activo={conMayoreo}
                     onActivo={setConMayoreo}
                     precio={mayoreoPrecio}
@@ -687,7 +789,7 @@ export function ModalProducto({
                       setMayoreoDesde(v);
                       limpiar("mayoreo.desde");
                     }}
-                    unidad="unidades"
+                    unidad={us}
                     errorPrecio={error("mayoreo.precio")}
                     errorDesde={error("mayoreo.desde")}
                     margen={margenMayUnidad}
@@ -708,11 +810,8 @@ export function ModalProducto({
                   </span>
                 </p>
                 <CampoEntero
-                  label={
-                    porPaquete
-                      ? `${pluralPaquete(nombrePaq)} con semáforo lleno`
-                      : "Unidades con semáforo lleno"
-                  }
+                  label={`Stock ideal (en ${porPaquete ? paqs : us})`}
+                  hint={AYUDA_STOCK_IDEAL}
                   valor={referencia}
                   error={error("stockReferencia")}
                   onChange={setReferencia}
@@ -727,11 +826,8 @@ export function ModalProducto({
                   </span>
                 </p>
                 <CampoEntero
-                  label={
-                    porPaquete
-                      ? `${pluralPaquete(nombrePaq)} con semáforo lleno`
-                      : "Unidades con semáforo lleno"
-                  }
+                  label={`Stock ideal (en ${porPaquete ? paqs : us})`}
+                  hint={AYUDA_STOCK_IDEAL}
                   valor={referencia}
                   error={error("stockReferencia")}
                   onChange={setReferencia}
@@ -740,21 +836,28 @@ export function ModalProducto({
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 <CampoEntero
-                  label={porPaquete ? `${pluralPaquete(nombrePaq)} sin abrir` : "Stock inicial"}
+                  label={
+                    porPaquete
+                      ? `${pluralPaquete(nombrePaq)} sin abrir`
+                      : esUnidad
+                        ? "Stock inicial"
+                        : `Stock inicial (${us})`
+                  }
                   valor={stockInicial}
                   error={error("stockInicial")}
                   onChange={setStockInicial}
                 />
                 {porPaquete ? (
                   <CampoEntero
-                    label="Unidades sueltas"
+                    label={esUnidad ? "Unidades sueltas" : `${Us} ${sueltosTxt}`}
                     valor={sueltas}
                     error={error("sueltasIniciales")}
                     onChange={setSueltas}
                   />
                 ) : (
                   <CampoEntero
-                    label="Semáforo lleno"
+                    label="Stock ideal"
+                    hint={AYUDA_STOCK_IDEAL}
                     valor={referencia}
                     error={error("stockReferencia")}
                     onChange={setReferencia}
@@ -839,6 +942,7 @@ function Mayoreo({
                   id={id}
                   aria-describedby={d}
                   inputMode="numeric"
+                  maxLength={5}
                   placeholder="Ej. 5"
                   value={desde}
                   onChange={(e) => onDesde(soloEntero(e.target.value))}
@@ -880,26 +984,34 @@ function CampoDinero({
   );
 }
 
+/** Para el semáforo que ve el empleado (sección 11.1). */
+const AYUDA_STOCK_IDEAL =
+  "Para el semáforo: verde arriba de la mitad, naranja en la mitad o menos, rojo con menos de 5";
+
 function CampoEntero({
   label,
   valor,
   error,
   onChange,
   placeholder = "0",
+  hint,
 }: {
   label: string;
   valor: string;
   error?: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  hint?: string;
 }) {
   return (
-    <Field label={label} error={error}>
+    <Field label={label} error={error} hint={hint}>
       {(id, d) => (
         <Input
           id={id}
           aria-describedby={d}
           inputMode="numeric"
+          // Hasta 100,000: más que eso es un error de dedo.
+          maxLength={6}
           placeholder={placeholder}
           value={valor}
           onChange={(e) => onChange(soloEntero(e.target.value))}
