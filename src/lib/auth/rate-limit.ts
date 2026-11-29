@@ -38,3 +38,8 @@ export function registrarFallo(claves: string[], ahora = Date.now()) {
 export function limpiarIntentos(claves: string[]) {
   for (const c of claves) intentos.delete(c);
 }
+
+/** Solo pruebas E2E: empezar sin intentos guardados. */
+export function reiniciarIntentos() {
+  intentos.clear();
+}

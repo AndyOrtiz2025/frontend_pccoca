@@ -95,6 +95,57 @@ test.describe("Usuarios, perfil y recuperar contraseña", () => {
     await entrar(page, "paola", "paola", "Paola2027x");
   });
 
+  test("reenviar enlace: espera 60 s, da uno nuevo y el anterior deja de servir", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("/recuperar");
+    await page.getByLabel("Correo electrónico").fill("oscar@pccoca.com");
+    await page.getByRole("button", { name: "Enviar enlace" }).click();
+    const enlaceDe = async () =>
+      ((await (await page.request.get("/api/e2e/ultimo-enlace")).json()) as { enlace: string })
+        .enlace;
+    const primero = await enlaceDe();
+
+    const reenviar = page.getByRole("button", { name: /Reenviar enlace/ });
+    await expect(reenviar).toBeDisabled();
+    await expect(reenviar).toHaveText(/en \d+ s/);
+    await page.clock.fastForward("01:01");
+    await expect(reenviar).toBeEnabled();
+    await reenviar.click();
+    await expect(page.getByText("Te enviamos un enlace nuevo.")).toBeVisible();
+    const segundo = await enlaceDe();
+    expect(segundo).not.toBe(primero);
+
+    // El primero ya no sirve; el nuevo sí.
+    await page.goto(primero);
+    await page.getByLabel("Nueva contraseña").fill("Oscar2027x");
+    await page.getByLabel("Confirmar contraseña").fill("Oscar2027x");
+    await page.getByRole("button", { name: "Guardar contraseña" }).click();
+    await expect(page.getByText("El enlace ya no es válido")).toBeVisible();
+    await page.goto(segundo);
+    await page.getByLabel("Nueva contraseña").fill("Oscar2027x");
+    await page.getByLabel("Confirmar contraseña").fill("Oscar2027x");
+    await page.getByRole("button", { name: "Guardar contraseña" }).click();
+    await expect(page.getByText("Contraseña guardada")).toBeVisible();
+  });
+
+  test("reenviar tiene límite: 3 enlaces cada 15 minutos", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/recuperar");
+    await page.getByLabel("Correo electrónico").fill("limite@pccoca.com");
+    await page.getByRole("button", { name: "Enviar enlace" }).click();
+    const reenviar = page.getByRole("button", { name: /Reenviar enlace/ });
+    for (let i = 0; i < 2; i++) {
+      await page.clock.fastForward("01:01");
+      await reenviar.click();
+      await expect(page.getByText("Te enviamos un enlace nuevo.")).toBeVisible();
+    }
+    await page.clock.fastForward("01:01");
+    await reenviar.click();
+    await expect(page.getByText(/Ya pediste varios enlaces/)).toBeVisible();
+  });
+
   test("un correo que no existe recibe el mismo mensaje", async ({ page }) => {
     await page.goto("/recuperar");
     await page.getByLabel("Correo electrónico").fill("nadie@gmail.com");

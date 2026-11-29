@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reiniciarIntentos } from "@/lib/auth/rate-limit";
 import { reiniciarAlmacen } from "@/lib/mocks/store";
 
 /**
@@ -9,5 +10,6 @@ import { reiniciarAlmacen } from "@/lib/mocks/store";
 export async function POST() {
   if (process.env.E2E !== "1") return new NextResponse(null, { status: 404 });
   reiniciarAlmacen();
+  reiniciarIntentos();
   return NextResponse.json({ ok: true });
 }

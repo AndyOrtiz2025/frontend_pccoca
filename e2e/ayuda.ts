@@ -46,7 +46,7 @@ export function pedir(
  * `test` con dos cosas automáticas:
  * - antes de cada prueba, los datos de prueba vuelven a su estado inicial;
  * - al terminar, falla si hubo errores en la consola del navegador (salvo las respuestas
- *   400/403/404/409 que las pruebas provocan a propósito).
+ *   400/401/403/404/409/429 que las pruebas provocan a propósito).
  */
 export const test = base.extend<{ consola: string[] }>({
   consola: [
@@ -56,7 +56,7 @@ export const test = base.extend<{ consola: string[] }>({
       const errores: string[] = [];
       page.on("console", (m) => {
         if (m.type() !== "error") return;
-        if (/\b(400|401|403|404|409)\b/.test(m.text())) return;
+        if (/\b(400|401|403|404|409|429)\b/.test(m.text())) return;
         errores.push(m.text());
       });
       page.on("pageerror", (e) => errores.push(e.message));

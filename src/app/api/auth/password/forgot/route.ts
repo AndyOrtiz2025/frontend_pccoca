@@ -6,8 +6,9 @@ import { recuperarSchema } from "@/schemas/auth.schema";
 
 /** Mensaje igual exista o no el correo: así nadie averigua qué correos están registrados. */
 const MENSAJE_GENERICO = "Si el correo es válido, te enviamos un mensaje para continuar.";
-/** Enlaces que se pueden pedir cada 15 minutos (por IP y por correo). */
-const MAX_PEDIDOS = 3;
+/** Enlaces que se pueden pedir cada 15 minutos: 3 por correo y 10 por red (Paola y Oscar comparten la del negocio). */
+const MAX_POR_CORREO = 3;
+const MAX_POR_RED = 10;
 
 /**
  * "Olvidé mi contraseña" (Paola y Oscar). Equivale a POST /api/v1/auth/password/forgot del backend.
@@ -19,7 +20,11 @@ export async function POST(request: NextRequest) {
   }
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const claves = [`olvido-ip:${ip}`, `olvido-correo:${datos.data.correo.toLowerCase()}`];
-  if (estaBloqueado(claves, Date.now(), MAX_PEDIDOS)) {
+  const ahora = Date.now();
+  if (
+    estaBloqueado([claves[0]!], ahora, MAX_POR_RED) ||
+    estaBloqueado([claves[1]!], ahora, MAX_POR_CORREO)
+  ) {
     return NextResponse.json(
       { error: "Ya pediste varios enlaces. Espera 15 minutos e intenta de nuevo." },
       { status: 429 },
