@@ -136,13 +136,18 @@ test.describe("Usuarios, perfil y recuperar contraseña", () => {
     await page.getByLabel("Correo electrónico").fill("limite@pccoca.com");
     await page.getByRole("button", { name: "Enviar enlace" }).click();
     const reenviar = page.getByRole("button", { name: /Reenviar enlace/ });
-    for (let i = 0; i < 2; i++) {
+    // Antes de adelantar el reloj, que el envío haya terminado (botón en cuenta regresiva).
+    const esperarYReenviar = async () => {
+      await expect(reenviar).toHaveText(/en \d+ s/);
       await page.clock.fastForward("01:01");
+      await expect(reenviar).toBeEnabled();
       await reenviar.click();
+    };
+    for (let i = 0; i < 2; i++) {
+      await esperarYReenviar();
       await expect(page.getByText("Te enviamos un enlace nuevo.")).toBeVisible();
     }
-    await page.clock.fastForward("01:01");
-    await reenviar.click();
+    await esperarYReenviar();
     await expect(page.getByText(/Ya pediste varios enlaces/)).toBeVisible();
   });
 
