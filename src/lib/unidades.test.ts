@@ -116,3 +116,89 @@ describe("formulario de producto: topes y stock ideal", () => {
     expect(productoSchema.safeParse({ ...rollo, sueltasIniciales: 304 }).success).toBe(true);
   });
 });
+
+describe("productos con nombre igual o parecido", () => {
+  const lista = [
+    {
+      id: "1",
+      codigo: "LIB-0080",
+      nombre: "Nylon adhesivo transparente",
+      categoria: "libreria" as const,
+      activo: true,
+    },
+    {
+      id: "2",
+      codigo: "LIB-0034",
+      nombre: "Folder tamaño carta",
+      categoria: "libreria" as const,
+      activo: true,
+    },
+    {
+      id: "3",
+      codigo: "TEC-0043",
+      nombre: "Tinta Epson 544",
+      categoria: "tecnologia" as const,
+      activo: false,
+    },
+  ];
+
+  it("igual sin contar mayúsculas, tildes ni espacios", async () => {
+    const { productosParecidos } = await import("./reglas/productos");
+    expect(productosParecidos(lista, "  tinta  EPSON 544 ", "tecnologia")).toEqual([
+      { id: "3", codigo: "TEC-0043", nombre: "Tinta Epson 544", activo: false, igual: true },
+    ]);
+    // En otra categoría no cuenta.
+    expect(productosParecidos(lista, "Tinta Epson 544", "libreria")).toEqual([]);
+    // Al editar, no se compara consigo mismo.
+    expect(productosParecidos(lista, "Tinta Epson 544", "tecnologia", "3")).toEqual([]);
+  });
+
+  it("parecido por error de dedo o por ser el inicio del nombre", async () => {
+    const { productosParecidos } = await import("./reglas/productos");
+    expect(productosParecidos(lista, "Naylon", "libreria").map((x) => x.codigo)).toEqual([
+      "LIB-0080",
+    ]);
+    expect(productosParecidos(lista, "Folder tamano carta", "libreria")[0]?.igual).toBe(true);
+    // Distintos de verdad: no avisa.
+    expect(productosParecidos(lista, "Folder tamaño oficio", "libreria")).toEqual([]);
+    expect(productosParecidos(lista, "Cuaderno", "libreria")).toEqual([]);
+    expect(productosParecidos(lista, "ab", "libreria")).toEqual([]);
+  });
+
+  it("al crear avisa; confirmado se guarda igual", async () => {
+    const { crearProducto, ProductoParecidoError } = await import("./api");
+    const datos = productoSchema.parse({
+      nombre: "Naylon",
+      codigo: "LIB-0090",
+      categoria: "libreria",
+      precio: 3.5,
+      aplicaConsumoInterno: false,
+      stockInicial: 0,
+    });
+    const error = await crearProducto("paola", datos).catch((e) => e);
+    expect(error).toBeInstanceOf(ProductoParecidoError);
+    expect(error.parecidos[0].codigo).toBe("LIB-0080");
+    expect(error.message).toBe("Hay productos con un nombre parecido");
+    const creado = await crearProducto("paola", datos, undefined, true);
+    expect(creado.nombre).toBe("Naylon");
+  });
+
+  it("al editar solo avisa si cambia el nombre", async () => {
+    const { editarProducto, ProductoParecidoError } = await import("./api");
+    const p = almacen().productos.find((x) => x.codigo === "LIB-0034")!;
+    const base = productoSchema.parse({
+      nombre: p.nombre,
+      codigo: p.codigo,
+      categoria: "libreria",
+      precio: 2,
+      aplicaConsumoInterno: false,
+      stockInicial: 0,
+      fraccionable: { unidadesPorPaquete: 100, precioPaquete: 150 },
+    });
+    await editarProducto("paola", p.id, base);
+    const renombrado = { ...base, nombre: "Folder tamaño oficio" };
+    const e = await editarProducto("paola", p.id, renombrado).catch((x) => x);
+    expect(e).toBeInstanceOf(ProductoParecidoError);
+    expect(e.message).toMatch(/^Ya existe un producto con ese nombre/);
+  });
+});

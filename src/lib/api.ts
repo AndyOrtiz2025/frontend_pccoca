@@ -20,6 +20,8 @@ import {
   aplicarEdicion,
   crearDesdeFormulario,
   describirStock,
+  type ProductoParecido,
+  productosParecidos,
   siguienteCodigo,
 } from "@/lib/reglas/productos";
 import {
@@ -106,6 +108,16 @@ export class SinPermisoError extends Error {
     super("No tienes permiso para ver esta información");
     this.name = "SinPermisoError";
   }
+}
+
+function avisarParecidos(datos: ProductoInput, excluirId?: string) {
+  const parecidos = productosParecidos(
+    almacen().productos,
+    datos.nombre,
+    datos.categoria,
+    excluirId,
+  );
+  if (parecidos.length > 0) throw new ProductoParecidoError(parecidos);
 }
 
 /** Catálogo para vender (vista Empleado): sin costo ni stock exacto. */
@@ -200,9 +212,12 @@ export async function crearProducto(
   rol: Rol,
   datos: ProductoInput,
   foto?: Uint8Array,
+  /** Ya confirmaron que es otro producto aunque el nombre se parezca. */
+  confirmado = false,
 ): Promise<Producto> {
   exigirCategoria(rol, datos.categoria);
   validarCodigosUnicos(datos);
+  if (!confirmado) avisarParecidos(datos);
   if (datos.proveedorId && !almacen().proveedores.some((p) => p.id === datos.proveedorId)) {
     throw new ReglaNegocioError("Ese proveedor no existe");
   }
@@ -221,8 +236,13 @@ export async function editarProducto(
   id: string,
   datos: ProductoInput,
   foto?: Uint8Array | null,
+  confirmado = false,
 ): Promise<Producto> {
   const producto = productoAdministrado(rol, id);
+  // Solo si le cambiaron el nombre: si no, se avisaría cada vez que guardan.
+  if (!confirmado && normalizar(datos.nombre) !== normalizar(producto.nombre)) {
+    avisarParecidos(datos, id);
+  }
   if (datos.categoria !== producto.categoria) {
     throw new ReglaNegocioError("La categoría de un producto no se cambia");
   }
@@ -1602,6 +1622,21 @@ export class ReglaNegocioError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ReglaNegocioError";
+  }
+}
+
+/**
+ * Ya hay un producto con un nombre igual o parecido. No es un bloqueo: Paola u Oscar pueden
+ * confirmar que es otro producto y guardarlo igual (sección de duplicados, PR #26).
+ */
+export class ProductoParecidoError extends ReglaNegocioError {
+  constructor(readonly parecidos: ProductoParecido[]) {
+    super(
+      parecidos[0]?.igual
+        ? `Ya existe un producto con ese nombre: "${parecidos[0].nombre}" (${parecidos[0].codigo})`
+        : "Hay productos con un nombre parecido",
+    );
+    this.name = "ProductoParecidoError";
   }
 }
 

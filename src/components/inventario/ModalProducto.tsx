@@ -23,7 +23,7 @@ import { ErrorApi, pedirApi } from "@/lib/http";
 import { adjetivoSuelto, NOMBRES_PAQUETE, NOMBRES_UNIDAD, pluralPaquete } from "@/lib/presentacion";
 import { centavos } from "@/lib/reglas/dinero";
 import { calcularMargen } from "@/lib/reglas/precios";
-import { describirStock } from "@/lib/reglas/productos";
+import { describirStock, type ProductoParecido } from "@/lib/reglas/productos";
 import { productoSchema } from "@/schemas/producto.schema";
 import { ETIQUETA_CATEGORIA, type Categoria, type Producto } from "@/types/producto";
 import type { Proveedor } from "@/types/proveedor";
@@ -146,6 +146,7 @@ export function ModalProducto({
   const vistaPrevia = urlFoto ?? (quitarFoto ? undefined : p?.imagenUrl);
 
   const [errores, setErrores] = useState<Errores>({});
+  const [parecidos, setParecidos] = useState<ProductoParecido[] | null>(null);
   const [guardando, setGuardando] = useState(false);
   const limpiar = (campo: string) => setErrores((e) => ({ ...e, [campo]: undefined }));
   const error = (k: string) => errores[k];
@@ -206,8 +207,8 @@ export function ModalProducto({
     if (inputFoto.current) inputFoto.current.value = "";
   }
 
-  async function guardar(e: FormEvent) {
-    e.preventDefault();
+  async function guardar(e?: FormEvent, confirmado = false) {
+    e?.preventDefault();
     const datos = {
       nombre,
       codigo,
@@ -255,10 +256,13 @@ export function ModalProducto({
     else if (quitarFoto && p) form.set("quitarFoto", "1");
 
     setGuardando(true);
+    setParecidos(null);
+    // "Sí, es otro producto": se guarda aunque el nombre se parezca a uno que ya existe.
+    const extra = confirmado ? "?confirmado=1" : "";
     try {
-      if (p) await pedirApi("PATCH", `/api/productos/${encodeURIComponent(p.id)}`, form);
+      if (p) await pedirApi("PATCH", `/api/productos/${encodeURIComponent(p.id)}${extra}`, form);
       else {
-        const creado = await pedirApi<{ id: string }>("POST", "/api/productos", form);
+        const creado = await pedirApi<{ id: string }>("POST", `/api/productos${extra}`, form);
         onCreado?.(creado.id);
       }
       toast(
@@ -268,7 +272,9 @@ export function ModalProducto({
       onClose();
       router.refresh();
     } catch (err) {
-      if (err instanceof ErrorApi && [400, 409, 413].includes(err.status)) {
+      if (err instanceof ErrorApi && Array.isArray(err.datos?.parecidos)) {
+        setParecidos(err.datos.parecidos as ProductoParecido[]);
+      } else if (err instanceof ErrorApi && [400, 409, 413].includes(err.status)) {
         setErrores({ general: err.message });
       } else manejarError(err);
     } finally {
@@ -285,20 +291,53 @@ export function ModalProducto({
       size="lg"
       variante="destacado"
       footer={
-        <>
-          {errores.general && (
-            <p role="alert" className="mr-auto text-small text-stock-out">
-              {errores.general}
-            </p>
-          )}
-          <Button variant="secondary" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" form="form-producto" disabled={guardando}>
-            {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
-            {p ? "Guardar cambios" : "Agregar producto"}
-          </Button>
-        </>
+        parecidos ? (
+          <div role="alert" className="flex w-full flex-col gap-3">
+            <div className="flex items-start gap-2 rounded-md bg-stock-low-bg px-3 py-2.5 text-small text-stock-low-text">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {parecidos[0]?.igual
+                    ? "Ya existe un producto con ese nombre"
+                    : "Hay productos con un nombre parecido"}
+                </p>
+                <ul className="mt-1 flex flex-col gap-0.5">
+                  {parecidos.map((x) => (
+                    <li key={x.id}>
+                      {x.nombre} · {x.codigo}
+                      {!x.activo && " · desactivado (puedes reactivarlo en la pestaña Inactivos)"}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1">¿Es el mismo? Si es otro producto, puedes guardarlo igual.</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setParecidos(null)}>
+                Revisar
+              </Button>
+              <Button onClick={() => guardar(undefined, true)} disabled={guardando}>
+                {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
+                Sí, es otro producto
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {errores.general && (
+              <p role="alert" className="mr-auto text-small text-stock-out">
+                {errores.general}
+              </p>
+            )}
+            <Button variant="secondary" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="form-producto" disabled={guardando}>
+              {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
+              {p ? "Guardar cambios" : "Agregar producto"}
+            </Button>
+          </>
+        )
       }
     >
       <form

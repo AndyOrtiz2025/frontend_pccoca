@@ -60,3 +60,22 @@ test.describe("Productos por metro, yarda, pliego…", () => {
     await expect(d.getByLabel("Stock ideal")).toHaveValue("165165");
   });
 });
+
+test("avisa si el producto ya existe y deja guardarlo si es otro", async ({ page }) => {
+  await entrar(page, "paola");
+  await page.goto("/paola/productos/libreria");
+  await page.getByRole("button", { name: "Nuevo producto" }).click();
+  const d = page.getByRole("dialog");
+  await d.getByLabel("Nombre del producto").fill("Naylon");
+  await d.getByLabel("Precio de venta (Q)").fill("3.50");
+  await d.getByRole("button", { name: "Agregar producto" }).click();
+  const aviso = d.getByRole("alert");
+  await expect(aviso).toContainText("Hay productos con un nombre parecido");
+  await expect(aviso).toContainText("Nylon adhesivo transparente · LIB-0080");
+  // "Revisar" vuelve al formulario sin guardar.
+  await d.getByRole("button", { name: "Revisar" }).click();
+  await expect(d.getByRole("button", { name: "Agregar producto" })).toBeVisible();
+  await d.getByRole("button", { name: "Agregar producto" }).click();
+  await d.getByRole("button", { name: "Sí, es otro producto" }).click();
+  await expect(page.getByText("Naylon agregado a Librería")).toBeVisible();
+});

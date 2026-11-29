@@ -2,6 +2,7 @@ import type { ProductoInput } from "@/schemas/producto.schema";
 import type { Categoria, Producto, Stock } from "@/types/producto";
 import { PREFIJO_CODIGO } from "@/types/producto";
 import { cantidadCon, sueltasCon } from "@/lib/presentacion";
+import { distancia, normalizar } from "./busqueda";
 import { centavos } from "./dinero";
 import { nivelProducto } from "./inventario";
 
@@ -237,4 +238,53 @@ export function inventarioCsv(productos: Producto[]): string {
     }),
   ];
   return "﻿" + filas.map((f) => f.map(celda).join(",")).join("\r\n");
+}
+
+export interface ProductoParecido {
+  id: string;
+  codigo: string;
+  nombre: string;
+  activo: boolean;
+  /** Mismo nombre (sin contar mayúsculas, tildes ni espacios de más). */
+  igual: boolean;
+}
+
+const limpio = (t: string) => normalizar(t).replace(/\s+/g, " ");
+
+/**
+ * Productos de la misma categoría con un nombre igual o parecido ("Naylon" ↔ "Nylon adhesivo").
+ * Solo sirve para avisar: hay productos distintos con nombres parecidos (Folder carta / oficio).
+ */
+export function productosParecidos(
+  productos: Pick<Producto, "id" | "codigo" | "nombre" | "categoria" | "activo">[],
+  nombre: string,
+  categoria: Producto["categoria"],
+  excluirId?: string,
+): ProductoParecido[] {
+  const nuevo = limpio(nombre);
+  if (nuevo.length < 3) return [];
+  const palabras = nuevo.split(" ").length;
+  const parecido = (a: string, b: string) => {
+    const tope = Math.max(1, Math.floor(Math.max(a.length, b.length) * 0.2));
+    return distancia(a, b) <= tope;
+  };
+  return productos
+    .filter((p) => p.categoria === categoria && p.id !== excluirId)
+    .map((p) => {
+      const otro = limpio(p.nombre);
+      // También contra el inicio del otro nombre con las mismas palabras: "Naylon" ↔ "Nylon adhesivo".
+      const inicio = otro.split(" ").slice(0, palabras).join(" ");
+      const igual = otro === nuevo;
+      const cerca =
+        igual ||
+        parecido(nuevo, otro) ||
+        parecido(nuevo, inicio) ||
+        (nuevo.length >= 5 && (otro.includes(nuevo) || nuevo.includes(otro)));
+      return cerca
+        ? { id: p.id, codigo: p.codigo, nombre: p.nombre, activo: p.activo, igual }
+        : null;
+    })
+    .filter((x): x is ProductoParecido => x !== null)
+    .sort((a, b) => Number(b.igual) - Number(a.igual))
+    .slice(0, 5);
 }
