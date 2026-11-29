@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import {
+  AlarmClock,
   AlertTriangle,
   BarChart3,
   Banknote,
@@ -133,7 +134,10 @@ export function DashboardAdmin({
       ];
 
   const hayAvisos =
-    d.stockBajo.length > 0 || d.proveedoresHoy.length > 0 || d.reclamosPendientes > 0;
+    d.stockBajo.length > 0 ||
+    d.proveedoresHoy.length > 0 ||
+    d.reclamosPendientes > 0 ||
+    d.recordatorios.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -229,6 +233,29 @@ export function DashboardAdmin({
             </Card>
           )}
           <div className="flex flex-col gap-4">
+            {d.recordatorios.length > 0 && (
+              <Card className="border-gold-500/50 px-5 py-4">
+                <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
+                  <AlarmClock className="size-4 text-gold-600" /> Recordatorios para hoy
+                </h3>
+                <ul aria-label="Recordatorios para hoy" className="mt-2 flex flex-col gap-1.5">
+                  {d.recordatorios.slice(0, 5).map((r) => (
+                    <li key={r.id} className="text-body text-ink">
+                      {r.titulo}
+                      <span className="block text-small text-ink-muted">
+                        Desde el {formatFecha(r.proxima)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href={`${base}/recordatorios`}
+                  className="mt-3 inline-flex items-center gap-1 text-small font-semibold text-navy-900 hover:underline"
+                >
+                  Ver recordatorios <ChevronRight className="size-3.5" />
+                </Link>
+              </Card>
+            )}
             {d.proveedoresHoy.length > 0 && (
               <Card className="px-5 py-4">
                 <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">

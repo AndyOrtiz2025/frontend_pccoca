@@ -3,10 +3,11 @@ import type { Rol } from "@/lib/auth/roles";
 import { almacen } from "@/lib/mocks/store";
 import { unidadesDisponibles } from "@/lib/reglas/inventario";
 import { CATEGORIAS_DE } from "@/lib/reglas/reportes";
+import { insistencia, textoInsistir, toca } from "@/lib/reglas/recordatorios";
 import type { Producto } from "@/types/producto";
 
 export type TipoNotificacion =
-  "listo" | "entendido" | "entrada" | "comentario" | "devolucion" | "agotado";
+  "listo" | "entendido" | "entrada" | "comentario" | "devolucion" | "agotado" | "recordatorio";
 
 export interface Notificacion {
   id: string;
@@ -44,7 +45,7 @@ function sincronizarAgotados(ahora: Date) {
   }
 }
 
-function avisosDe(rol: Rol, usuario: string): Omit<Notificacion, "leida">[] {
+function avisosDe(rol: Rol, usuario: string, ahora: Date): Omit<Notificacion, "leida">[] {
   const a = almacen();
   if (rol === "empleado") {
     const listos = a.procesos
@@ -131,7 +132,21 @@ function avisosDe(rol: Rol, usuario: string): Omit<Notificacion, "leida">[] {
       fecha,
       href: rol === "paola" ? `${base}/pedidos` : `${base}/tecnologia/inventario`,
     }));
-  return [...entradas, ...comentarios, ...devoluciones, ...agotados];
+  // Recordatorios que ya tocan: mientras no los marque, cada cierto tiempo sale un aviso nuevo.
+  const recordatorios = a.recordatorios
+    .filter((r) => r.dueno === rol && toca(r, ahora))
+    .map((r) => {
+      const { numero, fecha } = insistencia(r, ahora);
+      return {
+        id: `recordatorio-${r.id}-${r.vez}-${numero}`,
+        tipo: "recordatorio" as const,
+        titulo: `Recordatorio: ${r.titulo}`,
+        detalle: r.nota ?? `${textoInsistir(r.insistirHoras)} hasta que lo marques como hecho`,
+        fecha,
+        href: `${base}/recordatorios`,
+      };
+    });
+  return [...entradas, ...comentarios, ...devoluciones, ...agotados, ...recordatorios];
 }
 
 const haceDias = (ahora: Date, dias: number) =>
@@ -158,7 +173,7 @@ export function todasLasNotificaciones(
   const desdeNoLeidas = haceDias(ahora, DIAS_NO_LEIDAS);
   const desdeLeidas = haceDias(ahora, DIAS_LEIDAS);
   return (
-    avisosDe(rol, usuario)
+    avisosDe(rol, usuario, ahora)
       // Las fechas vienen con distintos husos ("-06:00", "Z"): se pasan todas a UTC para compararlas.
       .map((n) => ({ ...n, fecha: new Date(n.fecha).toISOString() }))
       .filter((n) => !eliminadas[n.id])

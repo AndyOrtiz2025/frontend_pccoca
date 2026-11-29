@@ -99,7 +99,7 @@ describe("notificaciones (campanita)", () => {
   it("Paola: entradas y comentarios (se leen al abrirlos en su pantalla) y agotados", async () => {
     const { lista } = listarNotificaciones("paola", "paola");
     const tipos = new Set(lista.map((n) => n.tipo));
-    expect(tipos).toEqual(new Set(["entrada", "comentario", "agotado"]));
+    expect(tipos).toEqual(new Set(["entrada", "comentario", "agotado", "recordatorio"]));
     expect(lista.find((n) => n.tipo === "agotado")?.titulo).toMatch(/^Se agotó/);
     // Oscar no ve lo de Paola.
     expect(

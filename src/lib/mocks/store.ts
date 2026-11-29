@@ -12,7 +12,9 @@ import type { Pedido } from "@/types/pedido";
 import type { CambioPrecioTramite, ModuloTramite, Tramite } from "@/types/tramite";
 import type { Compra, Proveedor, Reclamo } from "@/types/proveedor";
 import type { Comprobante, TipoMovimiento } from "@/types/movimiento";
+import type { Recordatorio } from "@/types/recordatorio";
 import { CLIENTES_DEMO } from "./clientes";
+import { RECORDATORIOS_DEMO } from "./recordatorios";
 import { USUARIOS_DEMO } from "./usuarios";
 import { COMENTARIOS_DEMO, NOTAS_DEMO } from "./comentarios";
 import { CARGOS_DEMO, CUENTAS_DEMO, PAGOS_DEMO } from "./pendientes";
@@ -64,6 +66,8 @@ interface Almacen {
   comentarios: Comentario[];
   /** Block de notas de Paola y de Oscar. */
   notas: NotaPersonal[];
+  /** Recordatorios de Paola y de Oscar (cada quien los suyos). */
+  recordatorios: Recordatorio[];
   /**
    * Costo por unidad de cada línea vendida, guardado el día de la venta (por comprobante).
    * Va aparte del comprobante porque el comprobante lo ve el Empleado y él nunca ve costos.
@@ -128,6 +132,7 @@ export function almacen(): Almacen {
     clientes: structuredClone(CLIENTES_DEMO),
     comentarios: structuredClone(COMENTARIOS_DEMO),
     notas: structuredClone(NOTAS_DEMO),
+    recordatorios: structuredClone(RECORDATORIOS_DEMO),
     costosVenta: {},
     costosCargo: {},
     gastos: [],

@@ -1,4 +1,5 @@
 import {
+  AlarmClock,
   AlertTriangle,
   CheckCheck,
   CircleCheck,
@@ -18,6 +19,7 @@ export const ICONO_AVISO: Record<TipoNotificacion, LucideIcon> = {
   comentario: MessageSquare,
   devolucion: Undo2,
   agotado: AlertTriangle,
+  recordatorio: AlarmClock,
 };
 
 export const ETIQUETA_AVISO: Record<TipoNotificacion, string> = {
@@ -27,6 +29,7 @@ export const ETIQUETA_AVISO: Record<TipoNotificacion, string> = {
   comentario: "Comentarios",
   devolucion: "Devoluciones",
   agotado: "Agotados",
+  recordatorio: "Recordatorios",
 };
 
 /** Ícono, título, detalle, hace cuánto y el punto de "sin leer" (campanita y pestaña). */
@@ -37,7 +40,11 @@ export function AvisoContenido({ n }: { n: Notificacion }) {
       <Icono
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          n.tipo === "agotado" ? "text-stock-low-text" : "text-navy-900",
+          n.tipo === "agotado"
+            ? "text-stock-low-text"
+            : n.tipo === "recordatorio"
+              ? "text-gold-600"
+              : "text-navy-900",
         )}
       />
       <span className="min-w-0 flex-1">

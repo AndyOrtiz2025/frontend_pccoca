@@ -10,7 +10,7 @@ import { formatearTelefono } from "@/lib/reglas/clientes";
 import { cambiarContrasenaSchema, perfilSchema } from "@/schemas/usuario.schema";
 import type { UsuarioVista } from "@/types/usuario";
 import { CampoContrasena, REGLAS_CONTRASENA } from "./CampoContrasena";
-import { ErrorGeneral, useFormulario } from "./useFormulario";
+import { ErrorGeneral, useFormulario } from "@/hooks/useFormulario";
 
 /** Mi perfil (Paola y Oscar): encabezado, datos y cambiar contraseña, uno debajo del otro. */
 export function MiPerfil({ perfil }: { perfil: UsuarioVista }) {

@@ -15,6 +15,7 @@ beforeEach(() => {
   almacen().comentarios = [];
   almacen().entradas = [];
   almacen().agotadoDesde = {};
+  almacen().recordatorios = [];
   almacen().productos.forEach((p) => (p.activo = false));
 });
 

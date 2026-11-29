@@ -64,6 +64,7 @@ import {
 import { normalizar } from "@/lib/reglas/busqueda";
 import { costoActual } from "@/lib/reglas/reportes";
 import { notificacionesSinLeer } from "@/lib/notificaciones";
+import { toca as tocaRecordatorio } from "@/lib/reglas/recordatorios";
 import type { Contadores } from "@/types/contadores";
 import type { Comprobante, LineaCarrito, ValeDescuento } from "@/types/movimiento";
 import { cobradoDeLinea, precioPagado, repartirVale, validarVale } from "@/lib/reglas/descuento";
@@ -2144,6 +2145,7 @@ export async function obtenerContadores(rol: Rol, usuario?: string): Promise<Con
     entradas,
     comentarios,
     notificaciones: usuario ? notificacionesSinLeer(rol, usuario) : 0,
+    recordatorios: a.recordatorios.filter((r) => r.dueno === rol && tocaRecordatorio(r)).length,
   };
 }
 
