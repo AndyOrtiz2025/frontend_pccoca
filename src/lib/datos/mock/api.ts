@@ -127,6 +127,12 @@ import type { ResumenEmpleado } from "@/types/dashboard";
  */
 
 /** Qué categorías administra cada rol (sección 17). */
+/** Orden de texto exacto (sirve para fechas ISO): el mismo que `.sort()` sin comparar. */
+function porTexto(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export const CATEGORIAS_ADMIN: Record<Exclude<Rol, "empleado">, Categoria[]> = {
   paola: ["libreria", "varios"],
   oscar: ["tecnologia"],
@@ -357,7 +363,7 @@ export async function obtenerProveedoresAdmin(
         ...p,
         ultimaCompra: compras
           .map((c) => c.fecha)
-          .sort()
+          .sort(porTexto)
           .at(-1),
         totalMes: centavos(delMes.reduce((t, c) => t + c.total, 0)),
         comprasMes: delMes.length,
@@ -2089,7 +2095,7 @@ export async function obtenerCuentas(rol: Rol, ahora = new Date()): Promise<Resu
         cuenta,
         cargosPendientes: cargosPendientes(d.cargos).length,
         saldo: d.saldo,
-        ultimoMovimiento: fechas.sort().at(-1)!,
+        ultimoMovimiento: fechas.sort(porTexto).at(-1)!,
         ...(desde && { diasDebiendo: Math.max(0, diasEntre(diaDeGuatemala(desde), hoy)) }),
       };
     })

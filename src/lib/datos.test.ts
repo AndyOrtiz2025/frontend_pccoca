@@ -113,7 +113,8 @@ describe("las 10 fachadas", () => {
       const backend = (await import(`./datos/backend/${modulo}.ts`)) as Record<string, unknown>;
       const nombres = Object.keys(fachada);
       expect(nombres.length).toBeGreaterThan(0);
-      expect(Object.keys(backend).sort()).toEqual([...nombres].sort());
+      const orden = (a: string, b: string) => a.localeCompare(b);
+      expect(Object.keys(backend).sort(orden)).toEqual([...nombres].sort(orden));
       for (const nombre of nombres) {
         const f = fachada[nombre] as () => Promise<unknown>;
         await expect(f(), nombre).rejects.toMatchObject({

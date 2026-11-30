@@ -71,7 +71,10 @@ describe("datos de las pantallas de Paola y Oscar", () => {
     const f = await datosFormularioPedido("oscar");
     expect(f.categorias).toEqual(["tecnologia"]);
     expect(f.base).toBe("/oscar/tecnologia/pedidos");
-    expect(Object.keys(f.pendientes).sort()).toEqual(f.proveedores.map((p) => p.id).sort());
+    const orden = (a: string, b: string) => a.localeCompare(b);
+    expect(Object.keys(f.pendientes).sort(orden)).toEqual(
+      f.proveedores.map((p) => p.id).sort(orden),
+    );
     const c = await datosCrearProducto("paola");
     expect(Object.keys(c.codigos)).toEqual(["libreria", "varios"]);
     expect(c.codigos.libreria).toMatch(/^LIB-/);
