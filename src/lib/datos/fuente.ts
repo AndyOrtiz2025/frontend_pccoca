@@ -12,6 +12,15 @@ export function usarMocks(): boolean {
 }
 
 /**
+ * Rutas /api/e2e/* (reiniciar datos, último enlace de recuperar contraseña): solo existen con
+ * `E2E=1` Y con los datos de prueba. Con el backend conectado responden 404 aunque alguien deje
+ * `E2E=1` puesto por error.
+ */
+export function rutasDePruebaActivas(): boolean {
+  return process.env.E2E === "1" && usarMocks();
+}
+
+/**
  * La forma de una función de datos vista desde fuera: los mismos parámetros y siempre una promesa
  * (contra el backend todo es asíncrono, aunque el dato de prueba se calcule al instante).
  */

@@ -14,7 +14,7 @@ vi.mock("next/headers", () => ({
 
 import { respuestaDeError } from "./auth/respuestas";
 import { ErrorBackend, errorDeRespuesta, llamarBackend } from "./datos/backend/cliente";
-import { conectar, usarMocks } from "./datos/fuente";
+import { conectar, rutasDePruebaActivas, usarMocks } from "./datos/fuente";
 import { obtenerTramites } from "./api";
 
 const fetchSimulado = vi.fn<typeof fetch>();
@@ -76,6 +76,18 @@ describe("USE_MOCKS: datos de prueba o backend", () => {
   it("con datos de prueba la misma función responde normal", async () => {
     vi.stubEnv("USE_MOCKS", undefined);
     expect((await obtenerTramites()).length).toBeGreaterThan(0);
+  });
+});
+
+describe("rutas /api/e2e", () => {
+  it("solo con E2E=1 y datos de prueba; con el backend no existen", () => {
+    vi.stubEnv("E2E", undefined);
+    vi.stubEnv("USE_MOCKS", undefined);
+    expect(rutasDePruebaActivas()).toBe(false);
+    vi.stubEnv("E2E", "1");
+    expect(rutasDePruebaActivas()).toBe(true);
+    vi.stubEnv("USE_MOCKS", "false");
+    expect(rutasDePruebaActivas()).toBe(false);
   });
 });
 
