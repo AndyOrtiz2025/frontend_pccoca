@@ -1,10 +1,11 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import type { ZodSafeParseResult } from "zod";
-import { ReglaNegocioError, SinPermisoError } from "@/lib/api";
 import type { Rol } from "./roles";
 import { obtenerSesion } from "./server";
 import type { Sesion } from "./session";
+import { ErrorBackend } from "@/lib/datos/backend/cliente";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 /**
  * Exige sesión (y opcionalmente ciertos roles) en una ruta /api.
@@ -28,6 +29,16 @@ export function respuestaDeError(e: unknown): NextResponse {
   if (e instanceof ReglaNegocioError)
     return NextResponse.json({ error: e.message }, { status: 409 });
   if (e instanceof SinPermisoError) return NextResponse.json({ error: e.message }, { status: 403 });
+  // Error del backend: mismo código y mensaje (ya viene limpio, sin detalles internos).
+  if (e instanceof ErrorBackend) {
+    if (e.status >= 500) console.error(`[backend] ${e.status} ${e.codigo ?? ""}`.trim());
+    return NextResponse.json(
+      e.campo ? { error: e.message, campo: e.campo } : { error: e.message },
+      {
+        status: e.status,
+      },
+    );
+  }
   console.error(e);
   return NextResponse.json({ error: "Ocurrió un error. Intenta de nuevo." }, { status: 500 });
 }

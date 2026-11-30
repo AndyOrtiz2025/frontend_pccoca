@@ -8,10 +8,9 @@ import {
   obtenerCuentas,
   pagarCargos,
   registrarAbono,
-  ReglaNegocioError,
-  SinPermisoError,
-} from "./api";
+} from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

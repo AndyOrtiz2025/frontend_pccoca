@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { registrarVenta } from "./api";
+import { registrarVenta } from "@/lib/datos/mock/api";
 import { cantidadLinea } from "./comprobante";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
@@ -166,7 +166,8 @@ describe("productos con nombre igual o parecido", () => {
   });
 
   it("al crear avisa; confirmado se guarda igual", async () => {
-    const { crearProducto, ProductoParecidoError } = await import("./api");
+    const { crearProducto } = await import("./datos/mock/api");
+    const { ProductoParecidoError } = await import("./errores");
     const datos = productoSchema.parse({
       nombre: "Naylon",
       codigo: "LIB-0090",
@@ -184,7 +185,8 @@ describe("productos con nombre igual o parecido", () => {
   });
 
   it("al editar solo avisa si cambia el nombre", async () => {
-    const { editarProducto, ProductoParecidoError } = await import("./api");
+    const { editarProducto } = await import("./datos/mock/api");
+    const { ProductoParecidoError } = await import("./errores");
     const p = almacen().productos.find((x) => x.codigo === "LIB-0034")!;
     const base = productoSchema.parse({
       nombre: p.nombre,

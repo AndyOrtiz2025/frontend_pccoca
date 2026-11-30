@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ReglaNegocioError, SinPermisoError } from "./api";
 import {
   agregarContrasena,
   agregarDato,
@@ -17,7 +16,7 @@ import {
   renombrarCliente,
   subirArchivosCliente,
   verContrasena,
-} from "./api-clientes";
+} from "@/lib/datos/mock/api-clientes";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
   coincideCliente,
@@ -35,6 +34,7 @@ import {
   editarContrasenaSchema,
   notaClienteSchema,
 } from "@/schemas/cliente.schema";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

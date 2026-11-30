@@ -1,5 +1,5 @@
 import "server-only";
-import { autenticar } from "@/lib/api-usuarios";
+import { autenticar } from "@/lib/datos/mock/api-usuarios";
 import type { Rol } from "./roles";
 import type { Sesion } from "./session";
 

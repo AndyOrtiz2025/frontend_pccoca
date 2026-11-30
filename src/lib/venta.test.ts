@@ -1,12 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  abrirPaqueteProducto,
-  obtenerProductosAdmin,
-  registrarVenta,
-  ReglaNegocioError,
-} from "./api";
+import { abrirPaqueteProducto, obtenerProductosAdmin, registrarVenta } from "@/lib/datos/mock/api";
 import { formatoNumeroComprobante } from "./comprobante";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
+import { ReglaNegocioError } from "@/lib/errores";
 
 const id = (codigo: string) => almacen().productos.find((p) => p.codigo === codigo)!.id;
 const stock = (codigo: string) => almacen().productos.find((p) => p.codigo === codigo)!.stock;

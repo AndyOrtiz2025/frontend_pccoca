@@ -9,12 +9,11 @@ import {
   obtenerProductosAdmin,
   obtenerSubcategorias,
   registrarMermaAdmin,
-  ReglaNegocioError,
   sugerirCodigo,
-  SinPermisoError,
-} from "./api";
+} from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { productoSchema } from "@/schemas/producto.schema";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

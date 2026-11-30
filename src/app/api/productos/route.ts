@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { crearProducto, ProductoParecidoError } from "@/lib/api";
+import { crearProducto } from "@/lib/api";
 import { exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
 import { leerFormularioProducto } from "@/lib/formulario-producto";
+import { ProductoParecidoError } from "@/lib/errores";
 
 /** Nuevo producto (Paola: Librería y Varios; Oscar: Tecnología). Multipart con foto opcional. */
 export async function POST(request: Request) {

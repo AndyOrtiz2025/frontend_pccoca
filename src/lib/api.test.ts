@@ -6,9 +6,9 @@ import {
   obtenerProcesos,
   obtenerProductosAdmin,
   obtenerServicios,
-  SinPermisoError,
-} from "./api";
-import { obtenerEmpleados } from "./api-usuarios";
+} from "@/lib/datos/mock/api";
+import { obtenerEmpleados } from "@/lib/datos/mock/api-usuarios";
+import { SinPermisoError } from "@/lib/errores";
 
 describe("permisos de la capa de datos (sección 17)", () => {
   it("el catálogo de venta nunca trae costo", async () => {

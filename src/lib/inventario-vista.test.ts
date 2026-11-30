@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { SinPermisoError } from "./api";
-import { obtenerInventario } from "./api-inventario";
+import { obtenerInventario } from "@/lib/datos/mock/api-inventario";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
   datosCrearProducto,
@@ -10,6 +9,7 @@ import {
   datosProveedores,
   productosDe,
 } from "./paginas-admin";
+import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

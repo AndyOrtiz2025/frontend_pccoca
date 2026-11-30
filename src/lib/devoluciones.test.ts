@@ -5,11 +5,11 @@ import {
   obtenerHistorialProducto,
   registrarDevolucion,
   registrarVenta,
-  SinPermisoError,
-} from "./api";
+} from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { cuadreCambio, diasEntre, fueraDePlazo, numeroDevolucion } from "./reglas/devoluciones";
 import { devolucionSchema, type DevolucionInput } from "@/schemas/devolucion.schema";
+import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

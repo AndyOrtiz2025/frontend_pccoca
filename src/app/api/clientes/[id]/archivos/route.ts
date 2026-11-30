@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import type { ArchivoEntrante } from "@/lib/api";
 import { subirArchivosCliente } from "@/lib/api-clientes";
 import { MAX_ARCHIVOS, MAX_BYTES_ARCHIVO } from "@/lib/archivos";
 import { exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
+import { type ArchivoEntrante } from "@/lib/archivos";
 
 /** Subir archivos del cliente (multipart: "archivos", hasta 5 por vez, 5 MB cada uno). */
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/clientes/[id]/archivos">) {

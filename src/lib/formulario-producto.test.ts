@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MAX_BYTES_FOTO } from "./api";
 import { leerFormularioProducto } from "./formulario-producto";
+import { MAX_BYTES_FOTO } from "@/lib/archivos";
 
 const datos = {
   nombre: "Folder tamaño carta",

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ReglaNegocioError, SinPermisoError, obtenerContadores } from "./api";
-import { obtenerDashboard } from "./api-dashboard";
+import { obtenerContadores } from "@/lib/datos/mock/api";
+import { obtenerDashboard } from "@/lib/datos/mock/api-dashboard";
 import {
   clientesParaRecordatorio,
   crearRecordatorio,
@@ -11,9 +11,9 @@ import {
   posponerRecordatorio,
   recordatoriosQueTocan,
   terminarRecordatorio,
-} from "./api-recordatorios";
+} from "@/lib/datos/mock/api-recordatorios";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
-import { listarNotificaciones } from "./notificaciones";
+import { listarNotificaciones } from "@/lib/datos/mock/notificaciones";
 import {
   fechaDeVez,
   horaPospuesta,
@@ -31,6 +31,7 @@ import {
   type RecordatorioInput,
 } from "@/schemas/recordatorio.schema";
 import type { Recordatorio } from "@/types/recordatorio";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

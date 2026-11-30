@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { crearEntradaTramite, type ArchivoEntrante } from "@/lib/api";
+import { crearEntradaTramite } from "@/lib/api";
 import { MAX_ARCHIVOS, MAX_BYTES_ARCHIVO } from "@/lib/archivos";
 import { exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
 import { entradaTramiteSchema } from "@/schemas/entrada.schema";
+import { type ArchivoEntrante } from "@/lib/archivos";
 
 /**
  * El Empleado registra lo que antes mandaba por WhatsApp a Paola.

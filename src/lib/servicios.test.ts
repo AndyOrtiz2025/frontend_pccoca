@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { crearEntradaServicio, obtenerServicios, SinPermisoError } from "./api";
+import { crearEntradaServicio, obtenerServicios } from "@/lib/datos/mock/api";
 import {
   cambiarActivoServicio,
   crearServicio,
   editarServicio,
   obtenerServiciosAdmin,
-} from "./api-servicios";
+} from "@/lib/datos/mock/api-servicios";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { precioDeServicio } from "./reglas/tramites";
 import { servicioSchema, type ServicioInput } from "@/schemas/servicio.schema";
+import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 
