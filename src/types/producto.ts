@@ -1,5 +1,3 @@
-import type { NivelStock } from "@/lib/stock";
-
 /** Las tres líneas de producto (documentación, sección 5). */
 export type Categoria = "libreria" | "tecnologia" | "varios";
 
@@ -109,4 +107,37 @@ export interface ProductoVenta extends Omit<
     /** Fraccionables: no quedan paquetes cerrados. */
     sinPaquetes?: boolean;
   };
+}
+
+export type NivelStock = "ok" | "bajo" | "critico";
+
+export interface ResumenInventario {
+  productos: number;
+  valorCosto: number;
+  valorVenta: number;
+  /** Productos activos en rojo o naranja. */
+  bajoStock: number;
+  /** Margen promedio de los productos con costo (en %). */
+  margenPromedio: number | null;
+}
+
+export interface ProductoParecido {
+  id: string;
+  codigo: string;
+  nombre: string;
+  activo: boolean;
+  /** Mismo nombre (sin contar mayúsculas, tildes ni espacios de más). */
+  igual: boolean;
+}
+
+export interface Margen {
+  ganancia: number;
+  /** Porcentaje sobre el precio de venta (ej. 45 = 45%). */
+  porcentaje: number;
+}
+
+export interface Subcategoria {
+  nombre: string;
+  /** Productos de la categoría que la usan (activos e inactivos). */
+  productos: number;
 }

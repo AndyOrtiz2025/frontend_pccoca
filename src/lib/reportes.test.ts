@@ -80,6 +80,7 @@ describe("ventas y ganancia", () => {
       comprobantes: [
         {
           id: "v1",
+          numero: "000001",
           fecha: enNov,
           atendio: "Carlos",
           usuario: "carlos",
@@ -88,6 +89,7 @@ describe("ventas y ganancia", () => {
         },
         {
           id: "v0",
+          numero: "000002",
           fecha: enOct,
           atendio: "",
           usuario: "",
@@ -198,6 +200,7 @@ describe("ventas y ganancia", () => {
       comprobantes: [
         {
           id: "v",
+          numero: "000003",
           fecha: enNov,
           atendio: "",
           usuario: "",
@@ -295,6 +298,7 @@ describe("productos, mermas, devoluciones, reclamos y compras", () => {
       comprobantes: [
         {
           id: "v",
+          numero: "000004",
           fecha: enNov,
           atendio: "",
           usuario: "",

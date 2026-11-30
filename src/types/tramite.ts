@@ -44,3 +44,8 @@ export interface CambioPrecioServicio extends CambioPrecio {
 }
 
 export const tramiteActivo = (t: Pick<Tramite, "activo">) => t.activo !== false;
+
+export interface TramiteAdmin extends Tramite {
+  /** Cambios de precio, el más reciente primero. */
+  cambios: CambioPrecioTramite[];
+}

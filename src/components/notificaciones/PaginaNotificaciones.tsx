@@ -19,8 +19,8 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
 import { formatFechaHora } from "@/lib/fechas";
 import { pedirApi, postApi } from "@/lib/http";
-import type { Notificacion, TipoNotificacion } from "@/lib/notificaciones";
 import { AvisoContenido, ETIQUETA_AVISO } from "./AvisoContenido";
+import type { Notificacion, TipoNotificacion } from "@/types/notificacion";
 
 const POR_PAGINA = 20;
 

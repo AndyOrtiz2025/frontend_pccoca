@@ -1,5 +1,5 @@
-import { nivelStock, type NivelStock } from "@/lib/stock";
-import type { Presentacion, Producto, ProductoVenta, Stock } from "@/types/producto";
+import { nivelStock } from "@/lib/stock";
+import type { NivelStock, Presentacion, Producto, ProductoVenta, Stock } from "@/types/producto";
 
 export class StockInsuficienteError extends Error {
   constructor(message = "No hay suficiente stock") {

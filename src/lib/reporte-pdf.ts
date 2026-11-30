@@ -1,7 +1,8 @@
 import { formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { NEGOCIO } from "./comprobante";
-import { nombreMes, type ReporteMensual } from "./reglas/reportes";
+import { nombreMes } from "./reglas/reportes";
+import type { ReporteMensual } from "@/types/reporte";
 
 const NAVY: [number, number, number] = [20, 33, 61];
 const GRIS: [number, number, number] = [100, 108, 122];

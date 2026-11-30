@@ -20,9 +20,9 @@ import {
 } from "@/components/ui";
 import { diaDeGuatemala, diaSemanaGuatemala, formatFecha } from "@/lib/fechas";
 import { normalizar } from "@/lib/reglas/busqueda";
-import type { ResumenPedido } from "@/lib/api";
 import type { Proveedor } from "@/types/proveedor";
 import { ChipPedido } from "./comun";
+import type { ResumenPedido } from "@/types/pedido";
 
 type Pestana = "abiertos" | "recibidos" | "cancelados";
 

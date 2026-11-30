@@ -36,9 +36,9 @@ import { ModalComprobante } from "@/components/venta/ModalComprobante";
 import { formatHora } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { describirProceso, porCobrar } from "@/lib/reglas/procesos";
-import type { ResumenEmpleado } from "@/lib/api";
 import type { Comprobante } from "@/types/movimiento";
 import type { EnProceso } from "@/types/proceso";
+import type { ResumenEmpleado } from "@/types/dashboard";
 
 const BASE = "/empleado";
 

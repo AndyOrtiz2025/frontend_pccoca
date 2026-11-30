@@ -3,11 +3,10 @@
 import { useState } from "react";
 import { Plus, Wrench } from "lucide-react";
 import { Button, Card, Checkbox, SearchInput } from "@/components/ui";
-import type { ServicioAdmin } from "@/lib/api-servicios";
 import { formatFecha } from "@/lib/fechas";
 import { formatPrecio } from "@/lib/format";
 import { normalizar } from "@/lib/reglas/busqueda";
-import { servicioActivo } from "@/types/servicio";
+import { servicioActivo, type ServicioAdmin } from "@/types/servicio";
 import {
   AccionesCatalogo,
   FiltroPildora,

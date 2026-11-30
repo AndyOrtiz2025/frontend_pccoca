@@ -4,12 +4,11 @@ import { useState, type FormEvent } from "react";
 import { LoaderCircle, Send } from "lucide-react";
 import { Button, Chip, Field, Modal, Tabs, Textarea, useToast } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
-import type { ComentarioEnviado } from "@/lib/api-comentarios";
 import { cn } from "@/lib/cn";
 import { formatFechaHora } from "@/lib/fechas";
 import { ErrorApi, postApi } from "@/lib/http";
 import { comentarioSchema, type ComentarioInput } from "@/schemas/comentario.schema";
-import type { EstadoComentario } from "@/types/comentario";
+import type { ComentarioEnviado, EstadoComentario } from "@/types/comentario";
 
 const ESTADO: Record<EstadoComentario, { texto: string; tono: string }> = {
   enviado: { texto: "Enviado", tono: "bg-gray-100 text-ink-muted" },

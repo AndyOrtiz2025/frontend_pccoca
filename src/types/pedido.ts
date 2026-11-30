@@ -1,4 +1,5 @@
-import type { Presentacion } from "./producto";
+import type { Categoria, NivelStock, Presentacion } from "./producto";
+import type { AvisoCosto, Proveedor } from "./proveedor";
 
 /**
  * Cómo está una línea del pedido:
@@ -58,3 +59,59 @@ export const ETIQUETA_PEDIDO: Record<EstadoPedido, string> = {
   recibido: "Recibido",
   cancelado: "Cancelado",
 };
+
+export interface SugerenciaPedido {
+  productoId: string;
+  presentacion: Presentacion;
+  /** Lo que hace falta para volver al total registrado (mínimo 1). */
+  cantidad: number;
+  nivel: Exclude<NivelStock, "ok">;
+  agotado: boolean;
+}
+
+export interface LineaPedidoDetallada extends LineaPedido {
+  codigo?: string;
+  categoria?: Categoria;
+  nombrePaquete?: string;
+  unidadesPorPaquete?: number;
+  /** Cómo está el stock hoy, ej. "0 sueltas · 3 cajas". */
+  stock?: string;
+  /** Último costo que se pagó en esa presentación (para precargar la revisión). */
+  costo?: number;
+  faltan: number;
+}
+
+export interface ResumenPedido {
+  id: string;
+  numero: string;
+  proveedorId: string;
+  proveedor: string;
+  fecha: string;
+  creadoPor: string;
+  estado: EstadoPedido;
+  /** Productos pedidos (sin contar los que se pasaron a otro pedido). */
+  productos: number;
+  /** Productos que todavía se esperan. */
+  porLlegar: number;
+  ultimaRecepcion?: string;
+}
+
+export interface DetallePedido extends Omit<Pedido, "lineas"> {
+  proveedor: Proveedor;
+  estado: EstadoPedido;
+  lineas: LineaPedidoDetallada[];
+}
+
+export interface PendienteAnterior {
+  pedidoId: string;
+  numero: string;
+  fecha: string;
+  linea: LineaPedidoDetallada;
+}
+
+export interface ResultadoRecepcion {
+  compra?: { id: string; total: number };
+  avisos: AvisoCosto[];
+  reclamos: number;
+  estado: EstadoPedido;
+}

@@ -1,4 +1,4 @@
-import type { PagoEntrada } from "./entrada";
+import type { Entrada, PagoEntrada } from "./entrada";
 import type { EstadoProceso } from "./estados";
 import type { TipoEquipo } from "./servicio";
 
@@ -71,3 +71,12 @@ export interface ServicioEnProceso extends ProcesoBase {
 }
 
 export type EnProceso = TramiteEnProceso | ServicioEnProceso;
+
+export interface Historial {
+  /** Entregados al cliente, los más recientes primero. */
+  entregados: EnProceso[];
+  /** Entradas descartadas en la bandeja. */
+  descartadas: Entrada[];
+  /** Última vez que se vació; `undefined` si nunca. */
+  ultimoVaciado?: string;
+}

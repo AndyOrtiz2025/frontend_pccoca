@@ -1,4 +1,4 @@
-import type { Precio } from "./tramite";
+import type { CambioPrecioServicio, Precio } from "./tramite";
 
 /** Variante con precio fijo de un servicio (ej. Office "6 meses" Q 150, "1 año" Q 250). */
 export interface OpcionServicio {
@@ -45,3 +45,8 @@ export type IconoServicioNombre = (typeof ICONOS_SERVICIO)[number];
 /** Tipos de equipo que el Empleado puede registrar en una entrada de servicio (pantalla 9). */
 export const TIPOS_EQUIPO = ["Laptop", "PC", "Celular", "Impresora", "Cámara", "Otro"] as const;
 export type TipoEquipo = (typeof TIPOS_EQUIPO)[number];
+
+export interface ServicioAdmin extends ServicioTecnico {
+  /** Cambios de precio, el más reciente primero. */
+  cambios: CambioPrecioServicio[];
+}

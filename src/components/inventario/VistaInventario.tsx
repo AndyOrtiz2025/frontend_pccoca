@@ -19,12 +19,12 @@ import {
   ENCABEZADO_SECCION,
   ENCABEZADO_PESTANAS,
 } from "@/components/ui";
-import type { Inventario } from "@/lib/api-inventario";
 import { descargarArchivo } from "@/lib/compartir";
 import { diaDeGuatemala, formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { normalizar } from "@/lib/reglas/busqueda";
 import { ETIQUETA_CATEGORIA } from "@/types/producto";
+import type { Inventario } from "@/types/inventario";
 
 type Pestana = "todos" | "bajo" | "agotado";
 

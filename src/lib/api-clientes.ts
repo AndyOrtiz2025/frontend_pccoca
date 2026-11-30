@@ -20,6 +20,7 @@ import type {
   ArchivoCliente,
   ClienteFrecuente,
   ClienteVista,
+  FichaCliente,
   ResumenCliente,
 } from "@/types/cliente";
 
@@ -77,13 +78,6 @@ export async function obtenerClientes(rol: Rol, consulta = ""): Promise<ResumenC
       activo: c.activo,
       actualizado: c.actualizado,
     }));
-}
-
-export interface FichaCliente {
-  cliente: ClienteVista;
-  /** Nombres de datos y de contraseñas para sugerir (los de siempre y los que ya usó). */
-  sugerenciasDatos: string[];
-  sugerenciasServicios: string[];
 }
 
 export async function obtenerFichaCliente(rol: Rol, id: string): Promise<FichaCliente | null> {

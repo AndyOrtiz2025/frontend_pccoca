@@ -26,13 +26,36 @@ const partes = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Guatemala",
 });
 
-/** "3F2A9C1B": número corto para encontrar la venta (sale del id, no es correlativo de SAT). */
-export function numeroComprobante(c: Pick<Comprobante, "id">): string {
-  return c.id
-    .replace(/^V-/, "")
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .slice(0, 8)
-    .toUpperCase();
+/** Dígitos del número de comprobante: "000245". Si pasa de 999999 simplemente crece. */
+const DIGITOS_COMPROBANTE = 6;
+
+/** 245 → "000245". */
+export function formatoNumeroComprobante(n: number): string {
+  return String(n).padStart(DIGITOS_COMPROBANTE, "0");
+}
+
+/**
+ * Lo que escribe la persona para buscar la venta → el número guardado. Acepta "245", "000245"
+ * y "No. 000245"; devuelve null si no es un número.
+ */
+export function leerNumeroComprobante(texto: string): string | null {
+  const limpio = texto
+    .trim()
+    .replace(/^no\.?\s*/i, "")
+    .trim();
+  if (!/^\d{1,9}$/.test(limpio)) return null;
+  const n = Number(limpio);
+  return n > 0 ? formatoNumeroComprobante(n) : null;
+}
+
+/**
+ * Siguiente número libre después del último que se dio. Si por alguna razón ya existe (no
+ * debería), sigue subiendo: el número de una venta nunca se repite.
+ */
+export function siguienteNumeroComprobante(ultimo: number, usados: Set<string>): number {
+  let n = ultimo + 1;
+  while (usados.has(formatoNumeroComprobante(n))) n++;
+  return n;
 }
 
 /** "27/11/2026, 10:47 a. m." en hora de Guatemala. */
@@ -40,12 +63,12 @@ export function fechaComprobante(c: Pick<Comprobante, "fecha">): string {
   return fechaHora.format(new Date(c.fecha));
 }
 
-/** "comprobante-pc-coca-2026-11-27-1047-3F2A9C1B.pdf". */
-export function nombreArchivoComprobante(c: Pick<Comprobante, "id" | "fecha">): string {
+/** "comprobante-pc-coca-2026-11-27-1047-000245.pdf". */
+export function nombreArchivoComprobante(c: Pick<Comprobante, "numero" | "fecha">): string {
   const p = Object.fromEntries(
     partes.formatToParts(new Date(c.fecha)).map((x) => [x.type, x.value]),
   );
-  return `comprobante-pc-coca-${p.year}-${p.month}-${p.day}-${p.hour}${p.minute}-${numeroComprobante(c)}.pdf`;
+  return `comprobante-pc-coca-${p.year}-${p.month}-${p.day}-${p.hour}${p.minute}-${c.numero}.pdf`;
 }
 
 /** "Lápiz Mongol (caja)". */

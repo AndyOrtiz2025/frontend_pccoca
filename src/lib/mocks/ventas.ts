@@ -1,5 +1,8 @@
 import type { Comprobante, LineaComprobante } from "@/types/movimiento";
 
+/** Venta de prueba sin número: el almacén los numera en orden de fecha al arrancar. */
+export type VentaDemo = Omit<Comprobante, "numero">;
+
 const linea = (
   codigo: string,
   nombre: string,
@@ -21,7 +24,7 @@ function venta(
   atendio: string,
   lineas: LineaComprobante[],
   ahora: Date,
-): Comprobante {
+): VentaDemo {
   return {
     id,
     fecha: new Date(ahora.getTime() - minutosAtras * 60_000).toISOString(),
@@ -36,7 +39,7 @@ function venta(
  * Ventas de prueba de las últimas horas, para que el Dashboard no salga vacío al arrancar.
  * Incluye una de Ana para comprobar que Carlos solo ve las suyas.
  */
-export function ventasDemo(ahora = new Date()): Comprobante[] {
+export function ventasDemo(ahora = new Date()): VentaDemo[] {
   return [
     venta(
       "V-demo-1",
@@ -172,7 +175,7 @@ const HISTORIAL: [number, string, [string, string, number, number][]][] = [
 ];
 
 /** Ventas de las últimas semanas, para que los reportes mensuales no salgan vacíos. */
-export function ventasHistorialDemo(ahora = new Date()): Comprobante[] {
+export function ventasHistorialDemo(ahora = new Date()): VentaDemo[] {
   return HISTORIAL.map(([dias, usuario, lineas], i) =>
     venta(
       `V-demo-h${i + 1}`,

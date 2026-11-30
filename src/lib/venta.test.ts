@@ -5,6 +5,7 @@ import {
   registrarVenta,
   ReglaNegocioError,
 } from "./api";
+import { formatoNumeroComprobante } from "./comprobante";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 
 const id = (codigo: string) => almacen().productos.find((p) => p.codigo === codigo)!.id;
@@ -138,5 +139,50 @@ describe("abrirPaqueteProducto", () => {
   it("no abre si no hay paquetes o no es fraccionable", async () => {
     await expect(abrirPaqueteProducto(id("LIB-0035"), "Carlos")).rejects.toThrow(ReglaNegocioError);
     await expect(abrirPaqueteProducto(id("TEC-0012"), "Carlos")).rejects.toThrow(ReglaNegocioError);
+  });
+});
+
+describe("número de comprobante", () => {
+  const carlos = { usuario: "carlos", nombre: "Carlos" };
+  const vender = (tipo: "venta" | "consumo_interno" = "venta") =>
+    registrarVenta(
+      [{ productoId: id("LIB-0021"), tipo, presentacion: "unidad", cantidad: 1 }],
+      carlos,
+    );
+
+  it("las ventas de prueba van numeradas en orden de fecha, desde 000001", () => {
+    const { comprobantes, contadores } = almacen();
+    const porFecha = [...comprobantes].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    expect(porFecha.map((c) => c.numero)).toEqual(
+      porFecha.map((_, i) => formatoNumeroComprobante(i + 1)),
+    );
+    expect(contadores.comprobante).toBe(comprobantes.length);
+  });
+
+  it("cada venta toma el siguiente número, en orden y sin repetir", async () => {
+    const inicio = almacen().contadores.comprobante;
+    const numeros = [];
+    for (let i = 0; i < 3; i++) numeros.push((await vender()).comprobante!.numero);
+    expect(numeros).toEqual([1, 2, 3].map((n) => formatoNumeroComprobante(inicio + n)));
+    const todos = almacen().comprobantes.map((c) => c.numero);
+    expect(new Set(todos).size).toBe(todos.length);
+  });
+
+  it("un carrito sin comprobante (solo consumo interno) no gasta número", async () => {
+    const inicio = almacen().contadores.comprobante;
+    expect((await vender("consumo_interno")).comprobante).toBeNull();
+    expect(almacen().contadores.comprobante).toBe(inicio);
+    expect((await vender()).comprobante!.numero).toBe(formatoNumeroComprobante(inicio + 1));
+  });
+
+  it("una venta que falla no gasta número", async () => {
+    const inicio = almacen().contadores.comprobante;
+    await expect(
+      registrarVenta(
+        [{ productoId: id("LIB-0021"), tipo: "venta", presentacion: "unidad", cantidad: 9999 }],
+        carlos,
+      ),
+    ).rejects.toThrow();
+    expect(almacen().contadores.comprobante).toBe(inicio);
   });
 });

@@ -1,16 +1,7 @@
 import { diaDeGuatemala } from "@/lib/fechas";
 import type { Comprobante } from "@/types/movimiento";
 import { centavos } from "./dinero";
-
-export interface ResumenVentas {
-  total: number;
-  /** Cuántos comprobantes (ventas). */
-  cantidad: number;
-  /** Suma de cantidades vendidas (unidades, paquetes y cajas). */
-  unidades: number;
-  /** Las más recientes primero. */
-  ultimas: Comprobante[];
-}
+import type { ResumenVentas } from "@/types/venta";
 
 /**
  * Ventas de un empleado en el día de hoy según la hora de Guatemala: de 12:00 a. m. a 11:59 p. m.

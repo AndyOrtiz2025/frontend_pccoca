@@ -62,6 +62,8 @@ test.describe("Ventas del empleado", () => {
     const comprobante = page.getByRole("dialog", { name: "Comprobante de venta" });
     await expect(comprobante).toBeVisible();
     await expect(comprobante.getByRole("definition").filter({ hasText: "Carlos" })).toBeVisible();
+    // Número correlativo de 6 dígitos que da el servidor.
+    await expect(comprobante.getByRole("definition").filter({ hasText: /^\d{6}$/ })).toBeVisible();
     await expect(comprobante.getByText("Lapicero")).toHaveCount(0);
     await expect(page.getByText("Registrado: 1 consumo interno y 1 merma")).toBeVisible();
     await comprobante.getByRole("button", { name: "Nueva venta" }).click();

@@ -1,4 +1,4 @@
-import type { Presentacion, Producto, ProductoVenta } from "@/types/producto";
+import type { Margen, Presentacion, Producto, ProductoVenta } from "@/types/producto";
 import { centavos } from "./dinero";
 
 type ProductoConPrecio = Pick<
@@ -46,12 +46,6 @@ export function calcularPrecio(
     return { unitario: m.precio, normal, mayoreo: true };
   }
   return { unitario: normal, normal, mayoreo: false };
-}
-
-export interface Margen {
-  ganancia: number;
-  /** Porcentaje sobre el precio de venta (ej. 45 = 45%). */
-  porcentaje: number;
 }
 
 /** Ganancia esperada = precio de venta − costo (sección 11.6). Solo para Paola y Oscar. */

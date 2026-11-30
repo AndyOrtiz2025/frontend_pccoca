@@ -1,6 +1,5 @@
 import { nivelProducto } from "@/lib/reglas/inventario";
-import type { NivelStock } from "@/lib/stock";
-import type { EstadoPedido, LineaPedido, Pedido } from "@/types/pedido";
+import type { EstadoPedido, LineaPedido, Pedido, SugerenciaPedido } from "@/types/pedido";
 import type { Categoria, Presentacion, Producto } from "@/types/producto";
 
 /** Cuánto falta por llegar de una línea (0 si ya no se espera). */
@@ -31,15 +30,6 @@ export const pedidoAbierto = (p: Pick<Pedido, "lineas">) => {
 export function siguienteNumeroPedido(pedidos: Pick<Pedido, "numero">[]): string {
   const max = pedidos.reduce((m, p) => Math.max(m, Number(p.numero.slice(2)) || 0), 0);
   return `P-${String(max + 1).padStart(4, "0")}`;
-}
-
-export interface SugerenciaPedido {
-  productoId: string;
-  presentacion: Presentacion;
-  /** Lo que hace falta para volver al total registrado (mínimo 1). */
-  cantidad: number;
-  nivel: Exclude<NivelStock, "ok">;
-  agotado: boolean;
 }
 
 /**

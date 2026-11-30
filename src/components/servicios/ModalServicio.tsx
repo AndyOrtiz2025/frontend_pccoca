@@ -5,13 +5,12 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle, Plus, Save, X } from "lucide-react";
 import { Button, Field, Input, Modal, Textarea, useToast } from "@/components/ui";
 import { ErrorGeneral, useFormulario } from "@/hooks/useFormulario";
-import type { ServicioAdmin } from "@/lib/api-servicios";
 import { cn } from "@/lib/cn";
 import { formatPrecio } from "@/lib/format";
 import { pedirApi } from "@/lib/http";
 import { precioDeServicio } from "@/lib/reglas/tramites";
 import { servicioSchema } from "@/schemas/servicio.schema";
-import { ICONOS_SERVICIO, type IconoServicioNombre } from "@/types/servicio";
+import { ICONOS_SERVICIO, type IconoServicioNombre, type ServicioAdmin } from "@/types/servicio";
 import {
   CambiosPrecio,
   CamposPrecio,

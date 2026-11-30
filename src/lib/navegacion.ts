@@ -18,10 +18,7 @@ import {
   Undo2,
 } from "lucide-react";
 import type { Rol } from "@/lib/auth/roles";
-
-/** Claves de los contadores que muestra el menú (los calcula obtenerContadores en lib/api.ts). */
-export type ClaveContador =
-  "pendientes" | "carrito" | "entradas" | "comentarios" | "notificaciones" | "recordatorios";
+import type { ClaveContador } from "@/types/contadores";
 
 export interface SubItem {
   label: string;

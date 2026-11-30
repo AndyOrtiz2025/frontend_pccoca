@@ -7,7 +7,6 @@ import {
   registrarVenta,
   SinPermisoError,
 } from "./api";
-import { numeroComprobante } from "./comprobante";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { cuadreCambio, diasEntre, fueraDePlazo, numeroDevolucion } from "./reglas/devoluciones";
 import { devolucionSchema, type DevolucionInput } from "@/schemas/devolucion.schema";
@@ -68,16 +67,22 @@ describe("Reglas de devoluciones", () => {
 describe("Devoluciones", () => {
   it("busca la venta por número con lo que se puede devolver", async () => {
     const c = await venta();
-    const v = await buscarVentaParaDevolucion(
-      numeroComprobante(c).toLowerCase(),
-      dia("2026-11-27"),
-    );
+    const v = await buscarVentaParaDevolucion(c.numero, dia("2026-11-27"));
     expect(v).toMatchObject({ dias: 2, atendio: "Carlos" });
     expect(v?.lineas.map((l) => [l.nombre, l.precioUnitario, l.disponibles])).toEqual([
       ["Cuaderno universitario", 15, 2],
       ["Memoria USB 32GB", expect.any(Number), 1],
     ]);
     expect(await buscarVentaParaDevolucion("ZZZZZZZZ")).toBeNull();
+    expect(await buscarVentaParaDevolucion("999999")).toBeNull();
+  });
+
+  it("encuentra la misma venta escrita con o sin ceros y con 'No.'", async () => {
+    const c = await venta();
+    const sinCeros = String(Number(c.numero));
+    for (const escrito of [sinCeros, c.numero, `No. ${c.numero}`]) {
+      expect((await buscarVentaParaDevolucion(escrito, dia("2026-11-27")))?.id).toBe(c.id);
+    }
   });
 
   it("buen estado vuelve al stock y se cambia por otro; paga la diferencia", async () => {
@@ -93,9 +98,9 @@ describe("Devoluciones", () => {
     });
     expect(r.devolucion).toMatchObject({ saldo: 30, totalLlevo: 42, diferencia: 12, dias: 2 });
     expect(stock("p-lib-0050")).toBe((antes as number) + 2);
-    expect(r.devolucion.numeroCompra).toBe(numeroComprobante(c));
+    expect(r.devolucion.numeroCompra).toBe(c.numero);
     // Ya no se puede devolver otra vez lo mismo.
-    const v = await buscarVentaParaDevolucion(numeroComprobante(c), dia("2026-11-27"));
+    const v = await buscarVentaParaDevolucion(c.numero, dia("2026-11-27"));
     expect(v?.lineas[0]?.disponibles).toBe(0);
     await expect(
       devolver({

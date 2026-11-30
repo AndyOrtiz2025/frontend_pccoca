@@ -9,7 +9,6 @@ import {
   NEGOCIO,
   nombreArchivoComprobante,
   nombreLinea,
-  numeroComprobante,
   totalArticulos,
 } from "@/lib/comprobante";
 import { compartirArchivo, descargarArchivo } from "@/lib/compartir";
@@ -49,7 +48,7 @@ export function ModalComprobante({
         toast("Comprobante descargado", "success");
       } else {
         const r = await compartirArchivo(archivo, nombre, {
-          titulo: `Comprobante ${numeroComprobante(comprobante)} · PC Coca`,
+          titulo: `Comprobante ${comprobante.numero} · PC Coca`,
           mensaje: `Comprobante de PC Coca por ${formatQ(comprobante.total)}`,
         });
         if (r === "descargado") {
@@ -143,7 +142,7 @@ function Ticket({ c }: { c: Comprobante }) {
       <dl className="mt-2 flex flex-col gap-0.5 text-small">
         <div className="flex justify-between gap-3">
           <dt className="text-ink-muted">No.</dt>
-          <dd className="font-medium text-ink-strong tabular">{numeroComprobante(c)}</dd>
+          <dd className="font-medium text-ink-strong tabular">{c.numero}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-ink-muted">Fecha</dt>

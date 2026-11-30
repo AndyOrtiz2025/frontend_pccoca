@@ -2,15 +2,9 @@ import "server-only";
 import type { Rol } from "@/lib/auth/roles";
 import { ReglaNegocioError, SinPermisoError } from "@/lib/api";
 import { almacen } from "@/lib/mocks/store";
-import {
-  gastosDelMes,
-  mesDe,
-  reporteConAnterior,
-  type Dueno,
-  type GastoItem,
-  type ReporteMensual,
-} from "@/lib/reglas/reportes";
+import { gastosDelMes, mesDe, reporteConAnterior } from "@/lib/reglas/reportes";
 import type { GastoInput } from "@/schemas/reporte.schema";
+import type { Dueno, GastoItem, ReporteMensual } from "@/types/reporte";
 
 // ─── Reportes mensuales (sección 15): cada quien el suyo ─────
 

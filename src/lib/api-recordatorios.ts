@@ -11,7 +11,7 @@ import {
   toca,
 } from "@/lib/reglas/recordatorios";
 import type { PosponerInput, RecordatorioInput } from "@/schemas/recordatorio.schema";
-import type { Recordatorio, RecordatorioVista } from "@/types/recordatorio";
+import type { ListaRecordatorios, Recordatorio, RecordatorioVista } from "@/types/recordatorio";
 
 type Dueno = Recordatorio["dueno"];
 
@@ -72,13 +72,6 @@ function datosDe(dueno: Dueno, d: RecordatorioInput) {
     repetir: d.repetir.unidad === "una_vez" ? { unidad: "una_vez" as const, cada: 1 } : d.repetir,
     insistirHoras: d.insistirHoras,
   };
-}
-
-export interface ListaRecordatorios {
-  /** Primero los que ya tocan; luego por fecha. */
-  activos: RecordatorioVista[];
-  /** Los terminados del último mes, los más recientes primero. */
-  terminados: RecordatorioVista[];
 }
 
 export async function obtenerRecordatorios(

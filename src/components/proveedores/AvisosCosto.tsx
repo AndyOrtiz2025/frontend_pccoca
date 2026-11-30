@@ -9,8 +9,8 @@ import { cn } from "@/lib/cn";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, postApi } from "@/lib/http";
 import { nombrePaquete } from "@/lib/presentacion";
-import type { AvisoCosto } from "@/lib/reglas/compras";
 import { calcularMargen } from "@/lib/reglas/precios";
+import type { AvisoCosto } from "@/types/proveedor";
 
 const soloDinero = (v: string) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
 

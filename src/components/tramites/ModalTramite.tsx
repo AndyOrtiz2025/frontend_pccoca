@@ -7,9 +7,8 @@ import { Button, Field, Input, Modal, Select, useToast } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { ErrorApi, pedirApi } from "@/lib/http";
 import { normalizar } from "@/lib/reglas/busqueda";
-import type { TramiteAdmin } from "@/lib/api";
 import { tramiteSchema } from "@/schemas/tramite.schema";
-import type { ModuloTramite } from "@/types/tramite";
+import type { ModuloTramite, TramiteAdmin } from "@/types/tramite";
 import { CambiosPrecio, CamposPrecio, precioDelFormulario, valoresDePrecio } from "./CamposPrecio";
 
 /**

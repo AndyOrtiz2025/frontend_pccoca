@@ -68,3 +68,10 @@ export interface ResumenCliente {
   activo: boolean;
   actualizado: string;
 }
+
+export interface FichaCliente {
+  cliente: ClienteVista;
+  /** Nombres de datos y de contraseñas para sugerir (los de siempre y los que ya usó). */
+  sugerenciasDatos: string[];
+  sugerenciasServicios: string[];
+}

@@ -1,7 +1,7 @@
 import type { MovimientoRegistrado } from "@/lib/mocks/store";
 import { diaDeGuatemala } from "@/lib/fechas";
 import type { Devolucion } from "@/types/devolucion";
-import type { Autorizador, Comprobante, LineaComprobante } from "@/types/movimiento";
+import type { Comprobante, LineaComprobante } from "@/types/movimiento";
 import type { Cargo, PagoCuenta } from "@/types/pendiente";
 import type { EnProceso } from "@/types/proceso";
 import type { Categoria, Presentacion, Producto } from "@/types/producto";
@@ -9,8 +9,7 @@ import type { Compra, Proveedor, Reclamo } from "@/types/proveedor";
 import { totalCargo } from "./cuentas";
 import { cobradoDeLinea } from "./descuento";
 import { centavos } from "./dinero";
-
-export type Dueno = "paola" | "oscar";
+import type { Dueno, FilaTop, GastoItem, GastosMes, ReporteMensual } from "@/types/reporte";
 
 /** Qué maneja cada quien (sección 17): Paola, Librería y Varios con Trámites; Oscar, Tecnología. */
 export const CATEGORIAS_DE: Record<Dueno, Categoria[]> = {
@@ -31,21 +30,6 @@ export const GASTOS_FIJOS = [
   { id: "fijo-internet", nombre: "Internet" },
   { id: "fijo-alquiler", nombre: "Alquiler" },
 ];
-
-export interface GastoItem {
-  id: string;
-  nombre: string;
-  monto: number;
-  /** Se repite cada mes: el monto del mes anterior se copia solo. */
-  fijo: boolean;
-}
-
-export interface GastosMes {
-  dueno: Dueno;
-  /** AAAA-MM */
-  mes: string;
-  items: GastoItem[];
-}
 
 /** "2026-11" del día en Guatemala. */
 export const mesDe = (fecha: string | Date) => diaDeGuatemala(fecha).slice(0, 7);
@@ -85,77 +69,6 @@ export interface DatosReporte {
   compras: Compra[];
   proveedores: Proveedor[];
   gastos: GastosMes[];
-}
-
-export interface FilaTop {
-  productoId: string;
-  codigo: string;
-  nombre: string;
-  /** En unidades (un paquete cuenta sus unidades). */
-  cantidad: number;
-  monto: number;
-}
-
-export interface ReporteMensual {
-  dueno: Dueno;
-  mes: string;
-  /** Ventas por línea, ya con lo cobrado de pendientes y el efecto de las devoluciones. */
-  lineas: { linea: string; monto: number }[];
-  ventasProductos: number;
-  /** Trámites (Paola) o servicios técnicos (Oscar) entregados en el mes. */
-  servicios: { etiqueta: string; monto: number; cantidad: number };
-  ingresos: number;
-  costoVendido: number;
-  gananciaProductos: number;
-  /** Líneas vendidas sin costo configurado: la ganancia de esas no se puede calcular bien. */
-  lineasSinCosto: number;
-  gastos: { items: GastoItem[]; insumos: number; total: number };
-  gananciaNeta: number;
-  anterior: { ingresos: number; gananciaNeta: number };
-  top: FilaTop[];
-  sinMovimiento: { productoId: string; codigo: string; nombre: string }[];
-  mermas: {
-    lista: {
-      fecha: string;
-      nombre: string;
-      presentacion: Presentacion;
-      cantidad: number;
-      motivo?: string;
-      registradoPor: string;
-      valor: number;
-    }[];
-    unidades: number;
-    valor: number;
-  };
-  /** Vales de descuento del mes: solo la parte que cae en sus productos. */
-  descuentos: {
-    cantidad: number;
-    total: number;
-    porAutorizo: Record<Autorizador, number>;
-    lista: {
-      fecha: string;
-      comprobanteId: string;
-      monto: number;
-      autorizo: Autorizador;
-      motivo: string;
-      atendio: string;
-    }[];
-  };
-  devoluciones: {
-    cantidad: number;
-    valorDevuelto: number;
-    defectuosos: number;
-    diferenciaPagada: number;
-    fueraDePlazo: number;
-  };
-  reclamos: {
-    pendientes: number;
-    valorPendiente: number;
-    repuestos: number;
-    reembolsado: number;
-    perdida: number;
-  };
-  compras: { total: number; cantidad: number; porProveedor: { nombre: string; total: number }[] };
 }
 
 const unidades = (p: Producto | undefined, presentacion: Presentacion, cantidad: number) =>

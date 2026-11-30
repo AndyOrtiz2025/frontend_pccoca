@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { haceCuanto } from "@/lib/fechas";
-import type { Notificacion, TipoNotificacion } from "@/lib/notificaciones";
+import type { Notificacion, TipoNotificacion } from "@/types/notificacion";
 
 export const ICONO_AVISO: Record<TipoNotificacion, LucideIcon> = {
   listo: CircleCheck,

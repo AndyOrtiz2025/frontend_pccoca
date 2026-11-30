@@ -2,8 +2,8 @@
 
 import { DocumentoImprimible } from "@/components/ui";
 import { formatFecha } from "@/lib/fechas";
-import type { DetallePedido } from "@/lib/api";
 import { cantidadPedida } from "./comun";
+import type { DetallePedido } from "@/types/pedido";
 
 /**
  * Hoja del pedido para dársela al vendedor o leérsela por teléfono al proveedor.

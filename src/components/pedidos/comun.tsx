@@ -1,7 +1,6 @@
 import { Chip } from "@/components/ui";
 import { cantidadCon } from "@/lib/presentacion";
-import type { LineaPedidoDetallada } from "@/lib/api";
-import { ETIQUETA_PEDIDO, type EstadoPedido } from "@/types/pedido";
+import { type EstadoPedido, ETIQUETA_PEDIDO, type LineaPedidoDetallada } from "@/types/pedido";
 import type { Presentacion } from "@/types/producto";
 
 const TONO_PEDIDO: Record<EstadoPedido, string> = {

@@ -57,6 +57,11 @@ export interface ValeDescuento {
 /** Comprobante de venta interno: consumidor final, sin NIT, con fecha y hora (sección 11.3). */
 export interface Comprobante {
   id: string;
+  /**
+   * Número que ve la gente ("000245"): correlativo, lo asigna el servidor al registrar la venta
+   * y no se repite. Es aparte del id y no es un número de factura de la SAT.
+   */
+  numero: string;
   fecha: string;
   /** Nombre que se imprime: "Atendió: Carlos". */
   atendio: string;
