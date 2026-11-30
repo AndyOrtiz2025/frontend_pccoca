@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { COOKIE_SESION } from "@/lib/auth/session";
+import { claveEnCurso } from "@/lib/idempotencia";
 
 /**
  * Cliente del servidor de Next.js hacia el backend (patrón BFF). El navegador nunca llama al
@@ -133,7 +134,9 @@ export async function llamarBackend<T>(ruta: string, opciones: OpcionesBackend =
   const cabeceras: Record<string, string> = { Accept: "application/json" };
   const ip = await ipDelUsuario();
   if (ip) cabeceras["X-Forwarded-For"] = ip;
-  if (opciones.claveIdempotencia) cabeceras["Idempotency-Key"] = opciones.claveIdempotencia;
+  // La de la operación en curso (sinRepetir) si no se pasa una a mano; nunca en una lectura.
+  const clave = opciones.claveIdempotencia ?? claveEnCurso();
+  if (clave && (opciones.metodo ?? "GET") !== "GET") cabeceras["Idempotency-Key"] = clave;
   if (!opciones.sinSesion) {
     const token = await tokenDeSesion();
     if (token) cabeceras.Authorization = `Bearer ${token}`;

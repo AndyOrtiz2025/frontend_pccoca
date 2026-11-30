@@ -117,6 +117,11 @@ interface Almacen {
   subcategorias: Record<Categoria, string[]>;
   /** Última vez que Paola u Oscar vaciaron su historial (entregados y descartados). */
   historialVaciado: Partial<Record<"paola" | "oscar", string>>;
+  /**
+   * Operaciones ya registradas por su Idempotency-Key ("venta:<clave>"): si la misma llega otra vez
+   * (doble clic, reintento por mal internet) se devuelve el mismo resultado sin registrar de nuevo.
+   */
+  idempotencia: Map<string, { huella: string; resultado: Promise<unknown>; fecha: number }>;
 }
 
 /**
@@ -172,6 +177,7 @@ export function almacen(): Almacen {
     tokensRestablecer: [],
     archivos: archivosDemo(),
     historialVaciado: {},
+    idempotencia: new Map(),
     imagenes: new Map(),
     subcategorias: { libreria: [], tecnologia: [], varios: [] },
   };

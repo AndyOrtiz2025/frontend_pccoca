@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useToast } from "@/components/ui";
 import { useLectorCodigoBarras } from "@/hooks/useLectorCodigoBarras";
+import { useClaveIdempotencia } from "@/hooks/useClaveIdempotencia";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { nombrePaquete, nombreSueltas, pluralPaquete } from "@/lib/presentacion";
 import { postApi } from "@/lib/http";
@@ -144,6 +145,7 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
   );
 
   const manejarError = useErrorApi();
+  const claves = useClaveIdempotencia();
 
   // Lector de código de barras: funciona en cualquier pantalla del Empleado.
   const lectorPropio = useRef<((codigo: string) => void) | null>(null);
@@ -192,12 +194,15 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
       confirmar: async (vale) => {
         setConfirmando(true);
         try {
+          const cuerpo = { lineas: carritoStore.get(), ...(vale && { vale }) };
+          // Doble clic o reintento con el mismo carrito: misma clave, no se cobra dos veces.
           const r = await postApi<{
             comprobante: Comprobante | null;
             consumos: number;
             mermas: number;
             productos: ProductoVenta[];
-          }>("/api/ventas", { lineas: carritoStore.get(), ...(vale && { vale }) });
+          }>("/api/ventas", cuerpo, { claveIdempotencia: claves.para(cuerpo) });
+          claves.olvidar();
           actualizarProductos(r.productos);
           carritoStore.set([]);
           if (r.comprobante) setComprobante(r.comprobante);
@@ -226,6 +231,7 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
       usarLector,
       manejarError,
       toast,
+      claves,
     ],
   );
 

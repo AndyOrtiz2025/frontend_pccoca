@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button, Field, Input, Modal, Select, useToast } from "@/components/ui";
 import { ImagenProducto } from "@/components/venta/ImagenProducto";
+import { useClaveIdempotencia } from "@/hooks/useClaveIdempotencia";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { diaDeGuatemala } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
@@ -68,6 +69,7 @@ export function ModalCompra({
   const router = useRouter();
   const toast = useToast();
   const manejarError = useErrorApi();
+  const claves = useClaveIdempotencia();
   const hoy = diaDeGuatemala(new Date());
   const [proveedorId, setProveedorId] = useState(proveedorInicial ?? "");
   const [fecha, setFecha] = useState(hoy);
@@ -147,7 +149,10 @@ export function ModalCompra({
     }
     setGuardando(true);
     try {
-      const res = await postApi<Resultado>("/api/compras", r.data);
+      const res = await postApi<Resultado>("/api/compras", r.data, {
+        claveIdempotencia: claves.para(r.data),
+      });
+      claves.olvidar();
       setResultado(res);
       toast(`Compra registrada: ${formatQ(res.total)}`, "success");
       router.refresh();

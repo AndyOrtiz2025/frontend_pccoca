@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { registrarVenta } from "@/lib/api";
 import { exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
+import { leerClave, sinRepetir } from "@/lib/idempotencia";
 import { ventaSchema } from "@/schemas/venta.schema";
 
 /**
@@ -20,13 +21,20 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const clave = leerClave(request);
+  if (clave === null) {
+    return NextResponse.json({ error: "La clave de la operación no es válida" }, { status: 400 });
+  }
+
   try {
     return NextResponse.json(
-      await registrarVenta(
-        datos.data.lineas,
-        { usuario: sesion.usuario, nombre: sesion.nombre },
-        new Date(),
-        datos.data.vale,
+      await sinRepetir({ operacion: `venta:${sesion.usuario}`, clave, datos: datos.data }, () =>
+        registrarVenta(
+          datos.data.lineas,
+          { usuario: sesion.usuario, nombre: sesion.nombre },
+          new Date(),
+          datos.data.vale,
+        ),
       ),
     );
   } catch (e) {
