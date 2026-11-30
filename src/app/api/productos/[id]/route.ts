@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { editarProducto, ProductoParecidoError } from "@/lib/api";
+import { editarProducto } from "@/lib/api";
 import { exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
 import { leerFormularioProducto } from "@/lib/formulario-producto";
+import { ProductoParecidoError } from "@/lib/errores";
 
 /** Editar producto: datos, precios y foto (el stock no se toca aquí). */
 export async function PATCH(request: Request, ctx: RouteContext<"/api/productos/[id]">) {

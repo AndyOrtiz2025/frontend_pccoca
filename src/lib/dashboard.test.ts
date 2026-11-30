@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { marcarEntregado, obtenerResumenEmpleado, registrarVenta } from "./api";
+import { marcarEntregado, obtenerResumenEmpleado, registrarVenta } from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 
 beforeEach(() => reiniciarAlmacen());
@@ -28,7 +28,7 @@ describe("Dashboard del Empleado (pantalla 4)", () => {
 
   it("listos para entregar y total por cobrar en Pendientes", async () => {
     const r = await obtenerResumenEmpleado("carlos");
-    expect(r.listos.map((p) => p.id).sort()).toEqual(["sp-1", "tp-1"]);
+    expect(r.listos.map((p) => p.id).sort((a, b) => a.localeCompare(b))).toEqual(["sp-1", "tp-1"]);
     expect(r.porCobrar.total).toBeGreaterThan(0);
     await marcarEntregado("sp-1", "Carlos");
     expect((await obtenerResumenEmpleado("carlos")).listos.map((p) => p.id)).toEqual(["tp-1"]);

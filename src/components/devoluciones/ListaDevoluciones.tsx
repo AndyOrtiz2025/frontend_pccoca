@@ -8,7 +8,6 @@ import { diaDeGuatemala, formatFechaHora } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { normalizar } from "@/lib/reglas/busqueda";
 import { centavos } from "@/lib/reglas/dinero";
-import { numeroDevolucion } from "@/lib/reglas/devoluciones";
 import type { Devolucion } from "@/types/devolucion";
 import { ModalComprobanteDevolucion } from "./ModalComprobanteDevolucion";
 
@@ -31,7 +30,7 @@ export function ListaDevoluciones({ devoluciones }: { devoluciones: Devolucion[]
     (d) =>
       !q ||
       normalizar(
-        `${numeroDevolucion(d)} ${d.numeroCompra ?? ""} ${d.atendio} ${[...d.devuelto, ...d.llevo]
+        `${d.numero} ${d.numeroCompra ?? ""} ${d.atendio} ${[...d.devuelto, ...d.llevo]
           .map((l) => l.nombre)
           .join(" ")}`,
       ).includes(q),
@@ -108,7 +107,7 @@ export function ListaDevoluciones({ devoluciones }: { devoluciones: Devolucion[]
                       className="group block text-left"
                     >
                       <span className="font-mono font-semibold text-ink-strong group-hover:underline">
-                        {numeroDevolucion(d)}
+                        {d.numero}
                       </span>
                       <span className="block text-small text-ink-muted">
                         {formatFechaHora(d.fecha)} · {d.atendio}

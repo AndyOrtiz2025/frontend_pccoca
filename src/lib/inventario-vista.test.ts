@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { SinPermisoError } from "./api";
-import { obtenerInventario } from "./api-inventario";
+import { obtenerInventario } from "@/lib/datos/mock/api-inventario";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
   datosCrearProducto,
@@ -10,6 +9,7 @@ import {
   datosProveedores,
   productosDe,
 } from "./paginas-admin";
+import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 
@@ -71,7 +71,10 @@ describe("datos de las pantallas de Paola y Oscar", () => {
     const f = await datosFormularioPedido("oscar");
     expect(f.categorias).toEqual(["tecnologia"]);
     expect(f.base).toBe("/oscar/tecnologia/pedidos");
-    expect(Object.keys(f.pendientes).sort()).toEqual(f.proveedores.map((p) => p.id).sort());
+    const orden = (a: string, b: string) => a.localeCompare(b);
+    expect(Object.keys(f.pendientes).sort(orden)).toEqual(
+      f.proveedores.map((p) => p.id).sort(orden),
+    );
     const c = await datosCrearProducto("paola");
     expect(Object.keys(c.codigos)).toEqual(["libreria", "varios"]);
     expect(c.codigos.libreria).toMatch(/^LIB-/);

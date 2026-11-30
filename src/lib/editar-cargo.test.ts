@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { editarCargo, ReglaNegocioError } from "./api";
+import { editarCargo } from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { editarCargoSchema } from "@/schemas/pendiente.schema";
+import { ReglaNegocioError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

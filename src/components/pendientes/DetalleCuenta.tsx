@@ -30,6 +30,7 @@ import {
   useToast,
   ENCABEZADO_SECCION,
 } from "@/components/ui";
+import { useClaveIdempotencia } from "@/hooks/useClaveIdempotencia";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, formatFechaHora } from "@/lib/fechas";
 import { centavos } from "@/lib/reglas/dinero";
@@ -57,6 +58,7 @@ export function DetalleCuenta({
   const router = useRouter();
   const toast = useToast();
   const manejarError = useErrorApi();
+  const claves = useClaveIdempotencia();
   const { cuenta, cargos, pagos, saldo } = detalle;
   const esOrg = cuenta.grupo === "organizacion";
 
@@ -83,10 +85,12 @@ export function DetalleCuenta({
 
   async function pagarSeleccionados() {
     try {
-      const r = await postApi<{ pago: PagoCuenta; detalle: Detalle }>(
-        `/api/cuentas/${encodeURIComponent(cuenta.id)}/pagar-cargos`,
-        { cargoIds: [...seleccion] },
-      );
+      const url = `/api/cuentas/${encodeURIComponent(cuenta.id)}/pagar-cargos`;
+      const cuerpo = { cargoIds: [...seleccion] };
+      const r = await postApi<{ pago: PagoCuenta; detalle: Detalle }>(url, cuerpo, {
+        claveIdempotencia: claves.para({ url, cuerpo }),
+      });
+      claves.olvidar();
       alPagar(r.pago, r.detalle);
     } catch (e) {
       manejarError(e);

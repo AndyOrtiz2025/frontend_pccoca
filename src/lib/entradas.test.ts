@@ -4,10 +4,9 @@ import {
   crearEntradaTramite,
   obtenerArchivo,
   obtenerEntradas,
-  ReglaNegocioError,
-  SinPermisoError,
-} from "./api";
+} from "@/lib/datos/mock/api";
 import { reiniciarAlmacen } from "./mocks/store";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

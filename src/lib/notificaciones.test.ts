@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
-  DIAS_LEIDAS,
-  DIAS_NO_LEIDAS,
   eliminarNotificaciones,
   listarNotificaciones,
   marcarNotificacionesLeidas,
   todasLasNotificaciones,
-} from "./notificaciones";
+} from "@/lib/datos/mock/notificaciones";
 import { eliminarAvisosSchema, leidasSchema } from "@/schemas/notificacion.schema";
+import { DIAS_LEIDAS, DIAS_NO_LEIDAS } from "@/types/notificacion";
 
 beforeEach(() => {
   reiniciarAlmacen();

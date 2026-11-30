@@ -42,3 +42,12 @@ export function validarArchivoCliente(archivo: { name: string; size: number }): 
     return `${archivo.name}: solo PDF, JPG, PNG o WEBP`;
   return null;
 }
+
+/** Máximo para la foto de un producto. */
+export const MAX_BYTES_FOTO = 2 * 1024 * 1024;
+
+/** Archivo recibido en un formulario (multipart), antes de revisarlo y guardarlo. */
+export interface ArchivoEntrante {
+  nombre: string;
+  datos: Uint8Array;
+}

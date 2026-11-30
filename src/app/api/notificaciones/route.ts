@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
   try {
     const cuerpo =
       request.nextUrl.searchParams.get("todas") === "1"
-        ? { lista: todasLasNotificaciones(sesion.rol, sesion.usuario) }
-        : listarNotificaciones(sesion.rol, sesion.usuario);
+        ? { lista: await todasLasNotificaciones(sesion.rol, sesion.usuario) }
+        : await listarNotificaciones(sesion.rol, sesion.usuario);
     return NextResponse.json(cuerpo, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return respuestaDeError(e);
@@ -29,7 +29,7 @@ export async function DELETE(request: Request) {
   const datos = await leerJson(request, eliminarAvisosSchema);
   if (datos instanceof NextResponse) return datos;
   try {
-    const eliminadas = eliminarNotificaciones(
+    const eliminadas = await eliminarNotificaciones(
       sesion.rol,
       sesion.usuario,
       "leidas" in datos ? "leidas" : datos.ids,

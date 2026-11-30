@@ -11,12 +11,17 @@ export class ErrorApi extends Error {
   }
 }
 
+export interface OpcionesApi {
+  /** Para no registrar dos veces lo mismo (ver hooks/useClaveIdempotencia). */
+  claveIdempotencia?: string;
+}
+
 /**
  * POST a una ruta /api propia (BFF). Lanza ErrorApi con el mensaje del servidor si falla.
  * Si el cuerpo es FormData (archivos), el navegador pone solo el Content-Type multipart.
  */
-export function postApi<T>(url: string, cuerpo?: unknown): Promise<T> {
-  return pedirApi<T>("POST", url, cuerpo);
+export function postApi<T>(url: string, cuerpo?: unknown, opciones?: OpcionesApi): Promise<T> {
+  return pedirApi<T>("POST", url, cuerpo, opciones);
 }
 
 /** Igual que postApi, para PATCH y DELETE. */
@@ -24,13 +29,16 @@ export async function pedirApi<T>(
   metodo: "POST" | "PATCH" | "DELETE",
   url: string,
   cuerpo?: unknown,
+  opciones: OpcionesApi = {},
 ): Promise<T> {
   let res: Response;
   const esForm = cuerpo instanceof FormData;
+  const headers: Record<string, string> = esForm ? {} : { "Content-Type": "application/json" };
+  if (opciones.claveIdempotencia) headers["Idempotency-Key"] = opciones.claveIdempotencia;
   try {
     res = await fetch(url, {
       method: metodo,
-      headers: esForm ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: cuerpo === undefined ? undefined : esForm ? cuerpo : JSON.stringify(cuerpo),
     });
   } catch {

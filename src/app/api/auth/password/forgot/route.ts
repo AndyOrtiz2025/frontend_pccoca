@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   registrarFallo(claves);
 
   // TODO(backend): llamar a `${BACKEND_URL}/api/v1/auth/password/forgot`, que manda el correo.
-  const token = solicitarRestablecer(datos.data.correo);
+  const token = await solicitarRestablecer(datos.data.correo);
   if (token) {
     const enlace = `${request.nextUrl.origin}/restablecer?token=${token}`;
     // Sin backend no hay correo: el enlace se muestra en la terminal de `npm run dev`.

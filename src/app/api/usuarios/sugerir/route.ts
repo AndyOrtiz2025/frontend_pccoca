@@ -7,5 +7,5 @@ export async function GET(request: Request) {
   const sesion = await exigirSesion(["oscar"]);
   if (sesion instanceof NextResponse) return sesion;
   const nombre = (new URL(request.url).searchParams.get("nombre") ?? "").slice(0, 60);
-  return NextResponse.json({ usuario: sugerirUsuario(nombre) });
+  return NextResponse.json({ usuario: await sugerirUsuario(nombre) });
 }

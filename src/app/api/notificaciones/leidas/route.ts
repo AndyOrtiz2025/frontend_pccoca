@@ -10,7 +10,11 @@ export async function POST(request: Request) {
   const datos = await leerJson(request, leidasSchema);
   if (datos instanceof NextResponse) return datos;
   try {
-    marcarNotificacionesLeidas(sesion.rol, sesion.usuario, "todas" in datos ? "todas" : datos.ids);
+    await marcarNotificacionesLeidas(
+      sesion.rol,
+      sesion.usuario,
+      "todas" in datos ? "todas" : datos.ids,
+    );
     return NextResponse.json({ ok: true });
   } catch (e) {
     return respuestaDeError(e);

@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { cambiarEstadoProceso, obtenerContadores, registrarVenta, SinPermisoError } from "./api";
-import { marcarEntendido } from "./api-comentarios";
-import { obtenerDashboard, resumenDelDia } from "./api-dashboard";
+import { cambiarEstadoProceso, obtenerContadores, registrarVenta } from "@/lib/datos/mock/api";
+import { marcarEntendido } from "@/lib/datos/mock/api-comentarios";
+import { obtenerDashboard, resumenDelDia } from "@/lib/datos/mock/api-dashboard";
 import { diaDeGuatemala } from "./fechas";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
   listarNotificaciones,
   marcarNotificacionesLeidas,
   notificacionesSinLeer,
-} from "./notificaciones";
+} from "@/lib/datos/mock/notificaciones";
+import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 
@@ -136,6 +137,7 @@ describe("notificaciones (campanita)", () => {
   it("devoluciones de sus productos le llegan a quien corresponde", () => {
     almacen().devoluciones.push({
       id: "d1",
+      numero: "D-000001",
       fecha: new Date().toISOString(),
       atendio: "Carlos",
       usuario: "carlos",

@@ -12,11 +12,10 @@ import {
   obtenerContadores,
   obtenerEntradas,
   obtenerProcesos,
-  ReglaNegocioError,
-  SinPermisoError,
-} from "./api";
+} from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { cobroConPago, porCobrar, precioFijo } from "./reglas/procesos";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

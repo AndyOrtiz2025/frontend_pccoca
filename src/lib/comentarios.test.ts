@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { obtenerContadores, ReglaNegocioError, SinPermisoError } from "./api";
+import { obtenerContadores } from "@/lib/datos/mock/api";
 import {
   borrarNota,
   crearNota,
@@ -11,9 +11,10 @@ import {
   obtenerBandejaComentarios,
   obtenerEnviados,
   obtenerNotas,
-} from "./api-comentarios";
+} from "@/lib/datos/mock/api-comentarios";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { comentarioSchema, notaPersonalSchema } from "@/schemas/comentario.schema";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

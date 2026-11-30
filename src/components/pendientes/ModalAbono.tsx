@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button, Field, Input, Modal } from "@/components/ui";
+import { useClaveIdempotencia } from "@/hooks/useClaveIdempotencia";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatQ } from "@/lib/format";
 import { postApi } from "@/lib/http";
@@ -19,6 +20,7 @@ interface ModalAbonoProps {
 /** "Dejo un abono": monto libre que baja el saldo. */
 export function ModalAbono({ detalle, onClose, onPagado }: ModalAbonoProps) {
   const manejarError = useErrorApi();
+  const claves = useClaveIdempotencia();
   const [monto, setMonto] = useState("");
   const [nota, setNota] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -34,10 +36,12 @@ export function ModalAbono({ detalle, onClose, onPagado }: ModalAbonoProps) {
       return setError(`No puede ser mayor a lo que debe (${formatQ(detalle.saldo)})`);
     setEnviando(true);
     try {
-      const r = await postApi<{ pago: PagoCuenta; detalle: DetalleCuenta }>(
-        `/api/cuentas/${encodeURIComponent(detalle.cuenta.id)}/abonos`,
-        { monto: valor, nota: nota.trim() || undefined },
-      );
+      const url = `/api/cuentas/${encodeURIComponent(detalle.cuenta.id)}/abonos`;
+      const cuerpo = { monto: valor, nota: nota.trim() || undefined };
+      const r = await postApi<{ pago: PagoCuenta; detalle: DetalleCuenta }>(url, cuerpo, {
+        claveIdempotencia: claves.para({ url, cuerpo }),
+      });
+      claves.olvidar();
       onPagado(r.pago, r.detalle);
     } catch (err) {
       manejarError(err);

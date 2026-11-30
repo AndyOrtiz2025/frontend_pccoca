@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { obtenerCuentas, obtenerResumenPendientes, SinPermisoError } from "./api";
+import { obtenerCuentas, obtenerResumenPendientes } from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { debeDesde } from "./reglas/cuentas";
 import type { Cargo, PagoCuenta } from "@/types/pendiente";
+import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

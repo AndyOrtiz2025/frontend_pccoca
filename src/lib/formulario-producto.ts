@@ -1,6 +1,6 @@
 import "server-only";
-import { MAX_BYTES_FOTO } from "@/lib/api";
 import { productoSchema, type ProductoInput } from "@/schemas/producto.schema";
+import { MAX_BYTES_FOTO } from "@/lib/archivos";
 
 export type FormularioProducto =
   | { ok: true; datos: ProductoInput; foto?: Uint8Array | null }

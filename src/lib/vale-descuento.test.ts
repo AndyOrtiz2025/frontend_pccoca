@@ -3,10 +3,9 @@ import {
   buscarVentaParaDevolucion,
   registrarDevolucion,
   registrarVenta,
-  ReglaNegocioError,
   revisarVale,
-} from "./api";
-import { obtenerReporte } from "./api-reportes";
+} from "@/lib/datos/mock/api";
+import { obtenerReporte } from "@/lib/datos/mock/api-reportes";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
   cobradoDeLinea,
@@ -17,6 +16,7 @@ import {
 } from "./reglas/descuento";
 import { revisarValeSchema, valeSchema, ventaSchema } from "@/schemas/venta.schema";
 import type { LineaCarrito } from "@/types/movimiento";
+import { ReglaNegocioError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

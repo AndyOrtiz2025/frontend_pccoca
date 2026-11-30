@@ -29,6 +29,7 @@ import {
 } from "@/components/ui";
 import { ImagenProducto } from "@/components/venta/ImagenProducto";
 import { useVenta } from "@/components/venta/VentaContext";
+import { useClaveIdempotencia } from "@/hooks/useClaveIdempotencia";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
 import { diaDeGuatemala, formatFecha } from "@/lib/fechas";
@@ -85,6 +86,7 @@ export function FormDevolucion() {
   const { productos, actualizarProductos, usarLector } = useVenta();
   const toast = useToast();
   const manejarError = useErrorApi();
+  const claves = useClaveIdempotencia();
   const hoy = diaDeGuatemala(new Date());
 
   const [modo, setModo] = useState<"con" | "sin">("con");
@@ -243,7 +245,7 @@ export function FormDevolucion() {
     setEnviando(true);
     setError(undefined);
     try {
-      const r = await postApi<ResultadoDevolucion>("/api/devoluciones", {
+      const cuerpo = {
         ...(modo === "con" && venta ? { comprobanteId: venta.id } : { fechaCompra }),
         devuelto: devueltos.map((i) => ({
           productoId: i.productoId,
@@ -254,7 +256,11 @@ export function FormDevolucion() {
         })),
         llevo,
         ...(fuera && { autorizo: { por: autorizoPor, motivo: autorizoMotivo.trim() } }),
+      };
+      const r = await postApi<ResultadoDevolucion>("/api/devoluciones", cuerpo, {
+        claveIdempotencia: claves.para(cuerpo),
       });
+      claves.olvidar();
       actualizarProductos(r.productos);
       setHecha(r.devolucion);
     } catch (e) {

@@ -11,13 +11,12 @@ import {
   obtenerPendientesAnteriores,
   recibirPedido,
   registrarCompra,
-  ReglaNegocioError,
-  SinPermisoError,
-} from "./api";
+} from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { estadoPedido, siguienteNumeroPedido, sugerirPedido } from "./reglas/pedidos";
 import { pedidoSchema, recibirPedidoSchema } from "@/schemas/pedido.schema";
 import { productoSchema } from "@/schemas/producto.schema";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

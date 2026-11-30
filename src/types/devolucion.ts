@@ -29,6 +29,8 @@ export interface LineaDevuelta extends LineaComprobante {
  */
 export interface Devolucion {
   id: string;
+  /** Número que ve la gente ("D-000001"): correlativo, lo asigna el servidor y no se repite. */
+  numero: string;
   fecha: string;
   atendio: string;
   usuario: string;

@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { agregarCargo, registrarVenta, ReglaNegocioError, SinPermisoError } from "./api";
-import { agregarGasto, editarGasto, obtenerReporte, quitarGasto } from "./api-reportes";
+import { agregarCargo, registrarVenta } from "@/lib/datos/mock/api";
+import {
+  agregarGasto,
+  editarGasto,
+  obtenerReporte,
+  quitarGasto,
+} from "@/lib/datos/mock/api-reportes";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
   armarReporte,
@@ -14,6 +19,7 @@ import {
 import { gastoSchema } from "@/schemas/reporte.schema";
 import type { Cargo, PagoCuenta } from "@/types/pendiente";
 import type { Producto } from "@/types/producto";
+import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 

@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (datos instanceof NextResponse) return datos;
   try {
     // TODO(backend): llamar a `${BACKEND_URL}/api/v1/auth/password/reset`.
-    restablecerConToken(datos.token, datos.nueva);
+    await restablecerConToken(datos.token, datos.nueva);
     return NextResponse.json({ ok: true });
   } catch (e) {
     return respuestaDeError(e);

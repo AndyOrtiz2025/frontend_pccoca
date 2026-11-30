@@ -5,11 +5,17 @@ import {
   obtenerHistorialProducto,
   registrarDevolucion,
   registrarVenta,
-  SinPermisoError,
-} from "./api";
+} from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
-import { cuadreCambio, diasEntre, fueraDePlazo, numeroDevolucion } from "./reglas/devoluciones";
+import {
+  cuadreCambio,
+  diasEntre,
+  formatoNumeroDevolucion,
+  fueraDePlazo,
+  siguienteNumeroDevolucion,
+} from "./reglas/devoluciones";
 import { devolucionSchema, type DevolucionInput } from "@/schemas/devolucion.schema";
+import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 
@@ -45,7 +51,10 @@ describe("Reglas de devoluciones", () => {
     expect(cuadreCambio(30, 25)).toEqual({ falta: 5, diferencia: 0 });
     expect(cuadreCambio(30, 30)).toEqual({ falta: 0, diferencia: 0 });
     expect(cuadreCambio(30, 32.5)).toEqual({ falta: 0, diferencia: 2.5 });
-    expect(numeroDevolucion({ id: "D-3f2a9c1b-xx" })).toBe("D-3F2A9C");
+    expect(formatoNumeroDevolucion(1)).toBe("D-000001");
+    expect(formatoNumeroDevolucion(1234567)).toBe("D-1234567");
+    expect(siguienteNumeroDevolucion(0, new Set())).toBe(1);
+    expect(siguienteNumeroDevolucion(4, new Set(["D-000005"]))).toBe(6);
   });
 
   it("valida lo que llega del formulario", () => {
@@ -83,6 +92,23 @@ describe("Devoluciones", () => {
     for (const escrito of [sinCeros, c.numero, `No. ${c.numero}`]) {
       expect((await buscarVentaParaDevolucion(escrito, dia("2026-11-27")))?.id).toBe(c.id);
     }
+  });
+
+  it("cada devolución lleva el siguiente número D-000001…; una que falla no gasta número", async () => {
+    const cambio = (c: { id: string }, cantidad = 1) =>
+      devolver({
+        comprobanteId: c.id,
+        devuelto: [
+          { productoId: "p-lib-0050", presentacion: "unidad", cantidad, estado: "buen_estado" },
+        ],
+        llevo: [{ productoId: "p-lib-0050", presentacion: "unidad", cantidad }],
+      });
+    const c = await venta();
+    expect((await cambio(c)).devolucion.numero).toBe("D-000001");
+    // Ya no quedan 5 por devolver: falla y no gasta número.
+    await expect(cambio(c, 5)).rejects.toThrow();
+    expect(almacen().contadores.devolucion).toBe(1);
+    expect((await cambio(c)).devolucion.numero).toBe("D-000002");
   });
 
   it("buen estado vuelve al stock y se cambia por otro; paga la diferencia", async () => {

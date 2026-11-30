@@ -8,5 +8,5 @@ export async function obtenerSesion(): Promise<Sesion | null> {
   const token = (await cookies()).get(COOKIE_SESION)?.value;
   const sesion = await leerSesion(token);
   // La firma no basta: también se revisa que la cuenta siga activa y con la misma contraseña.
-  return sesion && sesionVigente(sesion);
+  return sesion && (await sesionVigente(sesion));
 }

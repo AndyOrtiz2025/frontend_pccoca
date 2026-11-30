@@ -11,11 +11,11 @@ import {
   obtenerTramites,
   obtenerTramitesAdmin,
   renombrarModuloTramite,
-  SinPermisoError,
-} from "./api";
+} from "@/lib/datos/mock/api";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { idModulo, precioDesdeFormulario, requisitosFrecuentes } from "./reglas/tramites";
 import { tramiteSchema, type TramiteInput } from "@/schemas/tramite.schema";
+import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 
