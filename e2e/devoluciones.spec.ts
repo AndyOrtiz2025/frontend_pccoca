@@ -62,7 +62,8 @@ test.describe("Devoluciones de clientes", () => {
     await expect(ticket.getByText("PAGÓ")).toBeVisible();
     const descarga = page.waitForEvent("download");
     await ticket.getByRole("button", { name: "PDF" }).click();
-    expect((await descarga).suggestedFilename()).toMatch(/^comprobante-cambio-pc-coca-D-/);
+    expect((await descarga).suggestedFilename()).toBe("comprobante-cambio-pc-coca-D-000001.pdf");
+    await expect(ticket.getByText("D-000001")).toBeVisible();
     await ticket.getByRole("button", { name: "Nueva devolución" }).click();
 
     // La misma venta ya no se puede devolver otra vez.

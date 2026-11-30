@@ -1,4 +1,5 @@
-import { PLAZO_DEVOLUCION_DIAS, type Devolucion } from "@/types/devolucion";
+import { formatoNumeroComprobante } from "@/lib/comprobante";
+import { PLAZO_DEVOLUCION_DIAS } from "@/types/devolucion";
 import { centavos } from "./dinero";
 
 /** Días de calendario entre dos días "AAAA-MM-DD" (hoy − compra). */
@@ -19,11 +20,14 @@ export function cuadreCambio(saldo: number, totalLlevo: number) {
   return { falta: d < 0 ? -d : 0, diferencia: d > 0 ? d : 0 };
 }
 
-/** "D-3F2A9C": número corto de la devolución. */
-export function numeroDevolucion(d: Pick<Devolucion, "id">): string {
-  return `D-${d.id
-    .replace(/^D-/, "")
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .slice(0, 6)
-    .toUpperCase()}`;
+/** 1 → "D-000001". Como el del comprobante, crece si pasa de 999999. */
+export function formatoNumeroDevolucion(n: number): string {
+  return `D-${formatoNumeroComprobante(n)}`;
+}
+
+/** Siguiente número libre después del último que se dio; nunca repite uno que ya existe. */
+export function siguienteNumeroDevolucion(ultimo: number, usados: Set<string>): number {
+  let n = ultimo + 1;
+  while (usados.has(formatoNumeroDevolucion(n))) n++;
+  return n;
 }

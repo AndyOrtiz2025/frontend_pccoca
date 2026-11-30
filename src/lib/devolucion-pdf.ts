@@ -1,5 +1,5 @@
 import { formatQ } from "@/lib/format";
-import { cuadreCambio, numeroDevolucion } from "@/lib/reglas/devoluciones";
+import { cuadreCambio } from "@/lib/reglas/devoluciones";
 import type { Devolucion } from "@/types/devolucion";
 import type { LineaComprobante } from "@/types/movimiento";
 import { fechaComprobante, NEGOCIO, nombreLinea } from "./comprobante";
@@ -11,9 +11,9 @@ const NAVY: [number, number, number] = [20, 33, 61];
 const GRIS: [number, number, number] = [100, 108, 122];
 const DORADO: [number, number, number] = [252, 163, 17];
 
-/** "comprobante-cambio-pc-coca-D-3F2A9C.pdf". */
-export function nombreArchivoDevolucion(d: Pick<Devolucion, "id">): string {
-  return `comprobante-cambio-pc-coca-${numeroDevolucion(d)}.pdf`;
+/** "comprobante-cambio-pc-coca-D-000001.pdf". */
+export function nombreArchivoDevolucion(d: Pick<Devolucion, "numero">): string {
+  return `comprobante-cambio-pc-coca-${d.numero}.pdf`;
 }
 
 /** Comprobante del cambio en PDF de 80 mm, con el mismo estilo que el de venta. */
@@ -32,7 +32,7 @@ export async function crearPdfDevolucion(d: Devolucion): Promise<Blob> {
     (d.numeroCompra ? 4.2 : 0);
 
   const doc = new jsPDF({ unit: "mm", format: [ANCHO, alto] });
-  doc.setProperties({ title: `Comprobante de cambio ${numeroDevolucion(d)} · PC Coca` });
+  doc.setProperties({ title: `Comprobante de cambio ${d.numero} · PC Coca` });
   let y = 12;
   const centro = ANCHO / 2;
   const derecha = ANCHO - MARGEN;
@@ -101,7 +101,7 @@ export async function crearPdfDevolucion(d: Devolucion): Promise<Blob> {
   doc.setTextColor(...NAVY);
   doc.text("COMPROBANTE DE CAMBIO", centro, y, { align: "center" });
   y += 5;
-  dato("No.", numeroDevolucion(d));
+  dato("No.", d.numero);
   dato("Fecha", fechaComprobante(d));
   dato("Atendió", d.atendio);
   if (d.numeroCompra) dato("Compra original", d.numeroCompra);

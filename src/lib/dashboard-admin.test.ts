@@ -137,6 +137,7 @@ describe("notificaciones (campanita)", () => {
   it("devoluciones de sus productos le llegan a quien corresponde", () => {
     almacen().devoluciones.push({
       id: "d1",
+      numero: "D-000001",
       fecha: new Date().toISOString(),
       atendio: "Carlos",
       usuario: "carlos",

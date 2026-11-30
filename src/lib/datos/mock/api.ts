@@ -51,7 +51,13 @@ import type {
   ResultadoDevolucion,
   VentaParaDevolucion,
 } from "@/types/devolucion";
-import { cuadreCambio, diasEntre, fueraDePlazo, numeroDevolucion } from "@/lib/reglas/devoluciones";
+import {
+  cuadreCambio,
+  diasEntre,
+  formatoNumeroDevolucion,
+  fueraDePlazo,
+  siguienteNumeroDevolucion,
+} from "@/lib/reglas/devoluciones";
 import type { MermaInput, ProductoInput } from "@/schemas/producto.schema";
 import type { SubcategoriaInput } from "@/schemas/subcategoria.schema";
 import type {
@@ -410,7 +416,7 @@ export async function obtenerDetalleProveedor(
         factura:
           a.compras.find((c) => c.id === r.compraId)?.factura ??
           (r.devolucionId
-            ? `Devolución de cliente ${numeroDevolucion({ id: r.devolucionId })}`
+            ? `Devolución de cliente ${a.devoluciones.find((d) => d.id === r.devolucionId)?.numero ?? ""}`.trim()
             : undefined),
       })),
     comprasAnio: compras.filter((c) => diaDeGuatemala(c.fecha).startsWith(anio)).length,
@@ -781,8 +787,13 @@ export async function registrarDevolucion(
   }
 
   // 3. Todo validado: se guarda.
+  const numero = siguienteNumeroDevolucion(
+    a.contadores.devolucion,
+    new Set(a.devoluciones.map((d) => d.numero)),
+  );
   const devolucion: Devolucion = {
     id: `D-${crypto.randomUUID()}`,
+    numero: formatoNumeroDevolucion(numero),
     fecha: ahora.toISOString(),
     atendio: vendedor.nombre,
     usuario: vendedor.usuario,
@@ -819,6 +830,7 @@ export async function registrarDevolucion(
     });
   }
   a.devoluciones.push(devolucion);
+  a.contadores.devolucion = numero;
   return {
     devolucion,
     productos: [...stocks.keys()].map((id) => aVistaEmpleado(porId.get(id)!)),
@@ -1197,7 +1209,7 @@ export async function obtenerHistorialProducto(
           fecha: d.fecha,
           presentacion: l.presentacion,
           cantidad: l.cantidad,
-          numero: numeroDevolucion(d),
+          numero: d.numero,
           por: d.atendio,
         })),
     ),
@@ -1208,7 +1220,7 @@ export async function obtenerHistorialProducto(
           fecha: d.fecha,
           presentacion: l.presentacion,
           cantidad: l.cantidad,
-          numero: numeroDevolucion(d),
+          numero: d.numero,
           por: d.atendio,
         })),
     ),

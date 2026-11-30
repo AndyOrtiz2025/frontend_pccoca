@@ -67,9 +67,10 @@ interface Almacen {
   comprobantes: Comprobante[];
   /**
    * Último número que se dio a cada tipo de documento (como `document_counters` del backend).
-   * El de comprobante sube con cada venta que genera comprobante.
+   * El de comprobante sube con cada venta que genera comprobante; el de devolución, con cada
+   * devolución registrada.
    */
-  contadores: { comprobante: number };
+  contadores: { comprobante: number; devolucion: number };
   movimientos: MovimientoRegistrado[];
   conversiones: ConversionRegistrada[];
   entradas: Entrada[];
@@ -154,7 +155,7 @@ export function almacen(): Almacen {
     servicios: structuredClone(SERVICIOS_DEMO),
     cambiosPrecioServicio: [],
     comprobantes,
-    contadores: { comprobante: comprobantes.length },
+    contadores: { comprobante: comprobantes.length, devolucion: 0 },
     movimientos: movimientosDemo(),
     conversiones: [],
     entradas: structuredClone(ENTRADAS_DEMO),
