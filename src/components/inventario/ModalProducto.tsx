@@ -121,7 +121,11 @@ export function ModalProducto({
   const [unidadOtra, setUnidadOtra] = useState(unidadConocida ? "" : unidadInicial);
 
   // ─── ¿A cuánto lo vendes? ───
-  const [precioPaquete, setPrecioPaquete] = useState(txt(f?.precioPaquete));
+  // ¿También se vende la caja completa? Lápices: sí. Resistol: no, solo se guarda en bodega.
+  const [vendeCaja, setVendeCaja] = useState(f ? f.vendeCaja !== false : true);
+  const [precioPaquete, setPrecioPaquete] = useState(
+    f && f.vendeCaja !== false ? txt(f.precioPaquete) : "",
+  );
   const [conMayoreoPaquete, setConMayoreoPaquete] = useState(!!f?.mayoreoPaquete);
   const [mayPaqPrecio, setMayPaqPrecio] = useState(txt(f?.mayoreoPaquete?.precio));
   const [mayPaqDesde, setMayPaqDesde] = useState(txt(f?.mayoreoPaquete?.desde));
@@ -159,6 +163,7 @@ export function ModalProducto({
 
   // ─── Cálculos al momento ───
   const porPaquete = comoSeCompra === "paquete";
+  const cajaALaVenta = porPaquete && vendeCaja;
   const nombrePaq = (nombreSel === OTRO ? nombreOtro.trim() : nombreSel) || "Paquete";
   const paq = nombrePaq.toLowerCase();
   const paqs = pluralPaquete(nombrePaq).toLowerCase();
@@ -173,18 +178,18 @@ export function ModalProducto({
     porPaquete && unidades && unidades > 0 && num(costoPaquete) !== undefined
       ? centavos((num(costoPaquete) ?? 0) / unidades)
       : num(costo);
-  const margenPaquete = porPaquete
+  const margenPaquete = cajaALaVenta
     ? calcularMargen(num(precioPaquete) ?? 0, num(costoPaquete))
     : null;
   const margenMayPaq =
-    porPaquete && conMayoreoPaquete
+    cajaALaVenta && conMayoreoPaquete
       ? calcularMargen(num(mayPaqPrecio) ?? 0, num(costoPaquete))
       : null;
   const margenUnidad = calcularMargen(num(precio) ?? 0, costoUnidad);
   const margenMayUnidad = conMayoreo ? calcularMargen(num(mayoreoPrecio) ?? 0, costoUnidad) : null;
   // Si sueltas salen más baratas que la caja, nadie compraría la caja.
   const sueltasMasBaratas =
-    porPaquete &&
+    cajaALaVenta &&
     unidades &&
     num(precio) &&
     num(precioPaquete) &&
@@ -235,11 +240,12 @@ export function ModalProducto({
         ? {
             unidadesPorPaquete: num(unidadesPaquete) ?? NaN,
             nombrePaquete: nombreSel === OTRO ? nombreOtro.trim() : nombreSel,
-            precioPaquete: num(precioPaquete) ?? NaN,
+            vendeCaja,
+            precioPaquete: vendeCaja ? (num(precioPaquete) ?? NaN) : undefined,
             costoPaquete: num(costoPaquete),
-            codigoBarrasPaquete: barrasCaja.trim() || undefined,
+            codigoBarrasPaquete: (vendeCaja && barrasCaja.trim()) || undefined,
             mayoreoPaquete:
-              permiteMayoreo && conMayoreoPaquete
+              permiteMayoreo && vendeCaja && conMayoreoPaquete
                 ? { desde: num(mayPaqDesde) ?? NaN, precio: num(mayPaqPrecio) ?? NaN }
                 : undefined,
           }
@@ -287,6 +293,25 @@ export function ModalProducto({
       setGuardando(false);
     }
   }
+
+  // Semáforo: lo mismo al crear, al crear desde un pedido y al editar.
+  const camposAlerta = (
+    <CamposAlerta
+      bajo={alertaBajo}
+      medio={alertaMedio}
+      onBajo={(v) => {
+        setAlertaBajo(v);
+        limpiar("alerta.bajo");
+      }}
+      onMedio={(v) => {
+        setAlertaMedio(v);
+        limpiar("alerta.medio");
+      }}
+      errorBajo={error("alerta.bajo")}
+      errorMedio={error("alerta.medio")}
+      unidades={us}
+    />
+  );
 
   return (
     <Modal
@@ -623,39 +648,41 @@ export function ModalProducto({
                     </p>
                   </div>
                 </div>
-                <Field
-                  label={`Código de barras por ${paq} (opcional)`}
-                  error={error("fraccionable.codigoBarrasPaquete")}
-                  hint={`Al escanearlo se vende 1 ${paq}. Puedes escanear el del fabricante.`}
-                >
-                  {(id, d) => (
-                    <div className="flex gap-2">
-                      <Input
-                        id={id}
-                        aria-describedby={d}
-                        className="font-mono"
-                        maxLength={32}
-                        placeholder="Sin código"
-                        value={barrasCaja}
-                        onChange={(e) => {
-                          setBarrasCaja(e.target.value.replace(/[^A-Za-z0-9-]/g, ""));
-                          limpiar("fraccionable.codigoBarrasPaquete");
-                        }}
-                        onKeyDown={sinEnter}
-                      />
-                      {!barrasCaja && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="shrink-0"
-                          onClick={() => setBarrasCaja(`${codigo}-P`)}
-                        >
-                          Usar {codigo}-P
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </Field>
+                {vendeCaja && (
+                  <Field
+                    label={`Código de barras por ${paq} (opcional)`}
+                    error={error("fraccionable.codigoBarrasPaquete")}
+                    hint={`Al escanearlo se vende 1 ${paq}. Puedes escanear el del fabricante.`}
+                  >
+                    {(id, d) => (
+                      <div className="flex gap-2">
+                        <Input
+                          id={id}
+                          aria-describedby={d}
+                          className="font-mono"
+                          maxLength={32}
+                          placeholder="Sin código"
+                          value={barrasCaja}
+                          onChange={(e) => {
+                            setBarrasCaja(e.target.value.replace(/[^A-Za-z0-9-]/g, ""));
+                            limpiar("fraccionable.codigoBarrasPaquete");
+                          }}
+                          onKeyDown={sinEnter}
+                        />
+                        {!barrasCaja && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="shrink-0"
+                            onClick={() => setBarrasCaja(`${codigo}-P`)}
+                          >
+                            Usar {codigo}-P
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </Field>
+                )}
               </div>
             ) : (
               <CampoDinero
@@ -716,6 +743,31 @@ export function ModalProducto({
                 )}
               </div>
               {porPaquete && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-small font-medium text-ink">
+                    ¿También vendes la {paq} completa?
+                  </span>
+                  <SegmentedControl
+                    ariaLabel={`¿También vendes la ${paq} completa?`}
+                    options={[
+                      { value: "si", label: `Sí, también la ${paq}` },
+                      { value: "no", label: `No, solo por ${u}` },
+                    ]}
+                    value={vendeCaja ? "si" : "no"}
+                    onChange={(v) => {
+                      setVendeCaja(v === "si");
+                      limpiar("fraccionable.precioPaquete");
+                    }}
+                    className="w-full"
+                  />
+                  {!vendeCaja && (
+                    <p className="text-small text-ink-muted">
+                      Las {paqs} se guardan cerradas en bodega y se abren para vender por {u}.
+                    </p>
+                  )}
+                </div>
+              )}
+              {cajaALaVenta && (
                 <div className="flex flex-col gap-2.5">
                   <CampoDinero
                     label={`Precio por ${paq}`}
@@ -754,7 +806,7 @@ export function ModalProducto({
               <div
                 className={cn(
                   "flex flex-col gap-2.5",
-                  porPaquete && "border-t border-gray-200 pt-4",
+                  cajaALaVenta && "border-t border-gray-200 pt-4",
                 )}
               >
                 <CampoDinero
@@ -815,21 +867,7 @@ export function ModalProducto({
                     se mueve con compras y mermas, no desde aquí.
                   </span>
                 </p>
-                <CamposAlerta
-                  bajo={alertaBajo}
-                  medio={alertaMedio}
-                  onBajo={(v) => {
-                    setAlertaBajo(v);
-                    limpiar("alerta.bajo");
-                  }}
-                  onMedio={(v) => {
-                    setAlertaMedio(v);
-                    limpiar("alerta.medio");
-                  }}
-                  errorBajo={error("alerta.bajo")}
-                  errorMedio={error("alerta.medio")}
-                  unidades={us}
-                />
+                {camposAlerta}
               </div>
             ) : inicial ? (
               <div className="flex flex-col gap-3">
@@ -839,21 +877,7 @@ export function ModalProducto({
                     Se crea con stock 0: lo que vino se suma cuando guardes la revisión del pedido.
                   </span>
                 </p>
-                <CamposAlerta
-                  bajo={alertaBajo}
-                  medio={alertaMedio}
-                  onBajo={(v) => {
-                    setAlertaBajo(v);
-                    limpiar("alerta.bajo");
-                  }}
-                  onMedio={(v) => {
-                    setAlertaMedio(v);
-                    limpiar("alerta.medio");
-                  }}
-                  errorBajo={error("alerta.bajo")}
-                  errorMedio={error("alerta.medio")}
-                  unidades={us}
-                />
+                {camposAlerta}
               </div>
             ) : (
               <div className="flex flex-col gap-3">
@@ -861,7 +885,9 @@ export function ModalProducto({
                   <CampoEntero
                     label={
                       porPaquete
-                        ? `${pluralPaquete(nombrePaq)} sin abrir`
+                        ? vendeCaja
+                          ? `${pluralPaquete(nombrePaq)} sin abrir`
+                          : `${pluralPaquete(nombrePaq)} en bodega`
                         : esUnidad
                           ? "Stock inicial"
                           : `Stock inicial (${us})`
@@ -872,28 +898,20 @@ export function ModalProducto({
                   />
                   {porPaquete && (
                     <CampoEntero
-                      label={esUnidad ? "Unidades sueltas" : `${Us} ${sueltosTxt}`}
+                      label={
+                        !vendeCaja
+                          ? `${Us} a la venta`
+                          : esUnidad
+                            ? "Unidades sueltas"
+                            : `${Us} ${sueltosTxt}`
+                      }
                       valor={sueltas}
                       error={error("sueltasIniciales")}
                       onChange={setSueltas}
                     />
                   )}
                 </div>
-                <CamposAlerta
-                  bajo={alertaBajo}
-                  medio={alertaMedio}
-                  onBajo={(v) => {
-                    setAlertaBajo(v);
-                    limpiar("alerta.bajo");
-                  }}
-                  onMedio={(v) => {
-                    setAlertaMedio(v);
-                    limpiar("alerta.medio");
-                  }}
-                  errorBajo={error("alerta.bajo")}
-                  errorMedio={error("alerta.medio")}
-                  unidades={us}
-                />
+                {camposAlerta}
               </div>
             )}
           </Bloque>

@@ -97,7 +97,7 @@ describe("vale en la venta", () => {
     const { comprobante } = await registrarVenta(compra, carlos, ahora, vale);
     const buscada = await buscarVentaParaDevolucion(comprobante!.numero, ahora);
     expect(buscada!.lineas[0]!.precioUnitario).toBe(11.85);
-    const devolver = async () =>
+    const devolver = async (segunda = false) =>
       registrarDevolucion(
         {
           comprobanteId: comprobante!.id,
@@ -110,12 +110,14 @@ describe("vale en la venta", () => {
             },
           ],
           llevo: [{ productoId: "p-lib-0050", presentacion: "unidad", cantidad: 2 }],
+          ...(segunda && { autorizo: { por: "Paola" as const, motivo: "devuelve el otro" } }),
         },
         carlos,
         ahora,
       );
     const a = await devolver();
-    const b = await devolver();
+    // La boleta ya se usó: la segunda necesita autorización.
+    const b = await devolver(true);
     const valores = [a, b].map((r) => r.devolucion.devuelto[0]!.subtotal);
     expect(valores[0]! + valores[1]!).toBeCloseTo(23.69, 2);
   });

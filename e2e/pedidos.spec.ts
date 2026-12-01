@@ -98,6 +98,9 @@ test.describe("Pedidos a proveedores", () => {
     const r = page.getByRole("dialog", { name: "Paquete revisado" });
     await expect(r.getByText("1 producto llegó dañado")).toBeVisible();
     await expect(r.getByText("Hoy se vende a Q 15.00")).toBeVisible();
+    // Quedan de la compra anterior: se puede cambiar ahora o cuando se acaben (por defecto, ahora).
+    await expect(r.getByRole("radio", { name: /Cuando se acaben las \d+/ })).toBeVisible();
+    await expect(r.getByRole("radio", { name: "Cambiar el precio ahora" })).toBeChecked();
     await r.getByLabel("Nuevo precio por unidad").fill("12");
     await expect(r.getByText("Ganas Q 0.00")).toBeVisible();
     await r.getByRole("button", { name: "Actualizar precio" }).click();

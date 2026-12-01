@@ -1,4 +1,4 @@
-import type { Categoria, Presentacion } from "./producto";
+import type { Categoria, NivelStock, Presentacion } from "./producto";
 
 /** Días de la semana (0 = domingo), para "Pasa los martes y viernes". */
 export const DIAS_SEMANA = [
@@ -98,6 +98,13 @@ export interface AvisoCosto {
   /** Ganancia con el precio actual y el costo nuevo (negativa = vende bajo el costo). */
   ganancia: number;
   porcentaje: number;
+  /**
+   * Unidades que quedan de compras anteriores (a otro costo). Si hay, se puede programar el
+   * precio nuevo para cuando se acaben.
+   */
+  anteriores?: number;
+  /** Precio ya programado para cuando se acaben las anteriores (de esta presentación). */
+  programado?: number;
 }
 
 export interface ResumenProveedor extends Proveedor {
@@ -128,6 +135,26 @@ export interface DetalleProveedor {
   productosQueSurte: number;
   /** Pedidos que todavía se esperan de este proveedor. */
   pedidosAbiertos: { id: string; numero: string; fecha: string; porLlegar: number }[];
+  /** Todo lo que se le compra a este proveedor, con el último costo y el de los demás. */
+  productos: ProductoDeProveedor[];
+}
+
+/** Un producto que se le compra a un proveedor (Nuevo pedido y detalle del proveedor). */
+export interface ProductoDeProveedor {
+  productoId: string;
+  nombre: string;
+  codigo: string;
+  /** Cómo se le compra (la de su última compra; si nunca, caja si viene en caja). */
+  presentacion: Presentacion;
+  nombrePaquete?: string;
+  /** Último costo que nos dio ESTE proveedor y cuándo (sin fecha: el costo guardado del producto). */
+  costo?: number;
+  fecha?: string;
+  /** Semáforo para pedir (cuenta también lo que hay en bodega). */
+  nivel: NivelStock;
+  agotado: boolean;
+  /** Lo que nos cobraron otros proveedores la última vez (misma presentación). */
+  otros: { proveedorId: string; proveedor: string; costo: number; fecha: string }[];
 }
 
 export interface ResultadoCompra {

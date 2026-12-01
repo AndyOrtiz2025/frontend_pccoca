@@ -1,11 +1,13 @@
 import "server-only";
+import { resumenDevolucionesHoy } from "@/lib/reglas/devoluciones";
 import { cobradoDeLinea } from "@/lib/reglas/descuento";
 import { proximaFecha, toca } from "@/lib/reglas/recordatorios";
 import type { Rol } from "@/lib/auth/roles";
 import { diaDeGuatemala, diaSemanaGuatemala } from "@/lib/fechas";
 import { almacen } from "@/lib/mocks/store";
 import { centavos } from "@/lib/reglas/dinero";
-import { nivelProducto, unidadesDisponibles } from "@/lib/reglas/inventario";
+import { cajasEnBodega, nivelProducto, unidadesALaVenta, vendeCaja } from "@/lib/reglas/inventario";
+import { nombrePaquete, pluralPaquete } from "@/lib/presentacion";
 import { CATEGORIAS_DE } from "@/lib/reglas/reportes";
 import type { Producto } from "@/types/producto";
 import type { Dueno } from "@/types/reporte";
@@ -104,8 +106,15 @@ export async function obtenerDashboard(
       productoId: p.id,
       nombre: p.nombre,
       codigo: p.codigo,
-      unidades: unidadesDisponibles(p.stock, p.fraccionable?.unidadesPorPaquete),
+      unidades: unidadesALaVenta(p),
       nivel: nivelProducto(p),
+      ...(p.fraccionable &&
+        !vendeCaja(p) && {
+          bodega: {
+            cajas: cajasEnBodega(p),
+            nombre: pluralPaquete(nombrePaquete(p)).toLowerCase(),
+          },
+        }),
     }))
     .filter((p) => p.nivel === "critico")
     .sort((x, y) => x.unidades - y.unidades);
@@ -125,6 +134,15 @@ export async function obtenerDashboard(
         (p) => p.activo && p.diasVisita?.includes(diaSemana) && p.surte.some((c) => cats.has(c)),
       )
       .map((p) => ({ id: p.id, nombre: p.nombre, telefono: p.telefono })),
+    devolucionesHoy: resumenDevolucionesHoy(
+      a.devoluciones.filter((d) =>
+        [...d.devuelto, ...d.llevo].some((l) => {
+          const p = l.productoId ? a.productos.find((x) => x.id === l.productoId) : undefined;
+          return !!p && cats.has(p.categoria);
+        }),
+      ),
+      ahora,
+    ),
     reclamosPendientes: a.reclamos.filter((r) => {
       const p = a.productos.find((x) => x.id === r.productoId);
       return r.estado === "pendiente" && !!p && cats.has(p.categoria);

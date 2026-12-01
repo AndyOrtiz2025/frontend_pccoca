@@ -36,7 +36,7 @@ export function ModalAgregar({
 
   const [tipo, setTipo] = useState<TipoMovimiento>("venta");
   const [presentacion, setPresentacion] = useState<Presentacion>(
-    producto.fraccionable && d.sinSueltas && !d.sinPaquetes ? "paquete" : "unidad",
+    presentaciones.includes("paquete") && d.sinSueltas && !d.sinPaquetes ? "paquete" : "unidad",
   );
   const [cantidad, setCantidad] = useState(1);
   const [motivo, setMotivo] = useState("");

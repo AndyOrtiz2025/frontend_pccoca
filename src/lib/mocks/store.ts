@@ -49,6 +49,8 @@ export interface ConversionRegistrada {
   productoId: string;
   fecha: string;
   registradoPor: string;
+  /** Cajas abiertas juntas (si falta, 1). */
+  cantidad?: number;
 }
 
 interface Almacen {
@@ -101,6 +103,18 @@ interface Almacen {
   notificacionesEliminadas: Record<string, Record<string, string>>;
   /** Desde cuándo está agotado cada producto (para avisar una sola vez). */
   agotadoDesde: Record<string, string>;
+  /**
+   * Avisos de cajas en bodega, por producto: "abrir" (el estante está en rojo y hay cajas
+   * cerradas) o "pedir" (ya no hay cajas en bodega). Clave `${tipo}:${productoId}` → desde cuándo.
+   */
+  avisosCaja: Record<string, string>;
+  /** Precios programados que ya entraron solos (para avisar a Paola u Oscar). */
+  preciosAplicados: {
+    productoId: string;
+    precio?: number;
+    precioPaquete?: number;
+    fecha: string;
+  }[];
   /** Cuentas para entrar (Oscar crea y elimina empleados). */
   usuarios: UsuarioRegistrado[];
   /** Usuarios de empleados eliminados: no se vuelven a usar para no mezclar su historial. */
@@ -173,6 +187,8 @@ export function almacen(): Almacen {
     notificacionesLeidas: {},
     notificacionesEliminadas: {},
     agotadoDesde: {},
+    avisosCaja: {},
+    preciosAplicados: [],
     usuarios: structuredClone(USUARIOS_DEMO),
     usuariosEliminados: [],
     tokensRestablecer: [],

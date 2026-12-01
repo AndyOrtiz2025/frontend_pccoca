@@ -2,7 +2,14 @@ import "server-only";
 import { DIAS_LEIDAS, DIAS_NO_LEIDAS } from "@/types/notificacion";
 import type { Rol } from "@/lib/auth/roles";
 import { almacen } from "@/lib/mocks/store";
-import { unidadesDisponibles } from "@/lib/reglas/inventario";
+import {
+  cajasEnBodega,
+  nivelProducto,
+  unidadesDisponibles,
+  vendeCaja,
+} from "@/lib/reglas/inventario";
+import { formatQ } from "@/lib/format";
+import { nombrePaquete, pluralPaquete } from "@/lib/presentacion";
 import { CATEGORIAS_DE } from "@/lib/reglas/reportes";
 import { insistencia, textoInsistir, toca } from "@/lib/reglas/recordatorios";
 import type { Producto } from "@/types/producto";
@@ -25,6 +32,83 @@ function sincronizarAgotados(ahora: Date) {
     if (p.activo && agotado(p)) a.agotadoDesde[p.id] ??= ahora.toISOString();
     else delete a.agotadoDesde[p.id];
   }
+}
+
+/** Productos cuya caja no se vende (se guarda cerrada en bodega). */
+const deBodega = (p: Producto) => p.activo && !!p.fraccionable && !vendeCaja(p);
+
+/**
+ * Avisos de bodega, una vez por cada vez que pasa:
+ * - "abrir": el estante está en rojo y hay cajas cerradas → hay que abrir.
+ * - "pedir": ya no quedan cajas en bodega y el estante no está en verde → hay que pedir.
+ */
+function sincronizarCajas(ahora: Date) {
+  const a = almacen();
+  for (const p of a.productos) {
+    const enRojo = deBodega(p) && nivelProducto(p) === "critico";
+    const abrir = enRojo && cajasEnBodega(p) > 0;
+    const pedir = deBodega(p) && cajasEnBodega(p) === 0 && nivelProducto(p) !== "ok";
+    for (const [tipo, toca] of [
+      ["abrir", abrir],
+      ["pedir", pedir],
+    ] as const) {
+      const clave = `${tipo}:${p.id}`;
+      if (toca) a.avisosCaja[clave] ??= ahora.toISOString();
+      else delete a.avisosCaja[clave];
+    }
+  }
+}
+
+const RUTA_PRODUCTOS: Record<Producto["categoria"], string> = {
+  libreria: "/paola/productos/libreria",
+  varios: "/paola/productos/varios",
+  tecnologia: "/oscar/tecnologia",
+};
+
+/** "Abre cajas de Resistol" / "Ya no hay cajas de Resistol en bodega". */
+function avisosCaja(rol: Rol, categorias: Set<string>) {
+  const a = almacen();
+  const porId = new Map(a.productos.map((p) => [p.id, p]));
+  return Object.entries(a.avisosCaja).flatMap(([clave, fecha]) => {
+    const [tipo, id] = clave.split(":") as ["abrir" | "pedir", string];
+    const p = porId.get(id);
+    if (!p || !categorias.has(p.categoria)) return [];
+    const cajas = pluralPaquete(nombrePaquete(p)).toLowerCase();
+    if (rol === "empleado") {
+      // El Empleado no ve cantidades: solo que toca abrir.
+      if (tipo !== "abrir") return [];
+      return [
+        {
+          id: `caja-${clave}-${fecha}`,
+          tipo: "caja" as const,
+          titulo: `Abre ${cajas} de ${p.nombre}`,
+          detalle: "Se está acabando lo del estante y hay más en bodega",
+          fecha,
+          href: `/empleado/productos/${p.categoria}`,
+        },
+      ];
+    }
+    const sueltas = p.stock.tipo === "fraccionable" ? p.stock.sueltas : 0;
+    return [
+      tipo === "abrir"
+        ? {
+            id: `caja-${clave}-${fecha}`,
+            tipo: "caja" as const,
+            titulo: `Abre ${cajas} de ${p.nombre}`,
+            detalle: `Quedan ${sueltas} a la venta y hay ${cajasEnBodega(p)} en bodega`,
+            fecha,
+            href: RUTA_PRODUCTOS[p.categoria],
+          }
+        : {
+            id: `caja-${clave}-${fecha}`,
+            tipo: "caja" as const,
+            titulo: `Ya no hay ${cajas} de ${p.nombre} en bodega`,
+            detalle: `Quedan ${sueltas} a la venta: hay que pedir al proveedor`,
+            fecha,
+            href: rol === "paola" ? "/paola/pedidos" : "/oscar/tecnologia/pedidos",
+          },
+    ];
+  });
 }
 
 function avisosDe(rol: Rol, usuario: string, ahora: Date): Omit<Notificacion, "leida">[] {
@@ -53,7 +137,8 @@ function avisosDe(rol: Rol, usuario: string, ahora: Date): Omit<Notificacion, "l
         detalle: c.mensaje.length > 80 ? `${c.mensaje.slice(0, 80)}…` : c.mensaje,
         fecha: c.entendido!,
       }));
-    return [...listos, ...entendidos];
+    const todas = new Set<string>(["libreria", "varios", "tecnologia"]);
+    return [...listos, ...entendidos, ...avisosCaja("empleado", todas)];
   }
 
   if (rol !== "paola" && rol !== "oscar") return [];
@@ -128,7 +213,33 @@ function avisosDe(rol: Rol, usuario: string, ahora: Date): Omit<Notificacion, "l
         href: `${base}/recordatorios`,
       };
     });
-  return [...entradas, ...comentarios, ...devoluciones, ...agotados, ...recordatorios];
+  const precios = a.preciosAplicados
+    .map((x) => ({ x, p: porId.get(x.productoId) }))
+    .filter(({ p }) => p && categorias.has(p.categoria))
+    .map(({ x, p }) => ({
+      id: `precio-${x.productoId}-${x.fecha}`,
+      tipo: "precio" as const,
+      titulo: `Entró el precio nuevo de ${p!.nombre}`,
+      detalle: [
+        x.precio !== undefined && `${formatQ(x.precio)} por unidad`,
+        x.precioPaquete !== undefined &&
+          `${formatQ(x.precioPaquete)} por ${nombrePaquete(p!).toLowerCase()}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+        .concat(": ya se vendieron las de la compra anterior"),
+      fecha: x.fecha,
+      href: RUTA_PRODUCTOS[p!.categoria],
+    }));
+  return [
+    ...entradas,
+    ...comentarios,
+    ...devoluciones,
+    ...agotados,
+    ...avisosCaja(rol, categorias),
+    ...precios,
+    ...recordatorios,
+  ];
 }
 
 const haceDias = (ahora: Date, dias: number) =>
@@ -149,6 +260,7 @@ export function todasLasNotificaciones(
   ahora = new Date(),
 ): Notificacion[] {
   sincronizarAgotados(ahora);
+  sincronizarCajas(ahora);
   const a = almacen();
   const leidas = a.notificacionesLeidas[usuario] ?? {};
   const eliminadas = a.notificacionesEliminadas[usuario] ?? {};

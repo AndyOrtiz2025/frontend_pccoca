@@ -2,6 +2,7 @@ import { calcularMargen } from "@/lib/reglas/precios";
 import type { Presentacion, Producto, Stock } from "@/types/producto";
 import type { AvisoCosto, LineaCompra } from "@/types/proveedor";
 import { centavos } from "./dinero";
+import { guardarLoteAnterior, unidadesAnteriores } from "./lotes";
 import type { CambioStock, EventoHistorial, TipoEventoHistorial } from "@/types/inventario";
 
 /** Suma al stock lo que llegó bueno, en su presentación. */
@@ -27,54 +28,57 @@ export function aplicarCompra(
   linea: Pick<LineaCompra, "presentacion" | "cantidad" | "costoUnitario">,
 ): { producto: Producto; aviso?: AvisoCosto } {
   const f = producto.fraccionable;
-  const stock = sumarAlStock(producto.stock, linea.presentacion, linea.cantidad);
   const costo = centavos(linea.costoUnitario);
+  const porCaja = linea.presentacion === "paquete" && !!f;
+  const costoUnidad = porCaja ? centavos(costo / f.unidadesPorPaquete) : costo;
+  // Lo que ya había a otro costo queda como lote anterior (se vende primero).
+  const base = guardarLoteAnterior(producto, costoUnidad);
+  const stock = sumarAlStock(base.stock, linea.presentacion, linea.cantidad);
+  const nuevo: Producto = {
+    ...base,
+    stock,
+    costo: costoUnidad,
+    ...(porCaja && { fraccionable: { ...f, costoPaquete: costo } }),
+  };
+  const anteriores = unidadesAnteriores(nuevo);
 
-  if (linea.presentacion === "paquete" && f) {
+  // Si la caja se vende, el aviso es por caja; si no (Resistol), por unidad.
+  if (porCaja && f.vendeCaja !== false) {
     const antes = f.costoPaquete;
-    const nuevo: Producto = {
-      ...producto,
-      stock,
-      fraccionable: { ...f, costoPaquete: costo },
-      costo: centavos(costo / f.unidadesPorPaquete),
-    };
+    if (antes === undefined || antes === costo) return { producto: nuevo };
     const m = calcularMargen(f.precioPaquete, costo)!;
     return {
       producto: nuevo,
-      aviso:
-        antes !== undefined && antes !== costo
-          ? {
-              productoId: producto.id,
-              nombre: producto.nombre,
-              presentacion: "paquete",
-              antes,
-              ahora: costo,
-              precio: f.precioPaquete,
-              ganancia: m.ganancia,
-              porcentaje: m.porcentaje,
-            }
-          : undefined,
+      aviso: {
+        productoId: producto.id,
+        nombre: producto.nombre,
+        presentacion: "paquete",
+        antes,
+        ahora: costo,
+        precio: f.precioPaquete,
+        ganancia: m.ganancia,
+        porcentaje: m.porcentaje,
+        anteriores,
+      },
     };
   }
 
   const antes = producto.costo;
-  const nuevo: Producto = { ...producto, stock, costo };
-  const m = calcularMargen(producto.precio, costo)!;
+  if (antes === undefined || antes === costoUnidad) return { producto: nuevo };
+  const m = calcularMargen(producto.precio, costoUnidad)!;
   return {
     producto: nuevo,
-    aviso:
-      antes !== undefined && antes !== costo
-        ? {
-            productoId: producto.id,
-            nombre: producto.nombre,
-            presentacion: "unidad",
-            antes,
-            ahora: costo,
-            precio: producto.precio,
-            ganancia: m.ganancia,
-            porcentaje: m.porcentaje,
-          }
-        : undefined,
+    aviso: {
+      productoId: producto.id,
+      nombre: producto.nombre,
+      presentacion: "unidad",
+      antes,
+      ahora: costoUnidad,
+      precio: producto.precio,
+      ganancia: m.ganancia,
+      porcentaje: m.porcentaje,
+      anteriores,
+    },
   };
 }
 
@@ -118,7 +122,8 @@ export interface FuentesHistorial {
     motivo?: string;
     por: string;
   }[];
-  aperturas: { fecha: string; por: string }[];
+  /** `cantidad`: cuántas cajas se abrieron juntas (antes siempre era 1). */
+  aperturas: { fecha: string; por: string; cantidad?: number }[];
   reposiciones: {
     fecha: string;
     presentacion: Presentacion;
@@ -185,7 +190,7 @@ export function construirHistorial(producto: Producto, f: FuentesHistorial): Eve
     ...f.aperturas.map((a) => ({
       fecha: a.fecha,
       tipo: "abrir_paquete" as const,
-      cambio: { unidades: u, paquetes: -1 },
+      cambio: { unidades: u * (a.cantidad ?? 1), paquetes: -(a.cantidad ?? 1) },
       registradoPor: a.por,
     })),
     ...f.reposiciones.map((r) => ({

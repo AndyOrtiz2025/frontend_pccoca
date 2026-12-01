@@ -15,7 +15,6 @@ import {
   siguienteNumeroDevolucion,
 } from "./reglas/devoluciones";
 import { devolucionSchema, type DevolucionInput } from "@/schemas/devolucion.schema";
-import { SinPermisoError } from "@/lib/errores";
 
 beforeEach(() => reiniciarAlmacen());
 
@@ -108,7 +107,26 @@ describe("Devoluciones", () => {
     // Ya no quedan 5 por devolver: falla y no gasta número.
     await expect(cambio(c, 5)).rejects.toThrow();
     expect(almacen().contadores.devolucion).toBe(1);
-    expect((await cambio(c)).devolucion.numero).toBe("D-000002");
+    // La boleta ya se usó: sin autorización no se puede otra vez.
+    await expect(cambio(c)).rejects.toThrow("Esta boleta ya se usó en la devolución D-000001");
+    const segunda = await devolver({
+      comprobanteId: c.id,
+      devuelto: [
+        { productoId: "p-lib-0050", presentacion: "unidad", cantidad: 1, estado: "buen_estado" },
+      ],
+      llevo: [{ productoId: "p-lib-0050", presentacion: "unidad", cantidad: 1 }],
+      autorizo: { por: "Paola", motivo: "le faltó devolver otro" },
+    });
+    expect(segunda.devolucion).toMatchObject({
+      numero: "D-000002",
+      vez: 2,
+      autorizo: { por: "Paola", motivo: "le faltó devolver otro" },
+    });
+    // Al buscar la boleta sale lo que ya se devolvió.
+    const v = await buscarVentaParaDevolucion(c.numero, dia("2026-11-27"));
+    expect(v?.anteriores.map((d) => d.numero)).toEqual(["D-000001", "D-000002"]);
+    expect(v?.anteriores[0]?.devuelto[0]).toMatchObject({ cantidad: 1, estado: "buen_estado" });
+    expect(v?.lineas[0]).toMatchObject({ vendidas: 2, devueltas: 2, disponibles: 0 });
   });
 
   it("buen estado vuelve al stock y se cambia por otro; paga la diferencia", async () => {
@@ -276,6 +294,8 @@ describe("Devoluciones", () => {
     const resma = await obtenerHistorialProducto("paola", "p-lib-0021");
     expect(resma[0]).toMatchObject({ tipo: "cambio", cambio: { unidades: -1 } });
     expect(await obtenerDevoluciones("paola")).toHaveLength(1);
-    await expect(obtenerDevoluciones("empleado")).rejects.toThrow(SinPermisoError);
+    // El Empleado las ve en "Hechas"; Oscar solo las de Tecnología.
+    expect(await obtenerDevoluciones("empleado")).toHaveLength(1);
+    expect(await obtenerDevoluciones("oscar")).toHaveLength(0);
   });
 });

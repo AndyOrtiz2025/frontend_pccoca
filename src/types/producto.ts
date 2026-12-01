@@ -34,7 +34,12 @@ export interface Fraccionable {
   unidadesPorPaquete: number;
   /** Cómo se llama el paquete de este producto: "Caja", "Bolsa", "Resma"… (por defecto "Paquete"). */
   nombrePaquete?: string;
-  /** Precio del paquete cerrado. El precio por unidad es `Producto.precio`. */
+  /**
+   * ¿También se vende la caja completa? Ej. lápices: sí. Resistol: no, la caja solo se guarda
+   * cerrada en bodega y se abre para vender por unidad. Si falta, es `true` (como antes).
+   */
+  vendeCaja?: boolean;
+  /** Precio del paquete cerrado (0 si no se vende la caja). El precio por unidad es `Producto.precio`. */
   precioPaquete: number;
   /** Mayoreo por paquete: a partir de `desde` paquetes, cada uno cuesta `precio`. */
   mayoreoPaquete?: Mayoreo;
@@ -103,6 +108,28 @@ export interface Producto {
   alerta: AlertaStock;
   proveedorId?: string;
   activo: boolean;
+  /**
+   * Unidades que quedan de compras anteriores con otro costo, las más viejas primero (se
+   * venden primero). Las demás unidades son al `costo` actual. Dato interno.
+   */
+  lotes?: Lote[];
+  /** Precio que entra solo cuando se acaben las unidades de `lotes` (lo programa Paola u Oscar). */
+  precioProgramado?: PrecioProgramado;
+}
+
+/** Unidades de una compra anterior, con su costo por unidad. */
+export interface Lote {
+  unidades: number;
+  costo: number;
+}
+
+export interface PrecioProgramado {
+  /** Nuevo precio por unidad. */
+  precio?: number;
+  /** Nuevo precio por caja (si se vende la caja). */
+  precioPaquete?: number;
+  fecha: string;
+  por: string;
 }
 
 /**
@@ -111,7 +138,7 @@ export interface Producto {
  */
 export interface ProductoVenta extends Omit<
   Producto,
-  "costo" | "stock" | "fraccionable" | "proveedorId" | "alerta"
+  "costo" | "stock" | "fraccionable" | "proveedorId" | "alerta" | "lotes" | "precioProgramado"
 > {
   fraccionable?: Omit<Fraccionable, "costoPaquete">;
   disponibilidad: {

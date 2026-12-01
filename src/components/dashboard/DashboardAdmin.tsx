@@ -3,6 +3,7 @@
 import { nombreNivel } from "@/lib/stock";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
+import { KpiDevolucionesHoy } from "./KpiDevolucionesHoy";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import {
@@ -150,7 +151,7 @@ export function DashboardAdmin({
         <p className="text-body text-ink-muted first-letter:uppercase">{fecha}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <KpiCard
           label="Ventas de hoy"
           value={formatQ(d.hoy.total)}
@@ -184,6 +185,7 @@ export function DashboardAdmin({
             className="h-full hover:border-navy-300"
           />
         </Link>
+        <KpiDevolucionesHoy href={`${base}/devoluciones`} datos={d.devolucionesHoy} />
       </div>
 
       {hayAvisos && (
@@ -221,6 +223,18 @@ export function DashboardAdmin({
                   <li key={p.productoId} className="flex items-center gap-3 px-5 py-2">
                     <span className="min-w-0 flex-1 text-ink">
                       {p.nombre} <span className="text-small text-ink-muted">{p.codigo}</span>
+                      {p.bodega && (
+                        <span
+                          className={cn(
+                            "block text-small font-semibold",
+                            p.bodega.cajas > 0 ? "text-navy-700" : "text-stock-out-text",
+                          )}
+                        >
+                          {p.bodega.cajas > 0
+                            ? `Abre ${p.bodega.nombre}: quedan ${p.bodega.cajas} en bodega`
+                            : `No hay ${p.bodega.nombre} en bodega: pide al proveedor`}
+                        </span>
+                      )}
                     </span>
                     <span className="text-small text-ink-muted tabular">
                       {p.unidades} {p.unidades === 1 ? "unidad" : "unidades"}

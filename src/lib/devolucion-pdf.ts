@@ -1,5 +1,5 @@
 import { formatQ } from "@/lib/format";
-import { cuadreCambio } from "@/lib/reglas/devoluciones";
+import { boletaConVez, cuadreCambio } from "@/lib/reglas/devoluciones";
 import type { Devolucion } from "@/types/devolucion";
 import type { LineaComprobante } from "@/types/movimiento";
 import { fechaComprobante, NEGOCIO, nombreLinea } from "./comprobante";
@@ -104,7 +104,7 @@ export async function crearPdfDevolucion(d: Devolucion): Promise<Blob> {
   dato("No.", d.numero);
   dato("Fecha", fechaComprobante(d));
   dato("Atendió", d.atendio);
-  if (d.numeroCompra) dato("Compra original", d.numeroCompra);
+  if (d.numeroCompra) dato("Compra original", boletaConVez(d));
   if (d.autorizo) dato("Autorizó", d.autorizo.por);
   y += 0.8;
   separador();

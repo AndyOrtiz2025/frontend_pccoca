@@ -41,8 +41,13 @@ export interface Devolucion {
   fechaCompra: string;
   /** Días que pasaron desde la compra. */
   dias: number;
-  /** Fuera de plazo: quién lo autorizó y por qué. */
+  /** Fuera de plazo o boleta ya usada antes: quién lo autorizó y por qué. */
   autorizo?: { por: "Paola" | "Oscar"; motivo: string };
+  /**
+   * Con comprobante: qué devolución de esa boleta es (1 la primera, 2 si ya se había usado…).
+   * La boleta original no cambia; sus devoluciones se buscan por este enlace.
+   */
+  vez?: number;
   devuelto: LineaDevuelta[];
   /** Saldo a favor: lo que vale lo devuelto. */
   saldo: number;
@@ -52,12 +57,24 @@ export interface Devolucion {
   diferencia: number;
 }
 
+/** Lo que ya se hizo antes con una boleta (para avisar que ya se usó). */
+export interface DevolucionAnterior {
+  numero: string;
+  fecha: string;
+  atendio: string;
+  autorizo?: Devolucion["autorizo"];
+  devuelto: { nombre: string; cantidad: number; estado: EstadoDevuelto }[];
+  llevo: { nombre: string; cantidad: number }[];
+}
+
 export interface VentaParaDevolucion {
   id: string;
   numero: string;
   fecha: string;
   atendio: string;
   dias: number;
+  /** Devoluciones que ya se hicieron con esta boleta (vacío si nunca se usó). */
+  anteriores: DevolucionAnterior[];
   lineas: {
     productoId: string;
     codigo: string;
@@ -66,6 +83,8 @@ export interface VentaParaDevolucion {
     nombrePaquete?: string;
     precioUnitario: number;
     vendidas: number;
+    /** Lo que ya se devolvió en devoluciones anteriores de esta boleta. */
+    devueltas: number;
     /** Lo que todavía se puede devolver (vendidas − ya devueltas). */
     disponibles: number;
   }[];

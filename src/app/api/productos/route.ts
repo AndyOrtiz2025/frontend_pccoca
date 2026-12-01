@@ -1,8 +1,22 @@
 import { NextResponse } from "next/server";
-import { crearProducto } from "@/lib/api";
+import { crearProducto, obtenerTodosParaVenta } from "@/lib/api";
 import { exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
 import { leerFormularioProducto } from "@/lib/formulario-producto";
 import { ProductoParecidoError } from "@/lib/errores";
+
+/**
+ * Catálogo para vender (solo el Empleado): sin costo ni stock exacto. La pantalla de venta lo
+ * vuelve a pedir para que aparezcan los productos que Paola u Oscar agregaron mientras tanto.
+ */
+export async function GET() {
+  const sesion = await exigirSesion(["empleado"]);
+  if (sesion instanceof NextResponse) return sesion;
+  try {
+    return NextResponse.json({ productos: await obtenerTodosParaVenta() });
+  } catch (e) {
+    return respuestaDeError(e);
+  }
+}
 
 /** Nuevo producto (Paola: Librería y Varios; Oscar: Tecnología). Multipart con foto opcional. */
 export async function POST(request: Request) {

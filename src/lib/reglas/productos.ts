@@ -31,7 +31,9 @@ function stockInicial(datos: ProductoInput): Stock {
     return {
       tipo: "fraccionable",
       paquetes: datos.stockInicial,
-      sueltas: Math.min(datos.sueltasIniciales ?? 0, datos.fraccionable.unidadesPorPaquete - 1),
+      sueltas: datos.fraccionable.vendeCaja
+        ? Math.min(datos.sueltasIniciales ?? 0, datos.fraccionable.unidadesPorPaquete - 1)
+        : (datos.sueltasIniciales ?? 0),
     };
   }
   return { tipo: "simple", disponible: datos.stockInicial };
@@ -39,15 +41,19 @@ function stockInicial(datos: ProductoInput): Stock {
 
 /** Datos del paquete tal como se guardan (dinero redondeado a centavos). */
 function datosPaquete(f: NonNullable<ProductoInput["fraccionable"]>) {
+  // Si la caja no se vende, no lleva precio, mayoreo ni código para escanearla en la venta.
+  const vende = f.vendeCaja;
   return {
     unidadesPorPaquete: f.unidadesPorPaquete,
     nombrePaquete: f.nombrePaquete || undefined,
-    precioPaquete: centavos(f.precioPaquete),
-    mayoreoPaquete: f.mayoreoPaquete
-      ? { desde: f.mayoreoPaquete.desde, precio: centavos(f.mayoreoPaquete.precio) }
-      : undefined,
+    vendeCaja: vende,
+    precioPaquete: vende ? centavos(f.precioPaquete ?? 0) : 0,
+    mayoreoPaquete:
+      vende && f.mayoreoPaquete
+        ? { desde: f.mayoreoPaquete.desde, precio: centavos(f.mayoreoPaquete.precio) }
+        : undefined,
     costoPaquete: f.costoPaquete === undefined ? undefined : centavos(f.costoPaquete),
-    codigoBarrasPaquete: f.codigoBarrasPaquete || undefined,
+    codigoBarrasPaquete: (vende && f.codigoBarrasPaquete) || undefined,
   };
 }
 
@@ -164,6 +170,9 @@ export function resumenInventario(productos: Producto[]): ResumenInventario {
 export function describirStock(p: Producto): string {
   if (p.stock.tipo === "simple") return cantidadCon(p, "unidad", p.stock.disponible);
   const { paquetes, sueltas } = p.stock;
+  if (p.fraccionable?.vendeCaja === false) {
+    return `${cantidadCon(p, "unidad", sueltas)} a la venta · ${cantidadCon(p, "paquete", paquetes)} en bodega`;
+  }
   return `${sueltasCon(p, sueltas)} · ${cantidadCon(p, "paquete", paquetes)}`;
 }
 

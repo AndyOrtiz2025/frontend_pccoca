@@ -1,6 +1,7 @@
-import { nivelProducto, unidadesDisponibles } from "@/lib/reglas/inventario";
+import { nivelParaPedir, unidadesDisponibles } from "@/lib/reglas/inventario";
 import type { EstadoPedido, LineaPedido, Pedido, SugerenciaPedido } from "@/types/pedido";
 import type { Categoria, Presentacion, Producto } from "@/types/producto";
+import type { Compra, LineaCompra, ProductoDeProveedor, Proveedor } from "@/types/proveedor";
 
 /** Cuánto falta por llegar de una línea (0 si ya no se espera). */
 export function faltan(l: LineaPedido): number {
@@ -51,7 +52,8 @@ export function sugerirPedido(
         (p.proveedorId === undefined || p.proveedorId === proveedor.id),
     )
     .flatMap((p): SugerenciaPedido[] => {
-      const nivel = nivelProducto(p);
+      // Con cajas en bodega no hace falta pedir todavía: primero se abren.
+      const nivel = nivelParaPedir(p);
       if (nivel === "ok") return [];
       const s = p.stock;
       // Se sugiere lo que falta para volver a verde con holgura: el doble del "medio".
@@ -106,4 +108,76 @@ export function cambiarPrecio(
     );
   }
   return { ...producto, precio };
+}
+
+/**
+ * Todo lo que se le compra a un proveedor: lo que tiene a ese proveedor y lo que alguna vez se
+ * le compró. Con el último costo que nos dio y cuándo, y lo que cobraron los demás.
+ */
+export function productosDeProveedor(
+  proveedorId: string,
+  productos: Producto[],
+  compras: (Pick<Compra, "proveedorId" | "fecha"> & {
+    lineas: Pick<LineaCompra, "productoId" | "presentacion" | "costoUnitario">[];
+  })[],
+  proveedores: Pick<Proveedor, "id" | "nombre">[],
+  categorias: Categoria[],
+): ProductoDeProveedor[] {
+  const nombreDe = new Map(proveedores.map((p) => [p.id, p.nombre]));
+  // Última compra de cada producto + presentación a cada proveedor.
+  const ultima = new Map<string, { costo: number; fecha: string }>();
+  for (const c of [...compras].sort((x, y) => x.fecha.localeCompare(y.fecha))) {
+    for (const l of c.lineas) {
+      ultima.set(`${l.productoId}|${l.presentacion}|${c.proveedorId}`, {
+        costo: l.costoUnitario,
+        fecha: c.fecha,
+      });
+    }
+  }
+  const lePedimos = new Set(
+    compras.filter((c) => c.proveedorId === proveedorId).flatMap((c) => c.lineas),
+  );
+  const presentacionDe = (p: Producto): Presentacion => {
+    const mias = [...lePedimos].filter((l) => l.productoId === p.id);
+    const conFecha = mias
+      .map((l) => ({ l, u: ultima.get(`${p.id}|${l.presentacion}|${proveedorId}`) }))
+      .sort((x, y) => (y.u?.fecha ?? "").localeCompare(x.u?.fecha ?? ""));
+    return conFecha[0]?.l.presentacion ?? (p.fraccionable ? "paquete" : "unidad");
+  };
+  const comprados = new Set([...lePedimos].map((l) => l.productoId));
+
+  return productos
+    .filter(
+      (p) =>
+        p.activo &&
+        categorias.includes(p.categoria) &&
+        (p.proveedorId === proveedorId || comprados.has(p.id)),
+    )
+    .map((p) => {
+      const presentacion = presentacionDe(p);
+      const mio = ultima.get(`${p.id}|${presentacion}|${proveedorId}`);
+      const otros = [...ultima.entries()]
+        .filter(([k]) => {
+          const [pid, pres, prov] = k.split("|");
+          return pid === p.id && pres === presentacion && prov !== proveedorId;
+        })
+        .map(([k, u]) => {
+          const prov = k.split("|")[2]!;
+          return { proveedorId: prov, proveedor: nombreDe.get(prov) ?? "Otro", ...u };
+        })
+        .sort((x, y) => y.fecha.localeCompare(x.fecha));
+      const guardado = presentacion === "paquete" ? p.fraccionable?.costoPaquete : p.costo;
+      return {
+        productoId: p.id,
+        nombre: p.nombre,
+        codigo: p.codigo,
+        presentacion,
+        nombrePaquete: p.fraccionable?.nombrePaquete,
+        ...(mio ? { costo: mio.costo, fecha: mio.fecha } : { costo: guardado }),
+        nivel: nivelParaPedir(p),
+        agotado: unidadesDisponibles(p.stock, p.fraccionable?.unidadesPorPaquete) <= 0,
+        otros,
+      };
+    })
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }

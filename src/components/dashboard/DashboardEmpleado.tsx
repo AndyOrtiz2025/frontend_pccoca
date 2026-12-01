@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/cn";
 import Link from "next/link";
+import { KpiDevolucionesHoy } from "./KpiDevolucionesHoy";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
@@ -139,7 +140,7 @@ export function DashboardEmpleado({
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <KpiCard
           label="Mis ventas de hoy"
           value={formatQ(ventas.total)}
@@ -181,6 +182,7 @@ export function DashboardEmpleado({
           }
           icon={<HandCoins />}
         />
+        <KpiDevolucionesHoy href={`${BASE}/devoluciones`} datos={resumen.devolucionesHoy} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

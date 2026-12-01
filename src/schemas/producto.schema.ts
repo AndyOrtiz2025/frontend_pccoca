@@ -84,10 +84,10 @@ export const productoSchema = z
           .max(MAX_POR_PAQUETE, `Máximo ${MAX_POR_PAQUETE.toLocaleString("en-US")} por paquete`),
         /** "Caja", "Bolsa", "Resma"… o el que escriba Paola en "Otro". */
         nombrePaquete: nombreMedida("Escribe cómo se llama el paquete").optional(),
-        precioPaquete: dinero("El precio por paquete").refine(
-          (n) => n > 0,
-          "El precio por paquete debe ser mayor a 0",
-        ),
+        /** No: la caja solo se guarda en bodega y se abre para vender por unidad. */
+        vendeCaja: z.boolean().default(true),
+        /** Solo si se vende la caja completa. */
+        precioPaquete: dinero("El precio por paquete").optional(),
         mayoreoPaquete: z
           .object({
             desde: z
@@ -159,8 +159,16 @@ export const productoSchema = z
         message: "Tecnología tiene precios fijos, sin mayoreo",
       });
     }
+    const fr = p.fraccionable;
+    if (fr?.vendeCaja && !(fr.precioPaquete && fr.precioPaquete > 0)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["fraccionable", "precioPaquete"],
+        message: "El precio por paquete debe ser mayor a 0",
+      });
+    }
     const mp = p.fraccionable?.mayoreoPaquete;
-    if (mp && p.fraccionable && mp.precio >= p.fraccionable.precioPaquete) {
+    if (mp && fr?.vendeCaja && mp.precio >= (fr.precioPaquete ?? 0)) {
       ctx.addIssue({
         code: "custom",
         path: ["fraccionable", "mayoreoPaquete", "precio"],
@@ -176,7 +184,8 @@ export const productoSchema = z
       });
     }
     const porPaquete = p.fraccionable?.unidadesPorPaquete;
-    if (porPaquete && (p.sueltasIniciales ?? 0) >= porPaquete) {
+    // Si la caja no se vende, lo del estante puede ser de varias cajas abiertas (48 de 2 cajas).
+    if (porPaquete && p.fraccionable?.vendeCaja && (p.sueltasIniciales ?? 0) >= porPaquete) {
       // Antes se recortaba sin avisar (305 de un rollo de 305 quedaba en 304).
       const paq = (p.fraccionable?.nombrePaquete || "paquete").toLowerCase();
       ctx.addIssue({

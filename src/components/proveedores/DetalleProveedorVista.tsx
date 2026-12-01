@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductosDeProveedor } from "./ProductosDeProveedor";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -267,6 +268,24 @@ export function DetalleProveedorVista({
           </ul>
         </Card>
       )}
+
+      <Card>
+        <div
+          className={cn(
+            "flex items-baseline justify-between gap-3 px-5 pt-4 pb-3",
+            ENCABEZADO_SECCION,
+          )}
+        >
+          <h3 className="text-body font-semibold text-ink-strong">Productos que le compras</h3>
+          <span className="text-small text-ink-muted">
+            Último precio que te dio y lo que cobran otros
+          </span>
+        </div>
+        <ProductosDeProveedor
+          productos={detalle.productos}
+          vacio="Todavía no tiene productos asignados ni compras."
+        />
+      </Card>
 
       <Card>
         <div

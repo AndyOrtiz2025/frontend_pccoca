@@ -49,6 +49,8 @@ interface VentaValue {
   abrirPaquete: (productoId: string) => Promise<boolean>;
   /** Actualiza el semáforo de productos que cambiaron de stock (ej. tras una devolución). */
   actualizarProductos: (cambiados: ProductoVenta[]) => void;
+  /** Vuelve a pedir el catálogo (productos nuevos, precios o stock que cambiaron Paola u Oscar). */
+  recargarCatalogo: () => Promise<void>;
   /**
    * Una pantalla puede recibir ella misma lo que lee el escáner (ej. Devoluciones) en lugar de
    * agregarlo al carrito. `null` lo devuelve al carrito.
@@ -98,6 +100,30 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
     setProductos((prev) => prev.map((p) => nuevos.get(p.id) ?? p));
     setSeleccionado((s) => (s && nuevos.get(s.id)) ?? s);
   }, []);
+
+  const recargarCatalogo = useCallback(async () => {
+    try {
+      const res = await fetch("/api/productos", { cache: "no-store" });
+      if (!res.ok) return;
+      const { productos: todos } = (await res.json()) as { productos: ProductoVenta[] };
+      setProductos(todos);
+    } catch {
+      // Sin conexión: se sigue con el catálogo que ya tenía.
+    }
+  }, []);
+
+  // Al volver a esta pestaña o ventana se actualiza el catálogo.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void recargarCatalogo();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("focus", alVolver);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("focus", alVolver);
+    };
+  }, [recargarCatalogo]);
 
   const escanear = useCallback(
     (codigo: string) => {
@@ -170,6 +196,7 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
       abrirProducto: setSeleccionado,
       escanear,
       actualizarProductos,
+      recargarCatalogo,
       usarLector,
       agregar: (linea) => carritoStore.set(agregarLinea(carritoStore.get(), linea)),
       cambiar: (i, cantidad) => carritoStore.set(cambiarCantidad(carritoStore.get(), i, cantidad)),
@@ -228,6 +255,7 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
       confirmando,
       escanear,
       actualizarProductos,
+      recargarCatalogo,
       usarLector,
       manejarError,
       toast,

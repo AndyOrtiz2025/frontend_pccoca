@@ -3,6 +3,7 @@ import {
   obtenerDetalleProveedor,
   obtenerPendientesAnteriores,
   obtenerProductosAdmin,
+  obtenerProductosPorProveedor,
   obtenerProveedores,
   obtenerProveedoresAdmin,
   obtenerSubcategorias,
@@ -77,7 +78,11 @@ export async function datosDetalleProveedor(dueno: Dueno, id: string) {
 
 /** Productos, proveedores que le surten y lo que falta de pedidos anteriores. */
 export async function datosFormularioPedido(dueno: Dueno) {
-  const [productos, todos] = await Promise.all([productosDe(dueno), obtenerProveedores()]);
+  const [productos, todos, comprado] = await Promise.all([
+    productosDe(dueno),
+    obtenerProveedores(),
+    obtenerProductosPorProveedor(dueno),
+  ]);
   const proveedores = todos.filter(surteA(dueno));
   const pendientes: Record<string, PendienteAnterior[]> = {};
   for (const p of proveedores) {
@@ -87,6 +92,7 @@ export async function datosFormularioPedido(dueno: Dueno) {
     productos,
     proveedores,
     pendientes,
+    comprado,
     categorias: CATEGORIAS_DE[dueno],
     base: RUTAS[dueno].pedidos,
   };

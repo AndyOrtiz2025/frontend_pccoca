@@ -15,12 +15,47 @@ export function unidadesDisponibles(stock: Stock, unidadesPorPaquete = 1): numbe
     : stock.paquetes * unidadesPorPaquete + stock.sueltas;
 }
 
-/** Semáforo de un producto completo (sección 11.1). */
-export function nivelProducto(
-  producto: Pick<Producto, "stock" | "fraccionable" | "alerta">,
-): NivelStock {
-  const u = producto.fraccionable?.unidadesPorPaquete ?? 1;
-  return nivelStock(unidadesDisponibles(producto.stock, u), producto.alerta);
+type ConStock = Pick<Producto, "stock" | "fraccionable">;
+
+/** ¿Se vende la caja completa? (lápices: sí; Resistol: no, la caja solo se guarda en bodega). */
+export function vendeCaja(producto: Pick<Producto, "fraccionable">): boolean {
+  return !!producto.fraccionable && producto.fraccionable.vendeCaja !== false;
+}
+
+/** Cajas cerradas guardadas en bodega de un producto que NO vende la caja (0 en los demás). */
+export function cajasEnBodega(producto: ConStock): number {
+  return producto.stock.tipo === "fraccionable" && producto.fraccionable && !vendeCaja(producto)
+    ? producto.stock.paquetes
+    : 0;
+}
+
+/** Todas las unidades que hay (en el estante y en cajas cerradas). */
+export function unidadesTotales(producto: ConStock): number {
+  return unidadesDisponibles(producto.stock, producto.fraccionable?.unidadesPorPaquete ?? 1);
+}
+
+/**
+ * Unidades a la venta: si la caja no se vende, solo lo que está abierto en el estante
+ * (las cajas de bodega no cuentan hasta que se abren). En los demás, todo.
+ */
+export function unidadesALaVenta(producto: ConStock): number {
+  if (producto.stock.tipo === "fraccionable" && producto.fraccionable && !vendeCaja(producto)) {
+    return producto.stock.sueltas;
+  }
+  return unidadesTotales(producto);
+}
+
+/**
+ * Semáforo de un producto completo (sección 11.1), con lo que hay a la venta. Con cajas en
+ * bodega puede estar en rojo aunque no haga falta pedir: toca abrir cajas.
+ */
+export function nivelProducto(producto: ConStock & Pick<Producto, "alerta">): NivelStock {
+  return nivelStock(unidadesALaVenta(producto), producto.alerta);
+}
+
+/** Semáforo para pedir al proveedor: cuenta también las cajas cerradas de bodega. */
+export function nivelParaPedir(producto: ConStock & Pick<Producto, "alerta">): NivelStock {
+  return nivelStock(unidadesTotales(producto), producto.alerta);
 }
 
 /**
@@ -61,14 +96,27 @@ export function sumarStock(stock: Stock, presentacion: Presentacion, cantidad: n
 }
 
 /**
- * "Abrir nuevo paquete" (sección 11.5): resta 1 paquete y suma sus unidades a las sueltas.
- * No es venta ni gasto, solo una conversión de formato. Lo puede hacer cualquier rol.
+ * "Abrir cajas" (sección 11.5): resta `cantidad` paquetes cerrados y suma sus unidades a las
+ * sueltas. No es venta ni gasto, solo una conversión de formato. Lo puede hacer cualquier rol.
  */
-export function abrirPaquete(stock: Stock, unidadesPorPaquete: number): Stock {
+export function abrirPaquete(stock: Stock, unidadesPorPaquete: number, cantidad = 1): Stock {
   if (stock.tipo !== "fraccionable") throw new Error("Este producto no se vende por paquete");
+  if (!Number.isInteger(cantidad) || cantidad <= 0)
+    throw new Error("La cantidad debe ser un entero mayor a 0");
   if (stock.paquetes <= 0)
     throw new StockInsuficienteError("No quedan paquetes cerrados para abrir");
-  return { ...stock, paquetes: stock.paquetes - 1, sueltas: stock.sueltas + unidadesPorPaquete };
+  if (cantidad > stock.paquetes) {
+    throw new StockInsuficienteError(
+      stock.paquetes === 1
+        ? "Solo queda 1 cerrado para abrir"
+        : `Solo quedan ${stock.paquetes} cerrados para abrir`,
+    );
+  }
+  return {
+    ...stock,
+    paquetes: stock.paquetes - cantidad,
+    sueltas: stock.sueltas + unidadesPorPaquete * cantidad,
+  };
 }
 
 /**
@@ -96,6 +144,7 @@ export function aVistaEmpleado(producto: Producto): ProductoVenta {
     fraccionable: fraccionable && {
       unidadesPorPaquete: fraccionable.unidadesPorPaquete,
       nombrePaquete: fraccionable.nombrePaquete,
+      vendeCaja: fraccionable.vendeCaja,
       precioPaquete: fraccionable.precioPaquete,
       mayoreoPaquete: fraccionable.mayoreoPaquete,
       codigoBarrasPaquete: fraccionable.codigoBarrasPaquete,

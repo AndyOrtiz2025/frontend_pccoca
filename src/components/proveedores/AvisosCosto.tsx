@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleCheck, LoaderCircle, TrendingDown, TrendingUp } from "lucide-react";
-import { Button, Input, useToast } from "@/components/ui";
+import { Button, Input, SegmentedControl, useToast } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
 import { formatQ } from "@/lib/format";
@@ -51,6 +51,10 @@ function FilaAviso({ a, paquete }: { a: AvisoCosto; paquete?: string }) {
   const [guardado, setGuardado] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string>();
+  // Si quedan unidades de la compra anterior, Paola u Oscar eligen cuándo entra el precio.
+  const quedan = a.anteriores ?? 0;
+  const [cuando, setCuando] = useState<"ahora" | "al_acabarse">("ahora");
+  const [programado, setProgramado] = useState<number | null>(null);
 
   const en =
     a.presentacion === "paquete"
@@ -67,12 +71,20 @@ function FilaAviso({ a, paquete }: { a: AvisoCosto; paquete?: string }) {
     setGuardando(true);
     setError(undefined);
     try {
-      await postApi(`/api/productos/${encodeURIComponent(a.productoId)}/precio`, {
-        presentacion: a.presentacion,
-        precio: valor,
-      });
-      setGuardado(valor);
-      toast(`${a.nombre}: ahora se vende a ${formatQ(valor)} ${en}`, "success");
+      const r = await postApi<{ programado?: boolean }>(
+        `/api/productos/${encodeURIComponent(a.productoId)}/precio`,
+        { presentacion: a.presentacion, precio: valor, cuando: quedan > 0 ? cuando : "ahora" },
+      );
+      if (r.programado) {
+        setProgramado(valor);
+        toast(
+          `${a.nombre}: pasará a ${formatQ(valor)} ${en} cuando se acaben las ${quedan} anteriores`,
+          "success",
+        );
+      } else {
+        setGuardado(valor);
+        toast(`${a.nombre}: ahora se vende a ${formatQ(valor)} ${en}`, "success");
+      }
       router.refresh();
     } catch (e) {
       if (e instanceof ErrorApi && (e.status === 400 || e.status === 409)) setError(e.message);
@@ -101,6 +113,24 @@ function FilaAviso({ a, paquete }: { a: AvisoCosto; paquete?: string }) {
         El costo {en} {subio ? "subió" : "bajó"} de {formatQ(a.antes)} a {formatQ(a.ahora)}. Hoy se
         vende a <strong className="tabular">{formatQ(actual)}</strong>.
       </p>
+      {quedan > 0 && (
+        <div className="mt-2 flex flex-col gap-1">
+          <p className="text-small text-ink-muted">
+            Todavía quedan {quedan} de la compra anterior a {formatQ(a.antes)}. ¿Cuándo cambias el
+            precio?
+          </p>
+          <SegmentedControl
+            ariaLabel={`Cuándo cambia el precio de ${a.nombre}`}
+            options={[
+              { value: "ahora", label: "Cambiar el precio ahora" },
+              { value: "al_acabarse", label: `Cuando se acaben las ${quedan}` },
+            ]}
+            value={cuando}
+            onChange={setCuando}
+            className="w-full"
+          />
+        </div>
+      )}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label htmlFor={`precio-${a.productoId}-${a.presentacion}`} className="text-small text-ink">
           Nuevo precio {en}
@@ -134,7 +164,7 @@ function FilaAviso({ a, paquete }: { a: AvisoCosto; paquete?: string }) {
           onClick={actualizar}
         >
           {guardando && <LoaderCircle className="animate-spin" />}
-          Actualizar precio
+          {quedan > 0 && cuando === "al_acabarse" ? "Programar precio" : "Actualizar precio"}
         </Button>
         {m && (
           <span
@@ -152,6 +182,12 @@ function FilaAviso({ a, paquete }: { a: AvisoCosto; paquete?: string }) {
       {error && (
         <p role="alert" className="mt-1 text-small text-stock-out">
           {error}
+        </p>
+      )}
+      {programado !== null && (
+        <p className="mt-1 flex items-center gap-1 text-small text-stock-ok-text">
+          <CircleCheck className="size-3.5" /> Pasará a {formatQ(programado)} cuando se acaben las{" "}
+          {quedan} anteriores. Lo puedes cambiar o quitar desde Productos.
         </p>
       )}
       {guardado !== null && (
