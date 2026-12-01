@@ -95,5 +95,10 @@ export const nuevoPrecioSchema = z.object({
     .gt(0, { error: "El precio debe ser mayor a 0" })
     .max(100_000)
     .refine((n) => Math.round(n * 100) === n * 100, { error: "Máximo 2 decimales" }),
+  /**
+   * "ahora": cambia ya. "al_acabarse": entra solo cuando se vendan las unidades que quedan de
+   * compras anteriores (las que costaron menos o más).
+   */
+  cuando: z.enum(["ahora", "al_acabarse"]).default("ahora"),
 });
-export type NuevoPrecioInput = z.infer<typeof nuevoPrecioSchema>;
+export type NuevoPrecioInput = z.input<typeof nuevoPrecioSchema>;

@@ -13,6 +13,7 @@ const base: ProductoInput = {
   mayoreo: { desde: 10, precio: 1.5 },
   aplicaConsumoInterno: false,
   stockInicial: 100,
+  alerta: { bajo: 7, medio: 20 },
 };
 const errores = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
   r.success ? [] : r.error!.issues.map((i) => i.message);

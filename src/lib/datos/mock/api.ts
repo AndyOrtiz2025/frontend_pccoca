@@ -15,6 +15,7 @@ import {
   puedeCambiarEstado,
 } from "@/lib/reglas/procesos";
 import { resumenVentasDelDia } from "@/lib/reglas/resumen";
+import { resumenDevolucionesHoy } from "@/lib/reglas/devoluciones";
 import { abrirPaquete, aVistaEmpleado, descontarStock } from "@/lib/reglas/inventario";
 import {
   aplicarEdicion,
@@ -28,6 +29,7 @@ import {
   estadoPedido,
   faltan,
   pedidoAbierto,
+  productosDeProveedor,
   siguienteNumeroPedido,
 } from "@/lib/reglas/pedidos";
 import type { NuevoPrecioInput, PedidoInput, RecibirPedidoInput } from "@/schemas/pedido.schema";
@@ -65,6 +67,7 @@ import type {
   Compra,
   DetalleProveedor,
   EstadoReclamo,
+  ProductoDeProveedor,
   Proveedor,
   Reclamo,
   ResultadoCompra,
@@ -72,9 +75,11 @@ import type {
 } from "@/types/proveedor";
 import type { CompraInput, ProveedorInput, ResolverReclamoInput } from "@/schemas/proveedor.schema";
 import { aplicarCompra, construirHistorial, sumarAlStock } from "@/lib/reglas/compras";
+import { consumirLotes, enUnidades, programarPrecio } from "@/lib/reglas/lotes";
 import {
   formatoNumeroComprobante,
   leerNumeroComprobante,
+  nombreLinea,
   siguienteNumeroComprobante,
 } from "@/lib/comprobante";
 import { diaDeGuatemala } from "@/lib/fechas";
@@ -137,6 +142,36 @@ export const CATEGORIAS_ADMIN: Record<Exclude<Rol, "empleado">, Categoria[]> = {
   paola: ["libreria", "varios"],
   oscar: ["tecnologia"],
 };
+
+/**
+ * Salen unidades del stock (venta, fiado, merma, consumo, cambio): se descuentan primero de
+ * las compras anteriores. Devuelve el costo de esa presentación según el lote del que salió.
+ * Si con eso se acabaron las anteriores y había precio programado, entra y se avisa.
+ */
+function salidaDeLotes(
+  producto: Producto,
+  presentacion: "unidad" | "paquete",
+  cantidad: number,
+  ahora: Date,
+): number | undefined {
+  const r = consumirLotes(producto, enUnidades(producto, presentacion, cantidad));
+  const programado = producto.precioProgramado;
+  Object.assign(producto, r.producto);
+  if (!r.producto.lotes) delete producto.lotes;
+  if (r.precioAplicado && programado) {
+    delete producto.precioProgramado;
+    almacen().preciosAplicados.push({
+      productoId: producto.id,
+      precio: programado.precio,
+      precioPaquete: programado.precioPaquete,
+      fecha: ahora.toISOString(),
+    });
+  }
+  if (r.costoUnitario === undefined) return undefined;
+  return presentacion === "paquete"
+    ? centavos(r.costoUnitario * (producto.fraccionable?.unidadesPorPaquete ?? 1))
+    : r.costoUnitario;
+}
 
 function avisarParecidos(datos: ProductoInput, excluirId?: string) {
   const parecidos = productosParecidos(
@@ -319,6 +354,7 @@ export async function registrarMermaAdmin(
   } catch (e) {
     throw new ReglaNegocioError((e as Error).message);
   }
+  salidaDeLotes(producto, datos.presentacion, datos.cantidad, ahora);
   almacen().movimientos.push({
     id: `M-${crypto.randomUUID()}`,
     tipo: "merma",
@@ -436,7 +472,31 @@ export async function obtenerDetalleProveedor(
         fecha: p.fecha,
         porLlegar: p.lineas.filter((l) => faltan(l) > 0).length,
       })),
+    productos: productosDeProveedor(
+      id,
+      a.productos,
+      a.compras,
+      a.proveedores,
+      CATEGORIAS_ADMIN[rol as "paola" | "oscar"],
+    ),
   };
+}
+
+/** Lo que se le compra a cada proveedor (para Nuevo pedido), por id de proveedor. */
+export async function obtenerProductosPorProveedor(
+  rol: Rol,
+): Promise<Record<string, ProductoDeProveedor[]>> {
+  exigirAdmin(rol);
+  const a = almacen();
+  const categorias = CATEGORIAS_ADMIN[rol as "paola" | "oscar"];
+  return Object.fromEntries(
+    a.proveedores
+      .filter((p) => p.activo)
+      .map((p) => [
+        p.id,
+        productosDeProveedor(p.id, a.productos, a.compras, a.proveedores, categorias),
+      ]),
+  );
 }
 
 export async function crearProveedor(rol: Rol, datos: ProveedorInput): Promise<Proveedor> {
@@ -610,6 +670,13 @@ export async function resolverReclamo(
 // ─── Devoluciones de clientes ────────────────────────────────
 
 /** Cuántas de esa línea de la venta ya se devolvieron antes. */
+/** Devoluciones que ya se hicieron con una boleta, de la más vieja a la más nueva. */
+function devolucionesDeBoleta(comprobanteId: string) {
+  return almacen()
+    .devoluciones.filter((d) => d.comprobanteId === comprobanteId)
+    .sort((x, y) => x.fecha.localeCompare(y.fecha));
+}
+
 function yaDevueltas(comprobanteId: string, productoId: string, presentacion: string) {
   return almacen()
     .devoluciones.filter((d) => d.comprobanteId === comprobanteId)
@@ -641,6 +708,18 @@ export async function buscarVentaParaDevolucion(
     fecha: c.fecha,
     atendio: c.atendio,
     dias: diasEntre(diaDeGuatemala(c.fecha), diaDeGuatemala(ahora)),
+    anteriores: devolucionesDeBoleta(c.id).map((d) => ({
+      numero: d.numero,
+      fecha: d.fecha,
+      atendio: d.atendio,
+      ...(d.autorizo && { autorizo: d.autorizo }),
+      devuelto: d.devuelto.map((l) => ({
+        nombre: nombreLinea(l),
+        cantidad: l.cantidad,
+        estado: l.estado,
+      })),
+      llevo: d.llevo.map((l) => ({ nombre: nombreLinea(l), cantidad: l.cantidad })),
+    })),
     lineas: c.lineas.flatMap((l) => {
       const p = productoDeLinea(l);
       if (!p) return [];
@@ -654,6 +733,7 @@ export async function buscarVentaParaDevolucion(
           nombrePaquete: l.nombrePaquete,
           precioUnitario: precioPagado(l),
           vendidas: l.cantidad,
+          devueltas,
           disponibles: Math.max(0, l.cantidad - devueltas),
         },
       ];
@@ -687,6 +767,7 @@ export async function registrarDevolucion(
       `Pasaron ${dias} días desde la compra: necesita la autorización de Paola u Oscar`,
     );
   }
+  const anteriores = comprobante ? devolucionesDeBoleta(comprobante.id) : [];
 
   const porId = new Map(a.productos.map((p) => [p.id, p]));
   const stocks = new Map<string, Producto["stock"]>();
@@ -754,6 +835,12 @@ export async function registrarDevolucion(
     };
   });
   const saldo = centavos(devuelto.reduce((t, l) => t + l.subtotal, 0));
+  // Boleta ya usada (y todavía queda algo por devolver): solo si Paola u Oscar lo autorizan.
+  if (anteriores.length > 0 && !datos.autorizo) {
+    throw new ReglaNegocioError(
+      `Esta boleta ya se usó en la devolución ${anteriores.map((d) => d.numero).join(", ")}: necesita la autorización de Paola u Oscar`,
+    );
+  }
 
   // 2. Lo que se lleva: como una venta (precio con mayoreo, stock, producto activo).
   const lineasLlevo: LineaCarrito[] = datos.llevo.map((l) => ({ ...l, tipo: "venta" }));
@@ -806,10 +893,12 @@ export async function registrarDevolucion(
     ...(comprobante && {
       comprobanteId: comprobante.id,
       numeroCompra: comprobante.numero,
+      vez: anteriores.length + 1,
     }),
     fechaCompra,
     dias,
-    ...(fueraDePlazo(dias) && datos.autorizo && { autorizo: datos.autorizo }),
+    ...((fueraDePlazo(dias) || anteriores.length > 0) &&
+      datos.autorizo && { autorizo: datos.autorizo }),
     devuelto,
     saldo,
     llevo,
@@ -817,6 +906,10 @@ export async function registrarDevolucion(
     diferencia,
   };
   for (const [id, stock] of stocks) porId.get(id)!.stock = stock;
+  // Lo que se lleva sale de los lotes más viejos, como una venta.
+  for (const l of datos.llevo) {
+    salidaDeLotes(porId.get(l.productoId)!, l.presentacion, l.cantidad, ahora);
+  }
   for (const l of devuelto.filter((x) => x.estado === "defectuoso")) {
     const p = porId.get(l.productoId)!;
     // Sin proveedor no hay a quién reclamarle: queda solo en la devolución (cuenta como pérdida).
@@ -843,10 +936,23 @@ export async function registrarDevolucion(
   };
 }
 
-/** Devoluciones para Paola y Oscar, las más recientes primero. */
+/**
+ * Devoluciones, las más recientes primero. El Empleado ve todas (pestaña "Hechas", para
+ * buscarlas y reimprimirlas); Paola y Oscar, las que tocan productos de sus categorías.
+ */
 export async function obtenerDevoluciones(rol: Rol): Promise<Devolucion[]> {
+  const a = almacen();
+  const todas = [...a.devoluciones].sort((x, y) => y.fecha.localeCompare(x.fecha));
+  if (rol === "empleado") return todas;
   exigirAdmin(rol);
-  return [...almacen().devoluciones].sort((x, y) => y.fecha.localeCompare(x.fecha));
+  const mias = new Set(CATEGORIAS_ADMIN[rol as "paola" | "oscar"]);
+  const categoria = new Map(a.productos.map((p) => [p.id, p.categoria]));
+  return todas.filter((d) =>
+    [...d.devuelto, ...d.llevo].some((l) => {
+      const c = l.productoId && categoria.get(l.productoId);
+      return c && mias.has(c);
+    }),
+  );
 }
 
 // ─── Pedidos al proveedor ────────────────────────────────────
@@ -1131,17 +1237,42 @@ export async function cerrarPedido(rol: Rol, id: string): Promise<EstadoPedido> 
 }
 
 /** Nuevo precio desde el aviso de "cambió el costo" (sin abrir Editar producto). */
+/**
+ * Nuevo precio de venta: ahora, o programado para cuando se acaben las unidades de compras
+ * anteriores (si ya no quedan, entra de una vez). El precio actual se puede seguir cambiando.
+ */
 export async function cambiarPrecioProducto(
   rol: Rol,
   id: string,
   datos: NuevoPrecioInput,
-): Promise<Producto> {
+  usuario = "",
+  ahora = new Date(),
+): Promise<{ producto: Producto; programado: boolean }> {
   const producto = productoAdministrado(rol, id);
+  const precio = centavos(datos.precio);
   try {
-    Object.assign(producto, cambiarPrecio(producto, datos.presentacion, centavos(datos.precio)));
+    // Mismas reglas que un cambio inmediato (mayoreo más barato, que se venda por caja…).
+    const conPrecio = cambiarPrecio(producto, datos.presentacion, precio);
+    if (datos.cuando !== "al_acabarse") {
+      Object.assign(producto, conPrecio);
+      return { producto, programado: false };
+    }
+    if (datos.presentacion === "paquete" && producto.fraccionable?.vendeCaja === false) {
+      throw new Error(`${producto.nombre} no se vende por caja`);
+    }
+    const r = programarPrecio(producto, datos.presentacion, precio, ahora.toISOString(), usuario);
+    Object.assign(producto, r.producto);
+    if (r.aplicado) delete producto.precioProgramado;
+    return { producto, programado: !r.aplicado };
   } catch (e) {
     throw new ReglaNegocioError((e as Error).message);
   }
+}
+
+/** Quitar el precio programado: se queda el precio de hoy. */
+export async function cancelarPrecioProgramado(rol: Rol, id: string): Promise<Producto> {
+  const producto = productoAdministrado(rol, id);
+  delete producto.precioProgramado;
   return producto;
 }
 
@@ -1198,7 +1329,7 @@ export async function obtenerHistorialProducto(
       })),
     aperturas: a.conversiones
       .filter((c) => c.productoId === producto.id)
-      .map((c) => ({ fecha: c.fecha, por: c.registradoPor })),
+      .map((c) => ({ fecha: c.fecha, por: c.registradoPor, cantidad: c.cantidad })),
     reposiciones: a.reclamos
       .filter((r) => r.productoId === producto.id && r.estado === "repuesto" && r.resolucion)
       .map((r) => ({
@@ -1639,13 +1770,19 @@ export async function registrarVenta(
 
   // Todo validado: ahora sí se aplica.
   for (const [id, stock] of nuevosStocks) porId.get(id)!.stock = stock;
+  // Consumo y merma también salen de los lotes más viejos.
+  for (const l of lineas.filter((x) => x.tipo !== "venta")) {
+    salidaDeLotes(porId.get(l.productoId)!, l.presentacion, l.cantidad, ahora);
+  }
   if (comprobante) {
     a.comprobantes.push(comprobante);
     a.contadores.comprobante = numero;
-    // El costo de ese día, para que la ganancia del reporte no cambie si después sube el costo.
-    a.costosVenta[comprobante.id] = comprobante.lineas.map((l) =>
-      costoActual(porId.get(l.productoId!), l.presentacion),
-    );
+    // El costo de lo que se vendió (de la compra de la que salió), para que la ganancia del
+    // reporte no cambie si después sube el costo.
+    a.costosVenta[comprobante.id] = comprobante.lineas.map((l) => {
+      const p = porId.get(l.productoId!);
+      return p ? salidaDeLotes(p, l.presentacion, l.cantidad, ahora) : undefined;
+    });
   }
   lineas
     .filter((l) => l.tipo !== "venta")
@@ -1671,19 +1808,30 @@ export async function registrarVenta(
 }
 
 /** "Abrir nuevo paquete" (sección 11.5). Cualquier rol con acceso a ventas. */
+/** "Abrir cajas": cualquier rol (Empleado, Paola u Oscar) pasa cajas de bodega al estante. */
 export async function abrirPaqueteProducto(
   productoId: string,
   usuario: string,
+  cantidad = 1,
 ): Promise<ProductoVenta> {
   const a = almacen();
   const producto = a.productos.find((p) => p.id === productoId);
   if (!producto?.fraccionable) throw new ReglaNegocioError("Este producto no se vende por paquete");
   try {
-    producto.stock = abrirPaquete(producto.stock, producto.fraccionable.unidadesPorPaquete);
+    producto.stock = abrirPaquete(
+      producto.stock,
+      producto.fraccionable.unidadesPorPaquete,
+      cantidad,
+    );
   } catch (e) {
     throw new ReglaNegocioError((e as Error).message);
   }
-  a.conversiones.push({ productoId, fecha: new Date().toISOString(), registradoPor: usuario });
+  a.conversiones.push({
+    productoId,
+    fecha: new Date().toISOString(),
+    registradoPor: usuario,
+    ...(cantidad > 1 && { cantidad }),
+  });
   return aVistaEmpleado(producto);
 }
 
@@ -2043,6 +2191,7 @@ export async function obtenerResumenEmpleado(
     ventas: resumenVentasDelDia(a.comprobantes, usuario, ahora),
     listos,
     porCobrar: { total: centavos(saldos.reduce((t, s) => t + s, 0)), cuentas: saldos.length },
+    devolucionesHoy: resumenDevolucionesHoy(a.devoluciones, ahora),
   };
 }
 
@@ -2318,7 +2467,7 @@ export async function agregarCargo(
       throw new ReglaNegocioError(`${producto.nombre}: ${(e as Error).message}`);
     }
     producto.stock = stock;
-    if (producto.costo !== undefined) costoCargo = producto.costo;
+    costoCargo = salidaDeLotes(producto, "unidad", datos.cantidad, ahora);
     cargo = {
       ...base,
       productoId: producto.id,

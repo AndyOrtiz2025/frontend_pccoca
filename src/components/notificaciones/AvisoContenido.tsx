@@ -1,10 +1,12 @@
 import {
   AlarmClock,
   AlertTriangle,
+  Boxes,
   CheckCheck,
   CircleCheck,
   Inbox,
   MessageSquare,
+  Tag,
   Undo2,
   type LucideIcon,
 } from "lucide-react";
@@ -20,6 +22,8 @@ export const ICONO_AVISO: Record<TipoNotificacion, LucideIcon> = {
   devolucion: Undo2,
   agotado: AlertTriangle,
   recordatorio: AlarmClock,
+  caja: Boxes,
+  precio: Tag,
 };
 
 export const ETIQUETA_AVISO: Record<TipoNotificacion, string> = {
@@ -30,6 +34,8 @@ export const ETIQUETA_AVISO: Record<TipoNotificacion, string> = {
   devolucion: "Devoluciones",
   agotado: "Agotados",
   recordatorio: "Recordatorios",
+  caja: "Cajas en bodega",
+  precio: "Precios nuevos",
 };
 
 /** Ícono, título, detalle, hace cuánto y el punto de "sin leer" (campanita y pestaña). */

@@ -199,6 +199,7 @@ export const MENU: Record<Rol, GrupoMenu[]> = {
     {
       titulo: "OTROS",
       items: [
+        { label: "Devoluciones", icon: Undo2, href: "/oscar/devoluciones" },
         {
           label: "Comentarios",
           icon: MessageSquare,

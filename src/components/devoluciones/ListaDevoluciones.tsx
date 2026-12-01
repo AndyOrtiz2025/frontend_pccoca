@@ -12,7 +12,14 @@ import type { Devolucion } from "@/types/devolucion";
 import { ModalComprobanteDevolucion } from "./ModalComprobanteDevolucion";
 
 /** Devoluciones de clientes: qué se devolvió, en qué estado, qué se llevaron y quién autorizó. */
-export function ListaDevoluciones({ devoluciones }: { devoluciones: Devolucion[] }) {
+export function ListaDevoluciones({
+  devoluciones,
+  compacta,
+}: {
+  devoluciones: Devolucion[];
+  /** Vista del Empleado (pestaña "Hechas"): solo la lista para buscar y reimprimir. */
+  compacta?: boolean;
+}) {
   const [consulta, setConsulta] = useState("");
   const [abierta, setAbierta] = useState<Devolucion | null>(null);
 
@@ -38,37 +45,46 @@ export function ListaDevoluciones({ devoluciones }: { devoluciones: Devolucion[]
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-body text-ink-muted">
-        Los cambios que hicieron los empleados. Nunca se devuelve dinero: el cliente se lleva otros
-        productos por el mismo valor o más.
-      </p>
+      {compacta ? (
+        <p className="text-body text-ink-muted">
+          Busca una devolución por su número, el de la boleta o un producto, y ábrela para volver a
+          imprimir el comprobante.
+        </p>
+      ) : (
+        <p className="text-body text-ink-muted">
+          Los cambios que hicieron los empleados. Nunca se devuelve dinero: el cliente se lleva
+          otros productos por el mismo valor o más.
+        </p>
+      )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Devoluciones del mes"
-          value={String(delMes.length)}
-          detail={delMes.length === 1 ? "1 cambio" : `${delMes.length} cambios`}
-          icon={<Undo2 />}
-        />
-        <KpiCard
-          label="Valor devuelto"
-          value={formatQ(valorMes)}
-          detail="Saldo a favor que se usó este mes"
-          icon={<Receipt />}
-        />
-        <KpiCard
-          label="Defectuosos"
-          value={String(defectuosos)}
-          detail="Quedaron como reclamo al proveedor"
-          icon={<PackageX />}
-        />
-        <KpiCard
-          label="Fuera de plazo"
-          value={String(autorizadas)}
-          detail="Con autorización de Paola u Oscar"
-          icon={<ShieldAlert />}
-        />
-      </div>
+      {!compacta && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard
+            label="Devoluciones del mes"
+            value={String(delMes.length)}
+            detail={delMes.length === 1 ? "1 cambio" : `${delMes.length} cambios`}
+            icon={<Undo2 />}
+          />
+          <KpiCard
+            label="Valor devuelto"
+            value={formatQ(valorMes)}
+            detail="Saldo a favor que se usó este mes"
+            icon={<Receipt />}
+          />
+          <KpiCard
+            label="Defectuosos"
+            value={String(defectuosos)}
+            detail="Quedaron como reclamo al proveedor"
+            icon={<PackageX />}
+          />
+          <KpiCard
+            label="Autorizadas"
+            value={String(autorizadas)}
+            detail="Fuera de plazo o boleta ya usada"
+            icon={<ShieldAlert />}
+          />
+        </div>
+      )}
 
       <Card className="min-w-0">
         <div className="px-4 py-3">
@@ -113,7 +129,10 @@ export function ListaDevoluciones({ devoluciones }: { devoluciones: Devolucion[]
                         {formatFechaHora(d.fecha)} · {d.atendio}
                       </span>
                       <span className="block text-small text-ink-muted">
-                        {d.numeroCompra ? `Venta ${d.numeroCompra}` : "Sin comprobante"} ·{" "}
+                        {d.numeroCompra
+                          ? `Boleta ${d.numeroCompra}${d.vez && d.vez > 1 ? ` (${d.vez}.ª vez)` : ""}`
+                          : "Sin comprobante"}{" "}
+                        ·{" "}
                         {d.dias === 0
                           ? "el mismo día"
                           : `a los ${d.dias} ${d.dias === 1 ? "día" : "días"}`}

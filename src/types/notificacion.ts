@@ -1,5 +1,15 @@
 export type TipoNotificacion =
-  "listo" | "entendido" | "entrada" | "comentario" | "devolucion" | "agotado" | "recordatorio";
+  | "listo"
+  | "entendido"
+  | "entrada"
+  | "comentario"
+  | "devolucion"
+  | "agotado"
+  | "recordatorio"
+  /** Cajas en bodega: hay que abrir, o ya no quedan y hay que pedir. */
+  | "caja"
+  /** Entró solo un precio programado. */
+  | "precio";
 
 export interface Notificacion {
   id: string;

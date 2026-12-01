@@ -26,6 +26,9 @@ export const cambiarActivoTramite: Contrato<typeof Mock.cambiarActivoTramite> =
   noConectado("cambiarActivoTramite");
 export const cambiarEstadoProceso: Contrato<typeof Mock.cambiarEstadoProceso> =
   noConectado("cambiarEstadoProceso");
+export const cancelarPrecioProgramado: Contrato<typeof Mock.cancelarPrecioProgramado> = noConectado(
+  "cancelarPrecioProgramado",
+);
 export const cambiarPrecioProducto: Contrato<typeof Mock.cambiarPrecioProducto> =
   noConectado("cambiarPrecioProducto");
 export const cerrarPedido: Contrato<typeof Mock.cerrarPedido> = noConectado("cerrarPedido");
@@ -88,6 +91,8 @@ export const obtenerProcesos: Contrato<typeof Mock.obtenerProcesos> =
   noConectado("obtenerProcesos");
 export const obtenerProductosAdmin: Contrato<typeof Mock.obtenerProductosAdmin> =
   noConectado("obtenerProductosAdmin");
+export const obtenerProductosPorProveedor: Contrato<typeof Mock.obtenerProductosPorProveedor> =
+  noConectado("obtenerProductosPorProveedor");
 export const obtenerProveedores: Contrato<typeof Mock.obtenerProveedores> =
   noConectado("obtenerProveedores");
 export const obtenerProveedoresAdmin: Contrato<typeof Mock.obtenerProveedoresAdmin> =

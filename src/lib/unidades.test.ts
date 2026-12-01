@@ -81,12 +81,15 @@ describe("formulario de producto: topes y stock ideal", () => {
   };
 
   it("no deja cantidades absurdas", () => {
-    expect(productoSchema.safeParse({ ...base, stockReferencia: 165165151515 }).success).toBe(
-      false,
-    );
+    const alerta = (bajo: number, medio: number) =>
+      productoSchema.safeParse({ ...base, alerta: { bajo, medio } });
+    expect(alerta(7, 165165151515).success).toBe(false);
     expect(productoSchema.safeParse({ ...base, stockInicial: 100_001 }).success).toBe(false);
-    expect(productoSchema.safeParse({ ...base, stockReferencia: 0 }).success).toBe(false);
-    expect(productoSchema.safeParse({ ...base, stockReferencia: 12 }).success).toBe(true);
+    expect(alerta(0, 0).success).toBe(false);
+    // El medio tiene que ser mayor que el bajo.
+    expect(alerta(10, 10).error?.issues[0]?.message).toMatch(/mayor que el stock bajo/);
+    expect(alerta(5, 12).success).toBe(true);
+    expect(alerta(0, 1).success).toBe(true);
     const r = productoSchema.safeParse({
       ...base,
       fraccionable: { unidadesPorPaquete: 10_001, precioPaquete: 500 },

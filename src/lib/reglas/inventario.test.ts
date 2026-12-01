@@ -10,8 +10,8 @@ import {
   sumarStock,
 } from "./inventario";
 
-const simple: Stock = { tipo: "simple", disponible: 10, referencia: 20 };
-const fracc: Stock = { tipo: "fraccionable", paquetes: 3, sueltas: 8, referenciaPaquetes: 10 };
+const simple: Stock = { tipo: "simple", disponible: 10 };
+const fracc: Stock = { tipo: "fraccionable", paquetes: 3, sueltas: 8 };
 
 describe("descontarStock", () => {
   it("descuenta del contador simple", () => {
@@ -65,11 +65,12 @@ describe("sumarStock (reabastecimiento)", () => {
 
 describe("nivelProducto", () => {
   it("fraccionable cuenta paquetes × unidades + sueltas", () => {
-    // 3×100 + 8 = 308 de 1000 → naranja
+    // 3×100 + 8 = 308 unidades; medio con 500 o menos → naranja
     expect(
       nivelProducto({
         stock: fracc,
         fraccionable: { unidadesPorPaquete: 100, precioPaquete: 150 },
+        alerta: { bajo: 4, medio: 500 },
       }),
     ).toBe("bajo");
   });

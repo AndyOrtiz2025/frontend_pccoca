@@ -85,7 +85,8 @@ test.describe("Pedidos a proveedores", () => {
     await expect(m.getByText("Se crea con stock 0")).toBeVisible();
     await m.getByLabel("Costo de compra por unidad (Q)").fill("8");
     await m.getByLabel("Precio de venta (Q)").fill("12");
-    await m.getByLabel("Stock ideal (en unidades)").fill("20");
+    await m.getByLabel("Stock bajo").fill("5");
+    await m.getByLabel("Stock medio").fill("10");
     await m.getByRole("button", { name: "Agregar producto" }).click();
     d = page.getByRole("dialog", { name: /Revisar paquete/ });
     await expect(d.getByLabel("Buenas de Lapicero azul")).toHaveValue("100");
@@ -97,6 +98,9 @@ test.describe("Pedidos a proveedores", () => {
     const r = page.getByRole("dialog", { name: "Paquete revisado" });
     await expect(r.getByText("1 producto llegó dañado")).toBeVisible();
     await expect(r.getByText("Hoy se vende a Q 15.00")).toBeVisible();
+    // Quedan de la compra anterior: se puede cambiar ahora o cuando se acaben (por defecto, ahora).
+    await expect(r.getByRole("radio", { name: /Cuando se acaben las \d+/ })).toBeVisible();
+    await expect(r.getByRole("radio", { name: "Cambiar el precio ahora" })).toBeChecked();
     await r.getByLabel("Nuevo precio por unidad").fill("12");
     await expect(r.getByText("Ganas Q 0.00")).toBeVisible();
     await r.getByRole("button", { name: "Actualizar precio" }).click();

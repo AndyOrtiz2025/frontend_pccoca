@@ -45,10 +45,10 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { descargarArchivo } from "@/lib/compartir";
 import { diaDeGuatemala } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
-import { cantidadCon, nombrePaquete, tieneUnidadPropia } from "@/lib/presentacion";
+import { cantidadCon, nombrePaquete, pluralPaquete, tieneUnidadPropia } from "@/lib/presentacion";
 import { postApi } from "@/lib/http";
 import { normalizar } from "@/lib/reglas/busqueda";
-import { nivelProducto } from "@/lib/reglas/inventario";
+import { cajasEnBodega, nivelProducto, vendeCaja } from "@/lib/reglas/inventario";
 import { calcularMargen } from "@/lib/reglas/precios";
 import { describirStock, inventarioCsv, resumenInventario } from "@/lib/reglas/productos";
 import {
@@ -59,6 +59,9 @@ import {
 } from "@/types/producto";
 import type { Proveedor } from "@/types/proveedor";
 import { ModalMerma } from "./ModalMerma";
+import { ModalAbrirCajas } from "./ModalAbrirCajas";
+import { ModalPrecioProgramado } from "./ModalPrecioProgramado";
+import { unidadesAnteriores } from "@/lib/reglas/lotes";
 import { ModalCodigoBarras } from "@/components/codigos/ModalCodigoBarras";
 import { ModalEtiquetas } from "@/components/codigos/ModalEtiquetas";
 import { useLectorCodigoBarras } from "@/hooks/useLectorCodigoBarras";
@@ -98,6 +101,8 @@ export function InventarioAdmin({
   const [pagina, setPagina] = useState(1);
   const [editando, setEditando] = useState<Producto | "nuevo" | null>(null);
   const [mermando, setMermando] = useState<Producto | null>(null);
+  const [abriendo, setAbriendo] = useState<Producto | null>(null);
+  const [programando, setProgramando] = useState<Producto | null>(null);
   const [aDesactivar, setADesactivar] = useState<Producto | null>(null);
   const [viendoCodigo, setViendoCodigo] = useState<Producto | null>(null);
   const [viendoHistorial, setViendoHistorial] = useState<Producto | null>(null);
@@ -115,7 +120,7 @@ export function InventarioAdmin({
 
   const filtro: Record<Pestana, (p: Producto) => boolean> = {
     todos: (p) => p.activo,
-    bajo: (p) => p.activo && nivelProducto(p) !== "ok",
+    bajo: (p) => p.activo && nivelProducto(p) === "critico",
     fraccionables: (p) => p.activo && !!p.fraccionable,
     consumo: (p) => p.activo && p.aplicaConsumoInterno,
     inactivos: (p) => !p.activo,
@@ -138,6 +143,8 @@ export function InventarioAdmin({
   const hayVentana =
     !!editando ||
     !!mermando ||
+    !!abriendo ||
+    !!programando ||
     !!aDesactivar ||
     !!viendoCodigo ||
     !!etiquetas ||
@@ -363,6 +370,8 @@ export function InventarioAdmin({
                   onHistorial={() => setViendoHistorial(p)}
                   onEditar={() => setEditando(p)}
                   onMerma={() => setMermando(p)}
+                  onAbrirCajas={() => setAbriendo(p)}
+                  onProgramar={() => setProgramando(p)}
                   onActivo={() => (p.activo ? setADesactivar(p) : cambiarActivo(p, true))}
                 />
               ))}
@@ -435,6 +444,10 @@ export function InventarioAdmin({
       )}
       {etiquetas && <ModalEtiquetas productos={etiquetas} onClose={() => setEtiquetas(null)} />}
       {mermando && <ModalMerma producto={mermando} onClose={() => setMermando(null)} />}
+      {abriendo && <ModalAbrirCajas producto={abriendo} onClose={() => setAbriendo(null)} />}
+      {programando && (
+        <ModalPrecioProgramado producto={programando} onClose={() => setProgramando(null)} />
+      )}
       {aDesactivar && (
         <Confirmar
           titulo="¿Desactivar este producto?"
@@ -465,6 +478,8 @@ function FilaProducto({
   onHistorial,
   onEditar,
   onMerma,
+  onAbrirCajas,
+  onProgramar,
   onActivo,
 }: {
   p: Producto;
@@ -475,14 +490,20 @@ function FilaProducto({
   onHistorial: () => void;
   onEditar: () => void;
   onMerma: () => void;
+  onAbrirCajas: () => void;
+  onProgramar: () => void;
   onActivo: () => void;
 }) {
   const margen = calcularMargen(p.precio, p.costo);
   const nivel = nivelProducto(p);
-  const referencia =
-    p.stock.tipo === "simple"
-      ? `de ${p.stock.referencia}`
-      : `de ${cantidadCon(p, "paquete", p.stock.referenciaPaquetes)}`;
+  // Debajo del stock: desde cuántas avisa el semáforo (lo define Paola u Oscar).
+  const referencia = `Bajo con ${p.alerta.bajo} · medio con ${p.alerta.medio}`;
+  // Cajas que se guardan cerradas (la caja no se vende): avisa si toca abrir o pedir.
+  const soloBodega = !!p.fraccionable && !vendeCaja(p);
+  const anteriores = unidadesAnteriores(p);
+  const enBodega = cajasEnBodega(p);
+  const cerradas = p.stock.tipo === "fraccionable" ? p.stock.paquetes : 0;
+  const cajas = p.fraccionable ? pluralPaquete(nombrePaquete(p)).toLowerCase() : "";
   const accion =
     "flex size-8 items-center justify-center rounded-sm text-ink-muted hover:bg-gray-100 hover:text-navy-900 [&_svg]:size-4";
 
@@ -509,7 +530,7 @@ function FilaProducto({
               {p.nombre}
               {!p.activo && <Chip>Inactivo</Chip>}
               {nivel === "critico" && p.activo && (
-                <Chip tono="bg-stock-out-bg text-stock-out-text">Crítico</Chip>
+                <Chip tono="bg-stock-out-bg text-stock-out-text">Stock bajo</Chip>
               )}
             </p>
             <p className="text-small text-ink-muted">
@@ -529,8 +550,27 @@ function FilaProducto({
         <span className="font-semibold text-ink-strong">{formatQ(p.precio)}</span>
         {p.fraccionable && (
           <span className="block text-small text-ink-muted">
-            {formatQ(p.fraccionable.precioPaquete)} {nombrePaquete(p).toLowerCase()}
+            {soloBodega
+              ? `${nombrePaquete(p)} no se vende`
+              : `${formatQ(p.fraccionable.precioPaquete)} ${nombrePaquete(p).toLowerCase()}`}
           </span>
+        )}
+        {(p.precioProgramado || anteriores > 0) && (
+          <button
+            type="button"
+            onClick={onProgramar}
+            className="mt-0.5 block text-right text-small font-semibold text-navy-700 hover:underline"
+          >
+            {p.precioProgramado
+              ? `→ ${[
+                  p.precioProgramado.precio !== undefined && formatQ(p.precioProgramado.precio),
+                  p.precioProgramado.precioPaquete !== undefined &&
+                    `${formatQ(p.precioProgramado.precioPaquete)} ${nombrePaquete(p).toLowerCase()}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")} al acabarse ${anteriores}`
+              : `Programar precio (quedan ${anteriores} anteriores)`}
+          </button>
         )}
       </Td>
       <Td numeric className="whitespace-nowrap">
@@ -577,10 +617,28 @@ function FilaProducto({
       <Td className="whitespace-nowrap">
         <StockChip
           nivel={nivel}
-          disponible={p.stock.tipo === "simple" ? p.stock.disponible : p.stock.paquetes}
+          disponible={
+            p.stock.tipo === "simple"
+              ? p.stock.disponible
+              : soloBodega
+                ? p.stock.sueltas
+                : p.stock.paquetes
+          }
           detalle={describirStock(p)}
         />
         <span className="mt-0.5 block text-small text-ink-muted">{referencia}</span>
+        {soloBodega && nivel === "critico" && p.activo && (
+          <span
+            className={cn(
+              "mt-0.5 block text-small font-semibold",
+              enBodega > 0 ? "text-navy-700" : "text-stock-out-text",
+            )}
+          >
+            {enBodega > 0
+              ? `Abre ${cajas}: hay ${cantidadCon(p, "paquete", enBodega)} en bodega`
+              : `No hay ${cajas} en bodega: pide al proveedor`}
+          </span>
+        )}
       </Td>
       <Td>
         <div className="flex justify-end gap-0.5">
@@ -611,6 +669,18 @@ function FilaProducto({
           >
             <Pencil />
           </button>
+          {p.fraccionable && (
+            <button
+              type="button"
+              className={accion}
+              onClick={onAbrirCajas}
+              disabled={!p.activo || cerradas === 0}
+              title={`Abrir ${cajas}`}
+              aria-label={`Abrir ${cajas} de ${p.nombre}`}
+            >
+              <Boxes />
+            </button>
+          )}
           <button
             type="button"
             className={accion}

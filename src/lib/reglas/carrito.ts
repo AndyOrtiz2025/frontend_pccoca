@@ -36,7 +36,10 @@ export function tiposPermitidos(
 export function presentacionesPermitidas(
   producto: Pick<ProductoCarrito, "fraccionable">,
 ): Presentacion[] {
-  return producto.fraccionable ? ["unidad", "paquete"] : ["unidad"];
+  // Si la caja no se vende (solo se guarda en bodega), únicamente por unidad.
+  return producto.fraccionable && producto.fraccionable.vendeCaja !== false
+    ? ["unidad", "paquete"]
+    : ["unidad"];
 }
 
 /** Dos líneas son "la misma" si coinciden producto, tipo y presentación: se suman en vez de duplicarse. */

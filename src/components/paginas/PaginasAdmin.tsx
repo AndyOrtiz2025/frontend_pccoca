@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { ListaDevoluciones } from "@/components/devoluciones/ListaDevoluciones";
 import { notFound, redirect } from "next/navigation";
 import { VistaInventario } from "@/components/inventario/VistaInventario";
 import { DetallePedidoVista } from "@/components/pedidos/DetallePedidoVista";
@@ -6,7 +7,7 @@ import { FormPedido } from "@/components/pedidos/FormPedido";
 import { ListaPedidos } from "@/components/pedidos/ListaPedidos";
 import { DetalleProveedorVista } from "@/components/proveedores/DetalleProveedorVista";
 import { ListaProveedores } from "@/components/proveedores/ListaProveedores";
-import { obtenerPedido, obtenerPedidos, obtenerProveedores } from "@/lib/api";
+import { obtenerDevoluciones, obtenerPedido, obtenerPedidos, obtenerProveedores } from "@/lib/api";
 import { obtenerInventario } from "@/lib/api-inventario";
 import {
   datosCrearProducto,
@@ -90,4 +91,11 @@ export async function PaginaInventario({ rol }: { rol: Dueno }) {
   // Las mermas son del mes en curso: se arma en cada visita.
   await connection();
   return <VistaInventario inventario={await obtenerInventario(rol)} />;
+}
+
+/** Devoluciones de clientes que tocan productos de sus categorías (las hacen los empleados). */
+export async function PaginaDevoluciones({ rol }: { rol: Dueno }) {
+  // Usa la fecha actual (las del mes): se arma en cada visita.
+  await connection();
+  return <ListaDevoluciones devoluciones={await obtenerDevoluciones(rol)} />;
 }

@@ -9,6 +9,13 @@ export interface ResumenEmpleado {
   listos: EnProceso[];
   /** Total que deben los clientes en Pendientes y cuántas cuentas tienen saldo. */
   porCobrar: { total: number; cuentas: number };
+  /** Devoluciones de hoy en la tienda: cuántas y cuánto saldo a favor se usó. */
+  devolucionesHoy: DevolucionesHoy;
+}
+
+export interface DevolucionesHoy {
+  cantidad: number;
+  valor: number;
 }
 
 export interface VentaEmpleado {
@@ -44,9 +51,16 @@ export interface DashboardAdmin {
     codigo: string;
     unidades: number;
     nivel: NivelStock;
+    /**
+     * Solo productos cuya caja no se vende: cajas cerradas en bodega ("Abre cajas" si hay,
+     * "pide al proveedor" si es 0) y cómo se llaman.
+     */
+    bodega?: { cajas: number; nombre: string };
   }[];
   proveedoresHoy: { id: string; nombre: string; telefono?: string }[];
   reclamosPendientes: number;
+  /** Devoluciones de hoy que tocan productos de sus categorías. */
+  devolucionesHoy: DevolucionesHoy;
   /** Recordatorios que ya tocan (lo más viejo primero). */
   recordatorios: { id: string; titulo: string; proxima: string }[];
   resumen: ResumenDia;

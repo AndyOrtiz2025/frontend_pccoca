@@ -60,6 +60,9 @@ interface ItemDevuelto {
   precio: number;
   /** Con comprobante: lo que todavía se puede devolver de esa venta. */
   max?: number;
+  /** Con comprobante: cuántas se vendieron y cuántas ya se devolvieron antes. */
+  vendidas?: number;
+  devueltas?: number;
   cantidad: number;
   estado: EstadoDevuelto | null;
   nota: string;
@@ -82,7 +85,7 @@ function precioActual(p: ProductoVenta, presentacion: Presentacion) {
  * Devolución de un cliente (solo ventas pagadas). Nunca se devuelve dinero:
  * lo devuelto queda como saldo a favor que se usa completo en lo que se lleva.
  */
-export function FormDevolucion() {
+export function FormDevolucion({ onHecha }: { onHecha?: () => void } = {}) {
   const { productos, actualizarProductos, usarLector } = useVenta();
   const toast = useToast();
   const manejarError = useErrorApi();
@@ -109,13 +112,17 @@ export function FormDevolucion() {
   const saldo = centavos(devueltos.reduce((t, i) => t + i.precio * i.cantidad, 0));
   const dias = modo === "con" ? venta?.dias : fechaCompra ? diasEntre(fechaCompra, hoy) : undefined;
   const fuera = dias !== undefined && fueraDePlazo(dias);
+  // Boleta que ya se usó en otra devolución: solo con autorización de Paola u Oscar.
+  const anteriores = modo === "con" ? (venta?.anteriores ?? []) : [];
+  const repetida = anteriores.length > 0;
+  const pideAutorizacion = fuera || repetida;
   const calculado = calcularCarrito(
     llevo.map((l): LineaCarrito => ({ ...l, tipo: "venta" })),
     porId,
   );
   const { falta, diferencia } = cuadreCambio(saldo, calculado.total);
   const sinEstado = devueltos.some((i) => !i.estado);
-  const faltaAutorizacion = fuera && (!autorizoPor || autorizoMotivo.trim().length < 3);
+  const faltaAutorizacion = pideAutorizacion && (!autorizoPor || autorizoMotivo.trim().length < 3);
   const listo =
     devueltos.length > 0 &&
     !sinEstado &&
@@ -168,6 +175,8 @@ export function FormDevolucion() {
           nombrePaquete: l.nombrePaquete,
           precio: l.precioUnitario,
           max: l.disponibles,
+          vendidas: l.vendidas,
+          devueltas: l.devueltas,
           cantidad: 0,
           estado: null,
           nota: "",
@@ -255,7 +264,9 @@ export function FormDevolucion() {
           nota: i.nota.trim() || undefined,
         })),
         llevo,
-        ...(fuera && { autorizo: { por: autorizoPor, motivo: autorizoMotivo.trim() } }),
+        ...(pideAutorizacion && {
+          autorizo: { por: autorizoPor, motivo: autorizoMotivo.trim() },
+        }),
       };
       const r = await postApi<ResultadoDevolucion>("/api/devoluciones", cuerpo, {
         claveIdempotencia: claves.para(cuerpo),
@@ -263,6 +274,7 @@ export function FormDevolucion() {
       claves.olvidar();
       actualizarProductos(r.productos);
       setHecha(r.devolucion);
+      onHecha?.();
     } catch (e) {
       if (e instanceof ErrorApi && (e.status === 400 || e.status === 409)) setError(e.message);
       else manejarError(e);
@@ -341,6 +353,15 @@ export function FormDevolucion() {
                     <span>Atendió {venta.atendio}</span>
                   </p>
                 )}
+                {repetida && (
+                  <BoletaUsada
+                    anteriores={anteriores}
+                    por={autorizoPor}
+                    motivo={autorizoMotivo}
+                    onPor={setAutorizoPor}
+                    onMotivo={setAutorizoMotivo}
+                  />
+                )}
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
@@ -369,6 +390,7 @@ export function FormDevolucion() {
 
             {dias !== undefined && devueltos.length + items.length > 0 && (
               <PlazoAviso
+                sinCampos={repetida}
                 dias={dias}
                 por={autorizoPor}
                 motivo={autorizoMotivo}
@@ -409,8 +431,10 @@ export function FormDevolucion() {
                           <p className="text-small text-ink-muted">
                             {modo === "con"
                               ? sinDisponibles
-                                ? "Ya se devolvió completo"
-                                : `Pagó ${formatQ(it.precio)} c/u · puede devolver ${it.max}`
+                                ? `Vendidas ${it.vendidas} · ya se devolvió completo`
+                                : it.devueltas
+                                  ? `Pagó ${formatQ(it.precio)} c/u · vendidas ${it.vendidas} · ya devueltas ${it.devueltas} · puede devolver ${it.max}`
+                                  : `Pagó ${formatQ(it.precio)} c/u · puede devolver ${it.max}`
                               : `Precio actual ${formatQ(it.precio)} c/u`}
                           </p>
                         </div>
@@ -422,11 +446,16 @@ export function FormDevolucion() {
                           disabled={sinDisponibles}
                           onChange={(n) => cambiarItem(i, { cantidad: n })}
                         />
-                        {modo === "sin" && (
+                        {(modo === "sin" || it.cantidad > 0) && (
                           <button
                             type="button"
                             aria-label={`Quitar ${it.nombre}`}
-                            onClick={() => setItems((is) => is.filter((_, k) => k !== i))}
+                            title="Quitar"
+                            onClick={() =>
+                              modo === "sin"
+                                ? setItems((is) => is.filter((_, k) => k !== i))
+                                : cambiarItem(i, { cantidad: 0, estado: null, nota: "" })
+                            }
                             className="flex size-8 items-center justify-center rounded-sm text-ink-muted hover:bg-gray-100 hover:text-stock-out"
                           >
                             <Trash2 className="size-4" />
@@ -595,6 +624,15 @@ export function FormDevolucion() {
                     <span className="w-20 text-right font-semibold text-ink-strong tabular">
                       {formatQ(l.subtotal)}
                     </span>
+                    <button
+                      type="button"
+                      aria-label={`Quitar ${l.producto.nombre}`}
+                      title="Quitar"
+                      onClick={() => setLlevo((ls) => ls.filter((_, k) => k !== i))}
+                      className="flex size-8 items-center justify-center rounded-sm text-ink-muted hover:bg-gray-100 hover:text-stock-out"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -671,13 +709,83 @@ export function FormDevolucion() {
   );
 }
 
+/**
+ * Aviso grande: esta boleta ya se usó. Muestra lo que se devolvió antes y pide quién autoriza
+ * la nueva devolución (Paola u Oscar) y por qué.
+ */
+function BoletaUsada({
+  anteriores,
+  por,
+  motivo,
+  onPor,
+  onMotivo,
+}: {
+  anteriores: VentaParaDevolucion["anteriores"];
+  por: "" | "Paola" | "Oscar";
+  motivo: string;
+  onPor: (v: "" | "Paola" | "Oscar") => void;
+  onMotivo: (v: string) => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-col gap-3 rounded-md border-2 border-stock-out/50 bg-stock-out-bg px-4 py-3"
+    >
+      <p className="flex items-start gap-2 text-body font-semibold text-stock-out-text">
+        <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+        Esta boleta ya fue usada en{" "}
+        {anteriores.length === 1 ? "una devolución" : `${anteriores.length} devoluciones`}
+      </p>
+      <ul className="flex flex-col gap-2">
+        {anteriores.map((d) => (
+          <li key={d.numero} className="rounded-sm bg-white/70 px-3 py-2 text-small text-ink">
+            <p className="font-semibold text-ink-strong">
+              <span className="font-mono">{d.numero}</span> · {formatFecha(d.fecha)} · atendió{" "}
+              {d.atendio}
+            </p>
+            <p>
+              Devolvió:{" "}
+              {d.devuelto
+                .map(
+                  (l) =>
+                    `${l.cantidad} × ${l.nombre} (${l.estado === "defectuoso" ? "defectuoso" : "buen estado"})`,
+                )
+                .join(", ")}
+            </p>
+            <p>Se llevó: {d.llevo.map((l) => `${l.cantidad} × ${l.nombre}`).join(", ")}</p>
+            {d.autorizo && (
+              <p className="text-ink-muted">
+                Autorizó {d.autorizo.por}: {d.autorizo.motivo}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="text-small text-stock-out-text">
+        Solo se puede devolver lo que queda (abajo dice cuánto). Para hacer otra devolución con esta
+        boleta, Paola u Oscar tienen que autorizarla:
+      </p>
+      <CamposAutorizacion
+        por={por}
+        motivo={motivo}
+        onPor={onPor}
+        onMotivo={onMotivo}
+        ejemplo="le faltó devolver otro"
+      />
+    </div>
+  );
+}
+
 function PlazoAviso({
   dias,
   por,
   motivo,
   onPor,
   onMotivo,
+  sinCampos,
 }: {
+  /** Los campos de autorización ya salen en el aviso de boleta usada. */
+  sinCampos?: boolean;
   dias: number;
   por: "" | "Paola" | "Oscar";
   motivo: string;
@@ -707,13 +815,15 @@ function PlazoAviso({
         Pasaron {dias} días (el plazo es de {PLAZO_DEVOLUCION_DIAS}). Solo con autorización de Paola
         u Oscar.
       </p>
-      <CamposAutorizacion
-        por={por}
-        motivo={motivo}
-        onPor={onPor}
-        onMotivo={onMotivo}
-        ejemplo="cliente frecuente"
-      />
+      {!sinCampos && (
+        <CamposAutorizacion
+          por={por}
+          motivo={motivo}
+          onPor={onPor}
+          onMotivo={onMotivo}
+          ejemplo="cliente frecuente"
+        />
+      )}
     </div>
   );
 }

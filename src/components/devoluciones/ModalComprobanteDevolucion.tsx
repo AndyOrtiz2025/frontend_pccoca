@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { boletaConVez } from "@/lib/reglas/devoluciones";
 import { CircleCheck, Download, LoaderCircle, Printer, Share2, X } from "lucide-react";
 import { Button, CapaImpresion, useToast } from "@/components/ui";
 import { compartirArchivo, descargarArchivo } from "@/lib/compartir";
@@ -156,7 +157,7 @@ export function TicketDevolucion({ d }: { d: Devolucion }) {
         {fila("No.", d.numero)}
         {fila("Fecha", fechaComprobante(d))}
         {fila("Atendió", d.atendio)}
-        {d.numeroCompra && fila("Compra original", d.numeroCompra)}
+        {d.numeroCompra && fila("Compra original", boletaConVez(d))}
         {d.autorizo && fila("Autorizó", d.autorizo.por)}
       </dl>
       {linea}

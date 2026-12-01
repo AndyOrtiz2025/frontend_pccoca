@@ -1,18 +1,20 @@
-import type { NivelStock } from "@/types/producto";
-
-/** Por debajo de este número de unidades el semáforo es rojo (documentación, sección 11.1). */
-export const UMBRAL_CRITICO = 5;
+import type { AlertaStock, NivelStock } from "@/types/producto";
 
 /**
- * Semáforo de stock (documentación, sección 11.1):
- * - Rojo: menos de 5 unidades, o agotado.
- * - Verde: por encima del 50% del total registrado.
- * - Naranja: en el 50% o por debajo.
+ * Semáforo de stock (lo define Paola u Oscar en cada producto, en unidades):
+ * - Rojo (bajo): agotado, o con `alerta.bajo` unidades o menos.
+ * - Naranja (medio): con `alerta.medio` unidades o menos.
+ * - Verde (alto): más de `alerta.medio`.
  */
-export function nivelStock(disponible: number, totalRegistrado: number): NivelStock {
-  if (disponible < UMBRAL_CRITICO) return "critico";
-  if (totalRegistrado <= 0) return "ok";
-  return disponible / totalRegistrado > 0.5 ? "ok" : "bajo";
+export function nivelStock(disponible: number, alerta: AlertaStock): NivelStock {
+  if (disponible <= 0 || disponible <= alerta.bajo) return "critico";
+  return disponible <= alerta.medio ? "bajo" : "ok";
+}
+
+/** Nombre del semáforo para Paola y Oscar: Alto, Medio, Bajo o Agotado. */
+export function nombreNivel(nivel: NivelStock, disponible: number): string {
+  if (disponible <= 0) return "Agotado";
+  return { ok: "Alto", bajo: "Medio", critico: "Bajo" }[nivel];
 }
 
 /**
@@ -20,6 +22,6 @@ export function nivelStock(disponible: number, totalRegistrado: number): NivelSt
  */
 export function etiquetaStock(nivel: NivelStock, disponible: number): string {
   if (nivel === "ok") return "Disponible";
-  if (nivel === "bajo") return "Stock bajo";
-  return disponible <= 0 ? "Agotado" : "Últimas unidades";
+  if (nivel === "bajo") return "Stock medio";
+  return disponible <= 0 ? "Agotado" : "Stock bajo";
 }

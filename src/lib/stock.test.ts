@@ -1,32 +1,39 @@
 import { describe, expect, it } from "vitest";
-import { etiquetaStock, nivelStock } from "./stock";
+import { etiquetaStock, nivelStock, nombreNivel } from "./stock";
 
-describe("nivelStock (semáforo, sección 11.1)", () => {
-  it("verde por encima del 50%", () => {
-    expect(nivelStock(51, 100)).toBe("ok");
+/** Lo que define Paola u Oscar en el producto: bajo con 7 o menos, medio con 20 o menos. */
+const alerta = { bajo: 7, medio: 20 };
+
+describe("nivelStock (semáforo que define Paola u Oscar)", () => {
+  it("alto (verde) con más del medio", () => {
+    expect(nivelStock(21, alerta)).toBe("ok");
   });
 
-  it("naranja en el 50% o por debajo", () => {
-    expect(nivelStock(50, 100)).toBe("bajo");
-    expect(nivelStock(6, 100)).toBe("bajo");
+  it("medio (naranja) con el medio o menos", () => {
+    expect(nivelStock(20, alerta)).toBe("bajo");
+    expect(nivelStock(8, alerta)).toBe("bajo");
   });
 
-  it("rojo con menos de 5 unidades, aunque sea más del 50%", () => {
-    expect(nivelStock(4, 100)).toBe("critico");
-    expect(nivelStock(4, 6)).toBe("critico");
-    expect(nivelStock(0, 100)).toBe("critico");
-  });
-
-  it("exactamente 5 unidades ya no es rojo", () => {
-    expect(nivelStock(5, 8)).toBe("ok");
+  it("bajo (rojo) con el bajo o menos, y agotado", () => {
+    expect(nivelStock(7, alerta)).toBe("critico");
+    expect(nivelStock(1, alerta)).toBe("critico");
+    expect(nivelStock(0, alerta)).toBe("critico");
+    expect(nivelStock(0, { bajo: 0, medio: 3 })).toBe("critico");
   });
 });
 
-describe("etiquetaStock", () => {
-  it("no revela la cantidad exacta", () => {
+describe("textos del semáforo", () => {
+  it("empleado: no revela la cantidad exacta", () => {
     expect(etiquetaStock("ok", 80)).toBe("Disponible");
-    expect(etiquetaStock("bajo", 30)).toBe("Stock bajo");
-    expect(etiquetaStock("critico", 3)).toBe("Últimas unidades");
+    expect(etiquetaStock("bajo", 30)).toBe("Stock medio");
+    expect(etiquetaStock("critico", 3)).toBe("Stock bajo");
     expect(etiquetaStock("critico", 0)).toBe("Agotado");
+  });
+
+  it("Paola y Oscar: Alto, Medio, Bajo o Agotado", () => {
+    expect(nombreNivel("ok", 50)).toBe("Alto");
+    expect(nombreNivel("bajo", 10)).toBe("Medio");
+    expect(nombreNivel("critico", 3)).toBe("Bajo");
+    expect(nombreNivel("critico", 0)).toBe("Agotado");
   });
 });

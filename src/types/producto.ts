@@ -34,7 +34,12 @@ export interface Fraccionable {
   unidadesPorPaquete: number;
   /** Cómo se llama el paquete de este producto: "Caja", "Bolsa", "Resma"… (por defecto "Paquete"). */
   nombrePaquete?: string;
-  /** Precio del paquete cerrado. El precio por unidad es `Producto.precio`. */
+  /**
+   * ¿También se vende la caja completa? Ej. lápices: sí. Resistol: no, la caja solo se guarda
+   * cerrada en bodega y se abre para vender por unidad. Si falta, es `true` (como antes).
+   */
+  vendeCaja?: boolean;
+  /** Precio del paquete cerrado (0 si no se vende la caja). El precio por unidad es `Producto.precio`. */
   precioPaquete: number;
   /** Mayoreo por paquete: a partir de `desde` paquetes, cada uno cuesta `precio`. */
   mayoreoPaquete?: Mayoreo;
@@ -54,11 +59,24 @@ export interface Fraccionable {
  * Stock del producto.
  * - Simple: un solo contador.
  * - Fraccionable: paquetes cerrados + unidades sueltas del paquete abierto (dos contadores separados).
- * `referencia` es el "total registrado" contra el que se calcula el semáforo (en unidades, o en paquetes).
  */
 export type Stock =
-  | { tipo: "simple"; disponible: number; referencia: number }
-  | { tipo: "fraccionable"; paquetes: number; sueltas: number; referenciaPaquetes: number };
+  | { tipo: "simple"; disponible: number }
+  | { tipo: "fraccionable"; paquetes: number; sueltas: number };
+
+/**
+ * Cuándo avisa el semáforo, en unidades (lo define Paola u Oscar en cada producto):
+ * - Bajo (rojo): con `bajo` unidades o menos (o agotado).
+ * - Medio (naranja): con `medio` unidades o menos.
+ * - Alto (verde): más de `medio`.
+ */
+export interface AlertaStock {
+  bajo: number;
+  medio: number;
+}
+
+/** Valores que se sugieren al crear un producto (Paola u Oscar los cambian). */
+export const ALERTA_SUGERIDA: AlertaStock = { bajo: 7, medio: 20 };
 
 /** Producto completo: lo que ven Paola (Librería/Varios) y Oscar (Tecnología). */
 export interface Producto {
@@ -86,8 +104,32 @@ export interface Producto {
   aplicaConsumoInterno: boolean;
   fraccionable?: Fraccionable;
   stock: Stock;
+  /** Semáforo: desde cuántas unidades es bajo y medio. Dato interno: el Empleado solo ve el color. */
+  alerta: AlertaStock;
   proveedorId?: string;
   activo: boolean;
+  /**
+   * Unidades que quedan de compras anteriores con otro costo, las más viejas primero (se
+   * venden primero). Las demás unidades son al `costo` actual. Dato interno.
+   */
+  lotes?: Lote[];
+  /** Precio que entra solo cuando se acaben las unidades de `lotes` (lo programa Paola u Oscar). */
+  precioProgramado?: PrecioProgramado;
+}
+
+/** Unidades de una compra anterior, con su costo por unidad. */
+export interface Lote {
+  unidades: number;
+  costo: number;
+}
+
+export interface PrecioProgramado {
+  /** Nuevo precio por unidad. */
+  precio?: number;
+  /** Nuevo precio por caja (si se vende la caja). */
+  precioPaquete?: number;
+  fecha: string;
+  por: string;
 }
 
 /**
@@ -96,7 +138,7 @@ export interface Producto {
  */
 export interface ProductoVenta extends Omit<
   Producto,
-  "costo" | "stock" | "fraccionable" | "proveedorId"
+  "costo" | "stock" | "fraccionable" | "proveedorId" | "alerta" | "lotes" | "precioProgramado"
 > {
   fraccionable?: Omit<Fraccionable, "costoPaquete">;
   disponibilidad: {
@@ -109,13 +151,14 @@ export interface ProductoVenta extends Omit<
   };
 }
 
+/** Semáforo: ok = alto (verde), bajo = medio (naranja), critico = bajo o agotado (rojo). */
 export type NivelStock = "ok" | "bajo" | "critico";
 
 export interface ResumenInventario {
   productos: number;
   valorCosto: number;
   valorVenta: number;
-  /** Productos activos en rojo o naranja. */
+  /** Productos activos en rojo (stock bajo o agotado). */
   bajoStock: number;
   /** Margen promedio de los productos con costo (en %). */
   margenPromedio: number | null;

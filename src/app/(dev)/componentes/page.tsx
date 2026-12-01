@@ -173,11 +173,15 @@ export default function GaleriaComponentes() {
 
         <Seccion titulo="Chips: semáforo, estados y contadores">
           <div className="flex flex-wrap items-center gap-2">
-            <StockChip nivel={nivelStock(80, 100)} disponible={80} />
-            <StockChip nivel={nivelStock(42, 100)} disponible={42} />
-            <StockChip nivel={nivelStock(3, 100)} disponible={3} />
-            <StockChip nivel={nivelStock(0, 100)} disponible={0} />
-            <StockChip nivel={nivelStock(42, 100)} disponible={42} detalle="42 de 100" />
+            <StockChip nivel={nivelStock(80, { bajo: 5, medio: 50 })} disponible={80} />
+            <StockChip nivel={nivelStock(42, { bajo: 5, medio: 50 })} disponible={42} />
+            <StockChip nivel={nivelStock(3, { bajo: 5, medio: 50 })} disponible={3} />
+            <StockChip nivel={nivelStock(0, { bajo: 5, medio: 50 })} disponible={0} />
+            <StockChip
+              nivel={nivelStock(42, { bajo: 5, medio: 50 })}
+              disponible={42}
+              detalle="42 de 100"
+            />
             <span className="mx-2 h-5 w-px bg-gray-200" />
             <StatusChip estado="recibido" />
             <StatusChip estado="en_proceso" />

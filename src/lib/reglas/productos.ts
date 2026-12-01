@@ -31,28 +31,29 @@ function stockInicial(datos: ProductoInput): Stock {
     return {
       tipo: "fraccionable",
       paquetes: datos.stockInicial,
-      sueltas: Math.min(datos.sueltasIniciales ?? 0, datos.fraccionable.unidadesPorPaquete - 1),
-      referenciaPaquetes: Math.max(datos.stockReferencia ?? 0, datos.stockInicial, 1),
+      sueltas: datos.fraccionable.vendeCaja
+        ? Math.min(datos.sueltasIniciales ?? 0, datos.fraccionable.unidadesPorPaquete - 1)
+        : (datos.sueltasIniciales ?? 0),
     };
   }
-  return {
-    tipo: "simple",
-    disponible: datos.stockInicial,
-    referencia: Math.max(datos.stockReferencia ?? 0, datos.stockInicial, 1),
-  };
+  return { tipo: "simple", disponible: datos.stockInicial };
 }
 
 /** Datos del paquete tal como se guardan (dinero redondeado a centavos). */
 function datosPaquete(f: NonNullable<ProductoInput["fraccionable"]>) {
+  // Si la caja no se vende, no lleva precio, mayoreo ni código para escanearla en la venta.
+  const vende = f.vendeCaja;
   return {
     unidadesPorPaquete: f.unidadesPorPaquete,
     nombrePaquete: f.nombrePaquete || undefined,
-    precioPaquete: centavos(f.precioPaquete),
-    mayoreoPaquete: f.mayoreoPaquete
-      ? { desde: f.mayoreoPaquete.desde, precio: centavos(f.mayoreoPaquete.precio) }
-      : undefined,
+    vendeCaja: vende,
+    precioPaquete: vende ? centavos(f.precioPaquete ?? 0) : 0,
+    mayoreoPaquete:
+      vende && f.mayoreoPaquete
+        ? { desde: f.mayoreoPaquete.desde, precio: centavos(f.mayoreoPaquete.precio) }
+        : undefined,
     costoPaquete: f.costoPaquete === undefined ? undefined : centavos(f.costoPaquete),
-    codigoBarrasPaquete: f.codigoBarrasPaquete || undefined,
+    codigoBarrasPaquete: (vende && f.codigoBarrasPaquete) || undefined,
   };
 }
 
@@ -85,6 +86,7 @@ function camposEditables(datos: ProductoInput) {
       : undefined,
     costo: costoUnitario(datos),
     aplicaConsumoInterno: datos.aplicaConsumoInterno,
+    alerta: { bajo: datos.alerta.bajo, medio: datos.alerta.medio },
     proveedorId: datos.proveedorId || undefined,
   };
 }
@@ -102,7 +104,7 @@ export function crearDesdeFormulario(id: string, datos: ProductoInput): Producto
 }
 
 /**
- * Editar: cambian datos y precios, pero NO el stock (se mueve con compras y mermas).
+ * Editar: cambian datos, precios y el semáforo, pero NO el stock (se mueve con compras y mermas).
  * Las unidades por paquete solo se corrigen si no hay unidades sueltas (todo en paquetes
  * cerrados): así no se descuadra nada si se equivocaron al crearlo.
  * Se lanza un error con mensaje para Paola si intenta algo que no se puede.
@@ -122,17 +124,10 @@ export function aplicarEdicion(producto: Producto, datos: ProductoInput): Produc
       "Hay unidades sueltas: las unidades por paquete solo se corrigen con todo en paquetes cerrados",
     );
   }
-  const stock: Stock =
-    datos.stockReferencia === undefined
-      ? producto.stock
-      : producto.stock.tipo === "simple"
-        ? { ...producto.stock, referencia: Math.max(datos.stockReferencia, 1) }
-        : { ...producto.stock, referenciaPaquetes: Math.max(datos.stockReferencia, 1) };
   return {
     ...producto,
     ...camposEditables(datos),
     fraccionable: datos.fraccionable && datosPaquete(datos.fraccionable),
-    stock,
   };
 }
 
@@ -161,7 +156,7 @@ export function resumenInventario(productos: Producto[]): ResumenInventario {
     productos: activos.length,
     valorCosto: centavos(valores.reduce((t, v) => t + v.costo, 0)),
     valorVenta: centavos(valores.reduce((t, v) => t + v.venta, 0)),
-    bajoStock: activos.filter((p) => nivelProducto(p) !== "ok").length,
+    bajoStock: activos.filter((p) => nivelProducto(p) === "critico").length,
     margenPromedio: conCosto.length
       ? Math.round(
           conCosto.reduce((t, p) => t + ((p.precio - p.costo!) / p.precio) * 100, 0) /
@@ -175,6 +170,9 @@ export function resumenInventario(productos: Producto[]): ResumenInventario {
 export function describirStock(p: Producto): string {
   if (p.stock.tipo === "simple") return cantidadCon(p, "unidad", p.stock.disponible);
   const { paquetes, sueltas } = p.stock;
+  if (p.fraccionable?.vendeCaja === false) {
+    return `${cantidadCon(p, "unidad", sueltas)} a la venta · ${cantidadCon(p, "paquete", paquetes)} en bodega`;
+  }
   return `${sueltasCon(p, sueltas)} · ${cantidadCon(p, "paquete", paquetes)}`;
 }
 

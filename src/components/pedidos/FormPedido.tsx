@@ -1,5 +1,6 @@
 "use client";
 
+import { nombreNivel } from "@/lib/stock";
 import { cn } from "@/lib/cn";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -9,6 +10,7 @@ import {
   ClipboardList,
   History,
   LoaderCircle,
+  PackageSearch,
   Plus,
   Save,
   ScanBarcode,
@@ -35,8 +37,9 @@ import { sugerirPedido } from "@/lib/reglas/pedidos";
 import { describirStock } from "@/lib/reglas/productos";
 import { pedidoSchema } from "@/schemas/pedido.schema";
 import type { Categoria, Presentacion, Producto } from "@/types/producto";
-import type { Proveedor } from "@/types/proveedor";
+import type { ProductoDeProveedor, Proveedor } from "@/types/proveedor";
 import { cantidadPedida } from "./comun";
+import { ProductosDeProveedor } from "@/components/proveedores/ProductosDeProveedor";
 import type { DetallePedido, PendienteAnterior } from "@/types/pedido";
 
 interface Linea {
@@ -60,6 +63,7 @@ export function FormPedido({
   proveedores,
   productos,
   pendientes,
+  comprado = {},
   categorias,
   base,
   pedido,
@@ -69,6 +73,8 @@ export function FormPedido({
   productos: Producto[];
   /** Lo que falta de pedidos anteriores, por proveedor. */
   pendientes: Record<string, PendienteAnterior[]>;
+  /** Todo lo que se le compra a cada proveedor, con su último costo. */
+  comprado?: Record<string, ProductoDeProveedor[]>;
   categorias: Categoria[];
   base: string;
   pedido?: DetallePedido;
@@ -101,7 +107,7 @@ export function FormPedido({
   const activos = productos.filter((p) => p.activo);
   const proveedor = proveedores.find((p) => p.id === proveedorId);
   const sugerencias = busqueda.trim() ? buscarProductos(activos, busqueda).slice(0, 6) : [];
-  const enLista = new Set(lineas.map((l) => l.productoId).filter(Boolean));
+  const enLista = new Set(lineas.flatMap((l) => (l.productoId ? [l.productoId] : [])));
   const seAcaban = proveedor
     ? sugerirPedido(productos, proveedor, categorias).filter((s) => !enLista.has(s.productoId))
     : [];
@@ -585,7 +591,7 @@ export function FormPedido({
                                 : "bg-stock-low-bg text-stock-low-text"
                             }
                           >
-                            {s.agotado ? "Agotado" : s.nivel === "critico" ? "Crítico" : "Bajo"}
+                            {s.agotado ? "Agotado" : nombreNivel(s.nivel, 1)}
                           </Chip>
                         </p>
                         <p className="text-small text-ink-muted">Hay {describirStock(p)}</p>
@@ -604,6 +610,29 @@ export function FormPedido({
               </ul>
             )}
           </Card>
+
+          {proveedor && (
+            <Card>
+              <div className={cn("px-4 pt-4 pb-2", ENCABEZADO_SECCION)}>
+                <h3 className="flex items-center gap-2 text-body font-semibold text-ink-strong">
+                  <PackageSearch className="size-4 text-navy-700" /> Todo lo que le compras a{" "}
+                  {proveedor.nombre}
+                </h3>
+                <p className="text-small text-ink-muted">
+                  Con el último precio que te dio y lo que cobran otros.
+                </p>
+              </div>
+              <ProductosDeProveedor
+                productos={comprado[proveedor.id] ?? []}
+                enLista={enLista}
+                onAgregar={(id, pres) => {
+                  const p = porId.get(id);
+                  if (p) agregar(p, pres);
+                }}
+                vacio="Todavía no le has comprado nada a este proveedor."
+              />
+            </Card>
+          )}
         </div>
       </div>
     </div>

@@ -74,7 +74,7 @@ export async function obtenerInventario(rol: Rol, ahora = new Date()): Promise<I
     unidades: filas.reduce((t, f) => t + f.unidades, 0),
     conteo: {
       ok: filas.filter((f) => f.nivel === "ok").length,
-      bajo: filas.filter((f) => f.nivel !== "ok" && f.unidades > 0).length,
+      bajo: filas.filter((f) => f.nivel === "critico" && f.unidades > 0).length,
       agotado: filas.filter((f) => f.unidades <= 0).length,
     },
     sinCosto: filas.filter((f) => f.costo === undefined && f.unidades > 0).length,
