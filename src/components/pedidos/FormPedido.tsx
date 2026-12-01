@@ -1,5 +1,6 @@
 "use client";
 
+import { nombreNivel } from "@/lib/stock";
 import { cn } from "@/lib/cn";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -585,7 +586,7 @@ export function FormPedido({
                                 : "bg-stock-low-bg text-stock-low-text"
                             }
                           >
-                            {s.agotado ? "Agotado" : s.nivel === "critico" ? "Crítico" : "Bajo"}
+                            {s.agotado ? "Agotado" : nombreNivel(s.nivel, 1)}
                           </Chip>
                         </p>
                         <p className="text-small text-ink-muted">Hay {describirStock(p)}</p>

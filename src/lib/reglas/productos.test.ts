@@ -38,7 +38,9 @@ describe("crear y editar", () => {
   it("crea un producto simple; el código de barras por defecto es el código", () => {
     const p = crearDesdeFormulario("x", productoSchema.parse(base));
     expect(p).toMatchObject({ codigo: "LIB-0100", codigoBarras: "LIB-0100", activo: true });
-    expect(p.stock).toEqual({ tipo: "simple", disponible: 30, referencia: 30 });
+    expect(p.stock).toEqual({ tipo: "simple", disponible: 30 });
+    // Sin semáforo en el formulario se usan los sugeridos.
+    expect(p.alerta).toEqual({ bajo: 7, medio: 20 });
   });
 
   it("crea un fraccionable con paquetes y sueltas", () => {
@@ -49,15 +51,11 @@ describe("crear y editar", () => {
         fraccionable: { unidadesPorPaquete: 12, precioPaquete: 15 },
         stockInicial: 4,
         sueltasIniciales: 5,
-        stockReferencia: 10,
+        alerta: { bajo: 12, medio: 60 },
       }),
     );
-    expect(p.stock).toEqual({
-      tipo: "fraccionable",
-      paquetes: 4,
-      sueltas: 5,
-      referenciaPaquetes: 10,
-    });
+    expect(p.stock).toEqual({ tipo: "fraccionable", paquetes: 4, sueltas: 5 });
+    expect(p.alerta).toEqual({ bajo: 12, medio: 60 });
   });
 
   it("editar cambia precios pero no el stock", () => {
@@ -72,6 +70,11 @@ describe("crear y editar", () => {
     expect(editado.precio).toBe(45);
     expect(editado.nombre).toBe("Resma carta");
     expect(editado.stock).toEqual(resma.stock);
+    // El semáforo sí se edita.
+    expect(aplicarEdicion(resma, { ...datos, alerta: { bajo: 3, medio: 9 } }).alerta).toEqual({
+      bajo: 3,
+      medio: 9,
+    });
   });
 
   it("no deja cambiar el tipo ni las unidades por paquete", () => {

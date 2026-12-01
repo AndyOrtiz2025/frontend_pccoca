@@ -123,9 +123,9 @@ describe("notificaciones (campanita)", () => {
     const primero = agot()[0]!.id;
     expect(agot()[0]!.id).toBe(primero);
     const p = almacen().productos.find((x) => x.codigo === "LIB-0070")!;
-    p.stock = { tipo: "simple", disponible: 5, referencia: 10 };
+    p.stock = { tipo: "simple", disponible: 5 };
     expect(agot()).toEqual([]);
-    p.stock = { tipo: "simple", disponible: 0, referencia: 10 };
+    p.stock = { tipo: "simple", disponible: 0 };
     const despues = new Date(Date.now() + 60_000);
     expect(
       listarNotificaciones("paola", "paola", despues).lista.some(

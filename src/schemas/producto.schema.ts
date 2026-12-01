@@ -110,13 +110,26 @@ export const productoSchema = z
     stockInicial: entero("El stock inicial"),
     /** Fraccionable: unidades sueltas de un paquete ya abierto. Solo al crear. */
     sueltasIniciales: entero("Las unidades sueltas").optional(),
-    /** Total "lleno" para el semáforo (unidades o paquetes). Si falta, se usa el stock inicial. */
-    stockReferencia: entero("El stock ideal")
-      .min(1, "El stock ideal debe ser al menos 1")
-      .optional(),
+    /**
+     * Semáforo, en unidades: bajo (rojo) con `bajo` o menos; medio (naranja) con `medio` o menos.
+     * Si no viene, se usan los sugeridos (bajo 7, medio 20), igual que en el formulario.
+     */
+    alerta: z
+      .object({
+        bajo: entero("El stock bajo"),
+        medio: entero("El stock medio").min(1, "El stock medio debe ser al menos 1"),
+      })
+      .default({ bajo: 7, medio: 20 }),
     proveedorId: z.string().max(60).optional(),
   })
   .superRefine((p, ctx) => {
+    if (p.alerta.medio <= p.alerta.bajo) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["alerta", "medio"],
+        message: "El stock medio debe ser mayor que el stock bajo",
+      });
+    }
     const prefijo = { libreria: "LIB", tecnologia: "TEC", varios: "VAR" }[p.categoria];
     if (!p.codigo.startsWith(prefijo)) {
       ctx.addIssue({

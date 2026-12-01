@@ -30,9 +30,9 @@ type Pestana = "todos" | "bajo" | "agotado";
 
 const CHIP = {
   agotado: { texto: "Agotado", tono: "bg-stock-out-bg text-stock-out-text" },
-  critico: { texto: "Crítico", tono: "bg-stock-out-bg text-stock-out-text" },
-  bajo: { texto: "Bajo", tono: "bg-stock-low-bg text-stock-low-text" },
-  ok: { texto: "Bien", tono: "bg-stock-ok-bg text-stock-ok-text" },
+  critico: { texto: "Bajo", tono: "bg-stock-out-bg text-stock-out-text" },
+  bajo: { texto: "Medio", tono: "bg-stock-low-bg text-stock-low-text" },
+  ok: { texto: "Alto", tono: "bg-stock-ok-bg text-stock-ok-text" },
 } as const;
 
 /** Pantalla 28: cuánto hay en bodega, cuánto vale y las mermas del mes. */
@@ -47,7 +47,7 @@ export function VistaInventario({ inventario: inv }: { inventario: Inventario })
       pestana === "agotado"
         ? f.unidades <= 0
         : pestana === "bajo"
-          ? f.nivel !== "ok" && f.unidades > 0
+          ? f.nivel === "critico" && f.unidades > 0
           : true,
     )
     .filter((f) => !q || normalizar(`${f.nombre} ${f.codigo}`).includes(q));

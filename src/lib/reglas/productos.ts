@@ -32,14 +32,9 @@ function stockInicial(datos: ProductoInput): Stock {
       tipo: "fraccionable",
       paquetes: datos.stockInicial,
       sueltas: Math.min(datos.sueltasIniciales ?? 0, datos.fraccionable.unidadesPorPaquete - 1),
-      referenciaPaquetes: Math.max(datos.stockReferencia ?? 0, datos.stockInicial, 1),
     };
   }
-  return {
-    tipo: "simple",
-    disponible: datos.stockInicial,
-    referencia: Math.max(datos.stockReferencia ?? 0, datos.stockInicial, 1),
-  };
+  return { tipo: "simple", disponible: datos.stockInicial };
 }
 
 /** Datos del paquete tal como se guardan (dinero redondeado a centavos). */
@@ -85,6 +80,7 @@ function camposEditables(datos: ProductoInput) {
       : undefined,
     costo: costoUnitario(datos),
     aplicaConsumoInterno: datos.aplicaConsumoInterno,
+    alerta: { bajo: datos.alerta.bajo, medio: datos.alerta.medio },
     proveedorId: datos.proveedorId || undefined,
   };
 }
@@ -102,7 +98,7 @@ export function crearDesdeFormulario(id: string, datos: ProductoInput): Producto
 }
 
 /**
- * Editar: cambian datos y precios, pero NO el stock (se mueve con compras y mermas).
+ * Editar: cambian datos, precios y el semáforo, pero NO el stock (se mueve con compras y mermas).
  * Las unidades por paquete solo se corrigen si no hay unidades sueltas (todo en paquetes
  * cerrados): así no se descuadra nada si se equivocaron al crearlo.
  * Se lanza un error con mensaje para Paola si intenta algo que no se puede.
@@ -122,17 +118,10 @@ export function aplicarEdicion(producto: Producto, datos: ProductoInput): Produc
       "Hay unidades sueltas: las unidades por paquete solo se corrigen con todo en paquetes cerrados",
     );
   }
-  const stock: Stock =
-    datos.stockReferencia === undefined
-      ? producto.stock
-      : producto.stock.tipo === "simple"
-        ? { ...producto.stock, referencia: Math.max(datos.stockReferencia, 1) }
-        : { ...producto.stock, referenciaPaquetes: Math.max(datos.stockReferencia, 1) };
   return {
     ...producto,
     ...camposEditables(datos),
     fraccionable: datos.fraccionable && datosPaquete(datos.fraccionable),
-    stock,
   };
 }
 
@@ -161,7 +150,7 @@ export function resumenInventario(productos: Producto[]): ResumenInventario {
     productos: activos.length,
     valorCosto: centavos(valores.reduce((t, v) => t + v.costo, 0)),
     valorVenta: centavos(valores.reduce((t, v) => t + v.venta, 0)),
-    bajoStock: activos.filter((p) => nivelProducto(p) !== "ok").length,
+    bajoStock: activos.filter((p) => nivelProducto(p) === "critico").length,
     margenPromedio: conCosto.length
       ? Math.round(
           conCosto.reduce((t, p) => t + ((p.precio - p.costo!) / p.precio) * 100, 0) /

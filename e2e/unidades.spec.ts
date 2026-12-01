@@ -25,7 +25,7 @@ test.describe("Productos por metro, yarda, pliego…", () => {
     await expect(comprobante.getByText("3 yardas × Q 6.00")).toBeVisible();
   });
 
-  test("Oscar crea un producto por metro; el stock ideal explica el semáforo y tiene tope", async ({
+  test("Oscar crea un producto por metro y define cuándo le avisa el semáforo", async ({
     page,
   }) => {
     await entrar(page, "oscar");
@@ -53,11 +53,26 @@ test.describe("Productos por metro, yarda, pliego…", () => {
     await expect(page.getByText("0 metros sueltos · 1 rollo").first()).toBeVisible();
     await expect(page.getByText("Rollo de 305 metros").first()).toBeVisible();
 
-    // Simple: el stock ideal no deja escribir más de 6 cifras y explica el semáforo.
+    // Semáforo: Oscar pone desde cuántas es bajo y medio (con tope de 6 cifras).
     await page.getByRole("button", { name: "Nuevo producto" }).click();
-    await expect(d.getByText(/verde arriba de la mitad/)).toBeVisible();
-    await d.getByLabel("Stock ideal").fill("165165151515");
-    await expect(d.getByLabel("Stock ideal")).toHaveValue("165165");
+    await expect(d.getByLabel("Stock bajo")).toHaveValue("7");
+    await expect(d.getByLabel("Stock medio")).toHaveValue("20");
+    await d.getByLabel("Stock medio").fill("165165151515");
+    await expect(d.getByLabel("Stock medio")).toHaveValue("165165");
+    await d.getByLabel("Nombre del producto").fill("Mouse USB");
+    await d.getByLabel("Precio de venta (Q)").fill("60");
+    await d.getByLabel("Stock inicial").fill("10");
+    await d.getByLabel("Stock bajo").fill("5");
+    await d.getByLabel("Stock medio").fill("5");
+    await d.getByRole("button", { name: "Agregar producto" }).click();
+    await expect(d.getByText("El stock medio debe ser mayor que el stock bajo")).toBeVisible();
+    await d.getByLabel("Stock medio").fill("12");
+    await expect(d.getByText("Stock alto: más de 12 unidades")).toBeVisible();
+    await d.getByRole("button", { name: "Agregar producto" }).click();
+    await expect(page.getByText("Mouse USB agregado")).toBeVisible();
+    // 10 unidades: medio (naranja), y se ve desde cuántas avisa.
+    const fila = page.getByRole("row", { name: /Mouse USB/ });
+    await expect(fila.getByText("Bajo con 5 · medio con 12")).toBeVisible();
   });
 });
 

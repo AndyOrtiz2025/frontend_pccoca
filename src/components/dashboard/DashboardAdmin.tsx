@@ -1,5 +1,6 @@
 "use client";
 
+import { nombreNivel } from "@/lib/stock";
 import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -224,9 +225,7 @@ export function DashboardAdmin({
                     <span className="text-small text-ink-muted tabular">
                       {p.unidades} {p.unidades === 1 ? "unidad" : "unidades"}
                     </span>
-                    <Chip tono={TONO[p.nivel]}>
-                      {p.unidades <= 0 ? "Agotado" : p.nivel === "critico" ? "Crítico" : "Bajo"}
-                    </Chip>
+                    <Chip tono={TONO[p.nivel]}>{nombreNivel(p.nivel, p.unidades)}</Chip>
                   </li>
                 ))}
               </ul>

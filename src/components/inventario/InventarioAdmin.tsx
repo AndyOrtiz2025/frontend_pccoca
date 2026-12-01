@@ -115,7 +115,7 @@ export function InventarioAdmin({
 
   const filtro: Record<Pestana, (p: Producto) => boolean> = {
     todos: (p) => p.activo,
-    bajo: (p) => p.activo && nivelProducto(p) !== "ok",
+    bajo: (p) => p.activo && nivelProducto(p) === "critico",
     fraccionables: (p) => p.activo && !!p.fraccionable,
     consumo: (p) => p.activo && p.aplicaConsumoInterno,
     inactivos: (p) => !p.activo,
@@ -479,10 +479,8 @@ function FilaProducto({
 }) {
   const margen = calcularMargen(p.precio, p.costo);
   const nivel = nivelProducto(p);
-  const referencia =
-    p.stock.tipo === "simple"
-      ? `de ${p.stock.referencia}`
-      : `de ${cantidadCon(p, "paquete", p.stock.referenciaPaquetes)}`;
+  // Debajo del stock: desde cuántas avisa el semáforo (lo define Paola u Oscar).
+  const referencia = `Bajo con ${p.alerta.bajo} · medio con ${p.alerta.medio}`;
   const accion =
     "flex size-8 items-center justify-center rounded-sm text-ink-muted hover:bg-gray-100 hover:text-navy-900 [&_svg]:size-4";
 
@@ -509,7 +507,7 @@ function FilaProducto({
               {p.nombre}
               {!p.activo && <Chip>Inactivo</Chip>}
               {nivel === "critico" && p.activo && (
-                <Chip tono="bg-stock-out-bg text-stock-out-text">Crítico</Chip>
+                <Chip tono="bg-stock-out-bg text-stock-out-text">Stock bajo</Chip>
               )}
             </p>
             <p className="text-small text-ink-muted">

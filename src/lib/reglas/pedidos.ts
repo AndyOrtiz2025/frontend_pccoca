@@ -1,4 +1,4 @@
-import { nivelProducto } from "@/lib/reglas/inventario";
+import { nivelProducto, unidadesDisponibles } from "@/lib/reglas/inventario";
 import type { EstadoPedido, LineaPedido, Pedido, SugerenciaPedido } from "@/types/pedido";
 import type { Categoria, Presentacion, Producto } from "@/types/producto";
 
@@ -54,12 +54,15 @@ export function sugerirPedido(
       const nivel = nivelProducto(p);
       if (nivel === "ok") return [];
       const s = p.stock;
+      // Se sugiere lo que falta para volver a verde con holgura: el doble del "medio".
+      const objetivo = p.alerta.medio * 2;
       if (s.tipo === "fraccionable") {
+        const u = p.fraccionable?.unidadesPorPaquete ?? 1;
         return [
           {
             productoId: p.id,
             presentacion: "paquete",
-            cantidad: Math.max(1, s.referenciaPaquetes - s.paquetes),
+            cantidad: Math.max(1, Math.ceil((objetivo - unidadesDisponibles(s, u)) / u)),
             nivel,
             agotado: s.paquetes === 0 && s.sueltas === 0,
           },
@@ -69,7 +72,7 @@ export function sugerirPedido(
         {
           productoId: p.id,
           presentacion: "unidad",
-          cantidad: Math.max(1, s.referencia - s.disponible),
+          cantidad: Math.max(1, objetivo - s.disponible),
           nivel,
           agotado: s.disponible === 0,
         },

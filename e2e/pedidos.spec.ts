@@ -85,7 +85,8 @@ test.describe("Pedidos a proveedores", () => {
     await expect(m.getByText("Se crea con stock 0")).toBeVisible();
     await m.getByLabel("Costo de compra por unidad (Q)").fill("8");
     await m.getByLabel("Precio de venta (Q)").fill("12");
-    await m.getByLabel("Stock ideal (en unidades)").fill("20");
+    await m.getByLabel("Stock bajo").fill("5");
+    await m.getByLabel("Stock medio").fill("10");
     await m.getByRole("button", { name: "Agregar producto" }).click();
     d = page.getByRole("dialog", { name: /Revisar paquete/ });
     await expect(d.getByLabel("Buenas de Lapicero azul")).toHaveValue("100");

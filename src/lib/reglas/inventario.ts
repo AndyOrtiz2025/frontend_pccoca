@@ -16,11 +16,11 @@ export function unidadesDisponibles(stock: Stock, unidadesPorPaquete = 1): numbe
 }
 
 /** Semáforo de un producto completo (sección 11.1). */
-export function nivelProducto(producto: Pick<Producto, "stock" | "fraccionable">): NivelStock {
-  const { stock } = producto;
-  if (stock.tipo === "simple") return nivelStock(stock.disponible, stock.referencia);
+export function nivelProducto(
+  producto: Pick<Producto, "stock" | "fraccionable" | "alerta">,
+): NivelStock {
   const u = producto.fraccionable?.unidadesPorPaquete ?? 1;
-  return nivelStock(unidadesDisponibles(stock, u), stock.referenciaPaquetes * u);
+  return nivelStock(unidadesDisponibles(producto.stock, u), producto.alerta);
 }
 
 /**

@@ -27,6 +27,7 @@ import { describirStock } from "@/lib/reglas/productos";
 import { productoSchema } from "@/schemas/producto.schema";
 import {
   type Categoria,
+  ALERTA_SUGERIDA,
   ETIQUETA_CATEGORIA,
   type Producto,
   type ProductoParecido,
@@ -133,9 +134,9 @@ export function ModalProducto({
   // ─── Stock ───
   const [stockInicial, setStockInicial] = useState("");
   const [sueltas, setSueltas] = useState("");
-  const [referencia, setReferencia] = useState(
-    p ? txt(p.stock.tipo === "simple" ? p.stock.referencia : p.stock.referenciaPaquetes) : "",
-  );
+  // Semáforo, en unidades: lo define Paola u Oscar (al crear se sugiere bajo 7 y medio 20).
+  const [alertaBajo, setAlertaBajo] = useState(txt((p?.alerta ?? ALERTA_SUGERIDA).bajo));
+  const [alertaMedio, setAlertaMedio] = useState(txt((p?.alerta ?? ALERTA_SUGERIDA).medio));
 
   // ─── Foto ───
   const [foto, setFoto] = useState<File | null>(null);
@@ -245,7 +246,7 @@ export function ModalProducto({
         : undefined,
       stockInicial: p ? 0 : (num(stockInicial) ?? 0),
       sueltasIniciales: !p && porPaquete ? num(sueltas) : undefined,
-      stockReferencia: num(referencia),
+      alerta: { bajo: num(alertaBajo) ?? NaN, medio: num(alertaMedio) ?? NaN },
       proveedorId: proveedorId || undefined,
     };
     const r = productoSchema.safeParse(datos);
@@ -814,12 +815,20 @@ export function ModalProducto({
                     se mueve con compras y mermas, no desde aquí.
                   </span>
                 </p>
-                <CampoEntero
-                  label={`Stock ideal (en ${porPaquete ? paqs : us})`}
-                  hint={AYUDA_STOCK_IDEAL}
-                  valor={referencia}
-                  error={error("stockReferencia")}
-                  onChange={setReferencia}
+                <CamposAlerta
+                  bajo={alertaBajo}
+                  medio={alertaMedio}
+                  onBajo={(v) => {
+                    setAlertaBajo(v);
+                    limpiar("alerta.bajo");
+                  }}
+                  onMedio={(v) => {
+                    setAlertaMedio(v);
+                    limpiar("alerta.medio");
+                  }}
+                  errorBajo={error("alerta.bajo")}
+                  errorMedio={error("alerta.medio")}
+                  unidades={us}
                 />
               </div>
             ) : inicial ? (
@@ -830,51 +839,136 @@ export function ModalProducto({
                     Se crea con stock 0: lo que vino se suma cuando guardes la revisión del pedido.
                   </span>
                 </p>
-                <CampoEntero
-                  label={`Stock ideal (en ${porPaquete ? paqs : us})`}
-                  hint={AYUDA_STOCK_IDEAL}
-                  valor={referencia}
-                  error={error("stockReferencia")}
-                  onChange={setReferencia}
+                <CamposAlerta
+                  bajo={alertaBajo}
+                  medio={alertaMedio}
+                  onBajo={(v) => {
+                    setAlertaBajo(v);
+                    limpiar("alerta.bajo");
+                  }}
+                  onMedio={(v) => {
+                    setAlertaMedio(v);
+                    limpiar("alerta.medio");
+                  }}
+                  errorBajo={error("alerta.bajo")}
+                  errorMedio={error("alerta.medio")}
+                  unidades={us}
                 />
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <CampoEntero
-                  label={
-                    porPaquete
-                      ? `${pluralPaquete(nombrePaq)} sin abrir`
-                      : esUnidad
-                        ? "Stock inicial"
-                        : `Stock inicial (${us})`
-                  }
-                  valor={stockInicial}
-                  error={error("stockInicial")}
-                  onChange={setStockInicial}
+              <div className="flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <CampoEntero
+                    label={
+                      porPaquete
+                        ? `${pluralPaquete(nombrePaq)} sin abrir`
+                        : esUnidad
+                          ? "Stock inicial"
+                          : `Stock inicial (${us})`
+                    }
+                    valor={stockInicial}
+                    error={error("stockInicial")}
+                    onChange={setStockInicial}
+                  />
+                  {porPaquete && (
+                    <CampoEntero
+                      label={esUnidad ? "Unidades sueltas" : `${Us} ${sueltosTxt}`}
+                      valor={sueltas}
+                      error={error("sueltasIniciales")}
+                      onChange={setSueltas}
+                    />
+                  )}
+                </div>
+                <CamposAlerta
+                  bajo={alertaBajo}
+                  medio={alertaMedio}
+                  onBajo={(v) => {
+                    setAlertaBajo(v);
+                    limpiar("alerta.bajo");
+                  }}
+                  onMedio={(v) => {
+                    setAlertaMedio(v);
+                    limpiar("alerta.medio");
+                  }}
+                  errorBajo={error("alerta.bajo")}
+                  errorMedio={error("alerta.medio")}
+                  unidades={us}
                 />
-                {porPaquete ? (
-                  <CampoEntero
-                    label={esUnidad ? "Unidades sueltas" : `${Us} ${sueltosTxt}`}
-                    valor={sueltas}
-                    error={error("sueltasIniciales")}
-                    onChange={setSueltas}
-                  />
-                ) : (
-                  <CampoEntero
-                    label="Stock ideal"
-                    hint={AYUDA_STOCK_IDEAL}
-                    valor={referencia}
-                    error={error("stockReferencia")}
-                    onChange={setReferencia}
-                    placeholder={stockInicial || "Igual al inicial"}
-                  />
-                )}
               </div>
             )}
           </Bloque>
         </div>
       </form>
     </Modal>
+  );
+}
+
+/**
+ * ¿Cuándo te aviso? Paola u Oscar ponen desde cuántas unidades el semáforo es bajo (rojo) y
+ * medio (naranja); arriba de eso es alto (verde).
+ */
+function CamposAlerta({
+  bajo,
+  medio,
+  onBajo,
+  onMedio,
+  errorBajo,
+  errorMedio,
+  unidades,
+}: {
+  bajo: string;
+  medio: string;
+  onBajo: (v: string) => void;
+  onMedio: (v: string) => void;
+  errorBajo?: string;
+  errorMedio?: string;
+  unidades: string;
+}) {
+  const fila = "grid grid-cols-[1fr_96px] items-center gap-2";
+  const punto = "inline-block size-2.5 shrink-0 rounded-full";
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-small font-medium text-ink">¿Cuándo te aviso?</legend>
+      <label className={fila}>
+        <span className="flex items-center gap-2 text-small text-ink">
+          <span aria-hidden className={cn(punto, "bg-stock-out")} />
+          Stock bajo: con estas {unidades} o menos
+        </span>
+        <Input
+          aria-label="Stock bajo"
+          inputMode="numeric"
+          maxLength={6}
+          value={bajo}
+          invalid={!!errorBajo}
+          onChange={(e) => onBajo(soloEntero(e.target.value))}
+          className="tabular"
+        />
+      </label>
+      <label className={fila}>
+        <span className="flex items-center gap-2 text-small text-ink">
+          <span aria-hidden className={cn(punto, "bg-stock-low")} />
+          Stock medio: con estas {unidades} o menos
+        </span>
+        <Input
+          aria-label="Stock medio"
+          inputMode="numeric"
+          maxLength={6}
+          value={medio}
+          invalid={!!errorMedio}
+          onChange={(e) => onMedio(soloEntero(e.target.value))}
+          className="tabular"
+        />
+      </label>
+      <p className="flex items-center gap-2 text-small text-ink-muted">
+        <span aria-hidden className={cn(punto, "bg-stock-ok")} />
+        Stock alto: más de {medio || "…"} {unidades}
+      </p>
+      {(errorBajo || errorMedio) && (
+        <p role="alert" className="text-small text-stock-out">
+          {errorBajo ?? errorMedio}
+        </p>
+      )}
+    </fieldset>
   );
 }
 
@@ -988,10 +1082,6 @@ function CampoDinero({
     </Field>
   );
 }
-
-/** Para el semáforo que ve el empleado (sección 11.1). */
-const AYUDA_STOCK_IDEAL =
-  "Para el semáforo: verde arriba de la mitad, naranja en la mitad o menos, rojo con menos de 5";
 
 function CampoEntero({
   label,

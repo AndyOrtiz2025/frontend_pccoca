@@ -107,7 +107,7 @@ export async function obtenerDashboard(
       unidades: unidadesDisponibles(p.stock, p.fraccionable?.unidadesPorPaquete),
       nivel: nivelProducto(p),
     }))
-    .filter((p) => p.nivel !== "ok")
+    .filter((p) => p.nivel === "critico")
     .sort((x, y) => x.unidades - y.unidades);
 
   return {

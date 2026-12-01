@@ -224,7 +224,7 @@ describe("Pedidos", () => {
         costo: 8,
         aplicaConsumoInterno: false,
         stockInicial: 0,
-        stockReferencia: 20,
+        alerta: { bajo: 5, medio: 10 },
       }),
     );
     const r = await recibir("ped-demo-2", {

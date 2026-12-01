@@ -54,11 +54,24 @@ export interface Fraccionable {
  * Stock del producto.
  * - Simple: un solo contador.
  * - Fraccionable: paquetes cerrados + unidades sueltas del paquete abierto (dos contadores separados).
- * `referencia` es el "total registrado" contra el que se calcula el semáforo (en unidades, o en paquetes).
  */
 export type Stock =
-  | { tipo: "simple"; disponible: number; referencia: number }
-  | { tipo: "fraccionable"; paquetes: number; sueltas: number; referenciaPaquetes: number };
+  | { tipo: "simple"; disponible: number }
+  | { tipo: "fraccionable"; paquetes: number; sueltas: number };
+
+/**
+ * Cuándo avisa el semáforo, en unidades (lo define Paola u Oscar en cada producto):
+ * - Bajo (rojo): con `bajo` unidades o menos (o agotado).
+ * - Medio (naranja): con `medio` unidades o menos.
+ * - Alto (verde): más de `medio`.
+ */
+export interface AlertaStock {
+  bajo: number;
+  medio: number;
+}
+
+/** Valores que se sugieren al crear un producto (Paola u Oscar los cambian). */
+export const ALERTA_SUGERIDA: AlertaStock = { bajo: 7, medio: 20 };
 
 /** Producto completo: lo que ven Paola (Librería/Varios) y Oscar (Tecnología). */
 export interface Producto {
@@ -86,6 +99,8 @@ export interface Producto {
   aplicaConsumoInterno: boolean;
   fraccionable?: Fraccionable;
   stock: Stock;
+  /** Semáforo: desde cuántas unidades es bajo y medio. Dato interno: el Empleado solo ve el color. */
+  alerta: AlertaStock;
   proveedorId?: string;
   activo: boolean;
 }
@@ -96,7 +111,7 @@ export interface Producto {
  */
 export interface ProductoVenta extends Omit<
   Producto,
-  "costo" | "stock" | "fraccionable" | "proveedorId"
+  "costo" | "stock" | "fraccionable" | "proveedorId" | "alerta"
 > {
   fraccionable?: Omit<Fraccionable, "costoPaquete">;
   disponibilidad: {
@@ -109,13 +124,14 @@ export interface ProductoVenta extends Omit<
   };
 }
 
+/** Semáforo: ok = alto (verde), bajo = medio (naranja), critico = bajo o agotado (rojo). */
 export type NivelStock = "ok" | "bajo" | "critico";
 
 export interface ResumenInventario {
   productos: number;
   valorCosto: number;
   valorVenta: number;
-  /** Productos activos en rojo o naranja. */
+  /** Productos activos en rojo (stock bajo o agotado). */
   bajoStock: number;
   /** Margen promedio de los productos con costo (en %). */
   margenPromedio: number | null;
