@@ -6,6 +6,7 @@ import {
   CircleCheck,
   Inbox,
   MessageSquare,
+  StickyNote,
   Tag,
   Undo2,
   type LucideIcon,
@@ -24,6 +25,7 @@ export const ICONO_AVISO: Record<TipoNotificacion, LucideIcon> = {
   recordatorio: AlarmClock,
   caja: Boxes,
   precio: Tag,
+  nota: StickyNote,
 };
 
 export const ETIQUETA_AVISO: Record<TipoNotificacion, string> = {
@@ -36,6 +38,7 @@ export const ETIQUETA_AVISO: Record<TipoNotificacion, string> = {
   recordatorio: "Recordatorios",
   caja: "Cajas en bodega",
   precio: "Precios nuevos",
+  nota: "Notas del mostrador",
 };
 
 /** Ícono, título, detalle, hace cuánto y el punto de "sin leer" (campanita y pestaña). */

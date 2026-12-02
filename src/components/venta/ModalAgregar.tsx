@@ -71,11 +71,44 @@ export function ModalAgregar({
     onClose();
   }
 
+  // Cuántas cajas abrir (el Empleado no ve cuántas hay: si pide de más, el servidor avisa).
+  const [aAbrir, setAAbrir] = useState(1);
   async function abrir() {
     setAbriendo(true);
-    await abrirPaquete(producto.id);
+    if (await abrirPaquete(producto.id, aAbrir)) setAAbrir(1);
     setAbriendo(false);
   }
+  const botonAbrir = (
+    <div className="flex items-center gap-1.5">
+      <Button
+        type="button"
+        size="sm"
+        variant="icon"
+        aria-label={`Abrir menos ${pluralPaquete(nombrePaquete(producto)).toLowerCase()}`}
+        onClick={() => setAAbrir((n) => Math.max(1, n - 1))}
+        disabled={aAbrir <= 1 || abriendo}
+      >
+        <Minus />
+      </Button>
+      <span className="w-6 text-center font-semibold tabular" aria-live="polite">
+        {aAbrir}
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        variant="icon"
+        aria-label={`Abrir más ${pluralPaquete(nombrePaquete(producto)).toLowerCase()}`}
+        onClick={() => setAAbrir((n) => Math.min(99, n + 1))}
+        disabled={abriendo}
+      >
+        <Plus />
+      </Button>
+      <Button size="sm" variant="outline" onClick={abrir} disabled={abriendo}>
+        {abriendo ? <LoaderCircle className="animate-spin" /> : <Boxes />}
+        Abrir {cantidadCon(producto, "paquete", aAbrir)}
+      </Button>
+    </div>
+  );
 
   return (
     <Modal
@@ -216,17 +249,7 @@ export function ModalAgregar({
         )}
 
         {producto.fraccionable && presentacion === "unidad" && d.sinSueltas && (
-          <Alert
-            tone="warning"
-            action={
-              !d.sinPaquetes && (
-                <Button size="sm" variant="secondary" onClick={abrir} disabled={abriendo}>
-                  {abriendo ? <LoaderCircle className="animate-spin" /> : <Boxes />}
-                  Abrir 1 {paquete}
-                </Button>
-              )
-            }
-          >
+          <Alert tone="warning" action={!d.sinPaquetes && botonAbrir}>
             {d.sinPaquetes
               ? `No quedan ${nombreSueltas(producto)} ni ${pluralPaquete(nombrePaquete(producto)).toLowerCase()} sin abrir.`
               : `No quedan ${nombreSueltas(producto)}.`}
@@ -235,10 +258,7 @@ export function ModalAgregar({
         {producto.fraccionable && presentacion === "unidad" && !d.sinSueltas && !d.sinPaquetes && (
           <p className="flex items-center justify-between gap-3 text-small text-ink-muted">
             ¿No alcanza lo que hay suelto?
-            <Button size="sm" variant="outline" onClick={abrir} disabled={abriendo}>
-              {abriendo ? <LoaderCircle className="animate-spin" /> : <Boxes />}
-              Abrir 1 {paquete}
-            </Button>
+            {botonAbrir}
           </p>
         )}
         {producto.fraccionable && presentacion === "paquete" && d.sinPaquetes && (

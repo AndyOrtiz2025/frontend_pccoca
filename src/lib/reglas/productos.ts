@@ -31,9 +31,8 @@ function stockInicial(datos: ProductoInput): Stock {
     return {
       tipo: "fraccionable",
       paquetes: datos.stockInicial,
-      sueltas: datos.fraccionable.vendeCaja
-        ? Math.min(datos.sueltasIniciales ?? 0, datos.fraccionable.unidadesPorPaquete - 1)
-        : (datos.sueltasIniciales ?? 0),
+      // Pueden ser de varias cajas abiertas: se guarda lo que de verdad hay.
+      sueltas: datos.sueltasIniciales ?? 0,
     };
   }
   return { tipo: "simple", disponible: datos.stockInicial };

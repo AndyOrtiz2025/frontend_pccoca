@@ -73,10 +73,26 @@ export function etiquetaPresentacion(p: ConMedidas, presentacion: Presentacion):
   return `Por ${(presentacion === "unidad" ? nombreUnidad(p) : nombrePaquete(p)).toLowerCase()}`;
 }
 
+/** ¿Es femenino? la caja, la bolsa, la unidad, la yarda; el rollo, el paquete, el metro. */
+export function esFemenino(singular: string): boolean {
+  return /(a|d)$/i.test(singular.trim());
+}
+
+/** "la caja", "el rollo", "las bolsas", "los paquetes" (en minúscula, para dentro de una frase). */
+export function conArticulo(singular: string, plural = false): string {
+  const f = esFemenino(singular);
+  const art = plural ? (f ? "las" : "los") : f ? "la" : "el";
+  return `${art} ${(plural ? pluralPaquete(singular) : singular).toLowerCase()}`;
+}
+
+/** Termina un adjetivo según el nombre: completa/completo, cerradas/cerrados. */
+export function concordar(raiz: string, singular: string, plural = false): string {
+  return `${raiz}${esFemenino(singular) ? "a" : "o"}${plural ? "s" : ""}`;
+}
+
 /** "sueltas" o "sueltos" según el nombre: la yarda, la hoja (sueltas); el metro, el pliego (sueltos). */
 export function adjetivoSuelto(singular: string, cantidad: number): string {
-  const femenino = /(a|d)$/i.test(singular.trim());
-  return `suelt${femenino ? "a" : "o"}${cantidad === 1 ? "" : "s"}`;
+  return concordar("suelt", singular, cantidad !== 1);
 }
 
 /** Lo suelto de un fraccionable: "5 sueltas" o "120 metros sueltos". */
@@ -89,4 +105,9 @@ export function sueltasCon(p: ConMedidas, cantidad: number): string {
 export function nombreSueltas(p: ConMedidas): string {
   const u = nombreUnidad(p);
   return `${pluralPaquete(u).toLowerCase()} ${adjetivoSuelto(u, 2)}`;
+}
+
+/** Primera letra en mayúscula ("las cajas" → "Las cajas"). */
+export function capitalizar(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }

@@ -6,7 +6,14 @@ import { Boxes, LoaderCircle, Minus, Plus } from "lucide-react";
 import { Button, Field, Input, Modal, useToast } from "@/components/ui";
 import { useGuardar } from "@/hooks/useGuardar";
 import { postApi } from "@/lib/http";
-import { cantidadCon, nombrePaquete, pluralPaquete } from "@/lib/presentacion";
+import {
+  cantidadCon,
+  capitalizar,
+  conArticulo,
+  concordar,
+  nombrePaquete,
+  pluralPaquete,
+} from "@/lib/presentacion";
 import { describirStock } from "@/lib/reglas/productos";
 import type { Producto } from "@/types/producto";
 
@@ -29,6 +36,7 @@ export function ModalAbrirCajas({
   const { guardando, error, setError, guardar: intentar } = useGuardar();
   const caja = nombrePaquete(p).toLowerCase();
   const cajas = pluralPaquete(nombrePaquete(p)).toLowerCase();
+  const nombre = nombrePaquete(p);
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -73,10 +81,13 @@ export function ModalAbrirCajas({
     >
       <form id="form-abrir-cajas" onSubmit={guardar} noValidate className="flex flex-col gap-4">
         <p className="text-small text-ink-muted">
-          Las {cajas} abiertas pasan al estante: cada {caja} trae{" "}
-          {cantidadCon(p, "unidad", porCaja)}.
+          {capitalizar(conArticulo(nombre, true))} {concordar("abiert", nombre, true)} pasan al
+          estante: cada {caja} trae {cantidadCon(p, "unidad", porCaja)}.
         </p>
-        <Field label={`¿Cuántas ${cajas} abres?`} error={error ?? undefined}>
+        <Field
+          label={`¿${concordar("Cuánt", nombre, true)} ${cajas} abres?`}
+          error={error ?? undefined}
+        >
           {(id, d) => (
             <div className="flex items-center gap-1.5">
               <Button

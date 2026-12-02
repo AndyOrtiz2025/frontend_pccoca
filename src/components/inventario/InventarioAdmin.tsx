@@ -279,7 +279,7 @@ export function InventarioAdmin({
                 ["todos", "Todos"],
                 ["bajo", "Stock bajo"],
                 ["fraccionables", "Fraccionables"],
-                ...(categoria === "libreria" ? [["consumo", "Consumo interno"]] : []),
+                ...(categoria !== "varios" ? [["consumo", "Consumo interno"]] : []),
                 ["inactivos", "Inactivos"],
               ] as [Pestana, string][]
             ).map(([value, label]) => ({ value, label, count: contar(value) }))}

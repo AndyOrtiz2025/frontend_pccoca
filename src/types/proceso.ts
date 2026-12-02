@@ -1,4 +1,4 @@
-import type { Entrada, PagoEntrada } from "./entrada";
+import type { ArchivoAdjunto, Entrada, PagoEntrada } from "./entrada";
 import type { EstadoProceso } from "./estados";
 import type { TipoEquipo } from "./servicio";
 
@@ -12,6 +12,8 @@ export interface NotaProceso {
   autor: string;
   fecha: string;
   texto: string;
+  /** La escribió el mostrador (Empleado) para Paola u Oscar. */
+  delMostrador?: boolean;
 }
 
 /**
@@ -50,6 +52,13 @@ interface ProcesoBase {
   entrega?: { fecha: string; entregadoPor: string };
   /** Paola u Oscar lo quitaron de su historial ("Vaciar historial"). Sigue contando en reportes. */
   archivado?: string;
+  /** Archivos trabajados que Paola u Oscar dejan para entregar al cliente (el mostrador los ve). */
+  archivosEntrega?: ArchivoEntrega[];
+}
+
+export interface ArchivoEntrega extends ArchivoAdjunto {
+  subido: string;
+  por: string;
 }
 
 /** Trámite en proceso que gestiona Paola (sección 9.3). */
@@ -58,6 +67,21 @@ export interface TramiteEnProceso extends ProcesoBase {
   responsable: "paola";
   tramiteId: string;
   tramiteNombre: string;
+  /** El trámite del catálogo lleva tarjeta SAT (lo pone el servidor al listar). */
+  llevaTarjetaSat?: boolean;
+  /** Datos de la tarjeta que llenó Paola. Se guardan hasta que ella los borre. */
+  tarjetaSat?: TarjetaSat;
+}
+
+/** Tarjeta que se le entrega al cliente con sus accesos de la SAT y de su correo. */
+export interface TarjetaSat {
+  nombre: string;
+  nit: string;
+  contrasenaAgencia: string;
+  correo: string;
+  contrasenaCorreo: string;
+  fecha: string;
+  por: string;
 }
 
 /** Servicio técnico en proceso que gestiona Oscar (sección 10.4). */

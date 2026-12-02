@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, LoaderCircle, Plus, Save, X } from "lucide-react";
-import { Button, Field, Input, Modal, Select, useToast } from "@/components/ui";
+import { Button, Field, Input, Modal, Select, Switch, useToast } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { ErrorApi, pedirApi } from "@/lib/http";
 import { normalizar } from "@/lib/reglas/busqueda";
@@ -38,6 +38,7 @@ export function ModalTramite({
   const [requisitos, setRequisitos] = useState<string[]>(t?.requisitos ?? []);
   const [nuevoReq, setNuevoReq] = useState("");
   const [precioForm, setPrecioForm] = useState(() => valoresDePrecio(t?.precio));
+  const [tarjetaSat, setTarjetaSat] = useState(!!t?.tarjetaSat);
   const [errores, setErrores] = useState<Record<string, string | undefined>>({});
   const [guardando, setGuardando] = useState(false);
 
@@ -74,7 +75,7 @@ export function ModalTramite({
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
-    const r = tramiteSchema.safeParse({ nombre, moduloId, requisitos, precio, nota });
+    const r = tramiteSchema.safeParse({ nombre, moduloId, requisitos, precio, nota, tarjetaSat });
     if (!r.success) {
       const nuevos: Record<string, string> = {};
       for (const i of r.error.issues) {
@@ -259,6 +260,22 @@ export function ModalTramite({
             vistaPendiente="Pendiente"
             explicacionPendiente="Al empleado le sale “Pendiente”: el precio se define al cobrar."
             ejemploNota="Ej. Q 35.00 si es solo ratificación · Según vehículo"
+          />
+        </section>
+
+        <section className="flex items-start justify-between gap-4 rounded-md border border-gray-200 px-4 py-3">
+          <div>
+            <h3 className="text-small font-semibold text-ink-strong">Lleva tarjeta SAT</h3>
+            <p className="text-small text-ink-muted">
+              Al terminarlo, Paola llena la tarjeta con el NIT, la contraseña de Agencia Virtual y
+              el correo, y se le entrega al cliente.
+            </p>
+          </div>
+          <Switch
+            checked={tarjetaSat}
+            onChange={setTarjetaSat}
+            label={tarjetaSat ? "Sí" : "No"}
+            className="shrink-0"
           />
         </section>
 

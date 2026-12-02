@@ -42,10 +42,6 @@ test.describe("Productos por metro, yarda, pliego…", () => {
     await expect(d.getByText("Costo por metro")).toBeVisible();
     await d.getByLabel("Precio por rollo (Q)").fill("3050");
     await d.getByLabel("Precio por metro (Q)").fill("10");
-    // Un rollo completo no va como "sueltos": avisa en lugar de cambiarlo sin decir nada.
-    await d.getByLabel("Metros sueltos").fill("305");
-    await d.getByRole("button", { name: "Agregar producto" }).click();
-    await expect(d.getByText(/Deben ser menos de 305/)).toBeVisible();
     await d.getByLabel("Rollos sin abrir").fill("1");
     await d.getByLabel("Metros sueltos").fill("0");
     await d.getByRole("button", { name: "Agregar producto" }).click();

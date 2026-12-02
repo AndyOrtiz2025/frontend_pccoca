@@ -2,6 +2,9 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { ArchivosEntrega } from "./ArchivosEntrega";
+import { NotasProceso } from "./NotasProceso";
+import { TarjetaSatAdmin } from "./TarjetaSat";
 import {
   CircleCheck,
   ClipboardList,
@@ -11,7 +14,6 @@ import {
   Pencil,
   Phone,
   RefreshCw,
-  Send,
   X,
 } from "lucide-react";
 import {
@@ -28,7 +30,6 @@ import {
   Table,
   TBody,
   Td,
-  Textarea,
   Th,
   THead,
   Tr,
@@ -388,7 +389,20 @@ function DetalleProceso({
         )}
       </section>
 
-      <Notas proceso={p} onCambio={onCambio} />
+      {p.tipo === "tramite" && p.llevaTarjetaSat && (
+        <TarjetaSatAdmin key={p.tarjetaSat?.fecha ?? p.id} proceso={p} onCambio={onCambio} />
+      )}
+      <ArchivosEntrega proceso={p} editable onCambio={onCambio} />
+      <NotasProceso
+        proceso={p}
+        titulo="Notas con el mostrador"
+        placeholder={
+          p.tipo === "tramite"
+            ? "Ej. Falta confirmar correo de SAT"
+            : "Ej. Falta el repuesto, llega el jueves"
+        }
+        onCambio={onCambio}
+      />
     </Card>
   );
 }
@@ -494,76 +508,5 @@ function FormCobro({
         </Button>
       </div>
     </form>
-  );
-}
-
-function Notas({ proceso: p, onCambio }: { proceso: EnProceso; onCambio: () => void }) {
-  const manejarError = useErrorApi();
-  const [texto, setTexto] = useState("");
-  const [error, setError] = useState<string>();
-  const [guardando, setGuardando] = useState(false);
-
-  async function agregar(e: FormEvent) {
-    e.preventDefault();
-    if (texto.trim().length < 2) return setError("Escribe la nota");
-    setGuardando(true);
-    try {
-      await postApi(`/api/procesos/${encodeURIComponent(p.id)}/notas`, { texto });
-      setTexto("");
-      onCambio();
-    } catch (err) {
-      // Errores de validación o de regla (ej. "ya dejó Q 25") van junto al campo.
-      if (err instanceof ErrorApi && (err.status === 400 || err.status === 409))
-        setError(err.message);
-      else manejarError(err);
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  return (
-    <section className="border-t border-gray-200 px-5 py-4">
-      <h3 className="mb-2 text-small font-semibold text-ink-muted">Notas para el mostrador</h3>
-      {p.notas.length > 0 && (
-        <ul className="mb-3 flex flex-col gap-2">
-          {p.notas.map((n) => (
-            <li
-              key={`${n.fecha}-${n.texto}`}
-              className="rounded-md border border-gold-200 bg-gold-100 px-3 py-2"
-            >
-              <p className="text-body text-gold-text">{n.texto}</p>
-              <p className="mt-0.5 text-badge text-gold-text/80">
-                {n.autor} · {formatFechaHora(n.fecha)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form onSubmit={agregar} noValidate className="flex flex-col gap-2">
-        <Field label="Nueva nota" error={error}>
-          {(fid, desc) => (
-            <Textarea
-              id={fid}
-              aria-describedby={desc}
-              rows={2}
-              maxLength={300}
-              placeholder={
-                p.tipo === "tramite"
-                  ? "Ej. Falta confirmar correo de SAT"
-                  : "Ej. Falta el repuesto, llega el jueves"
-              }
-              value={texto}
-              onChange={(e) => {
-                setTexto(e.target.value);
-                setError(undefined);
-              }}
-            />
-          )}
-        </Field>
-        <Button type="submit" variant="outline" disabled={guardando} className="self-end">
-          {guardando ? <LoaderCircle className="animate-spin" /> : <Send />} Agregar nota
-        </Button>
-      </form>
-    </section>
   );
 }

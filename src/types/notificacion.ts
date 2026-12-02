@@ -9,7 +9,9 @@ export type TipoNotificacion =
   /** Cajas en bodega: hay que abrir, o ya no quedan y hay que pedir. */
   | "caja"
   /** Entró solo un precio programado. */
-  | "precio";
+  | "precio"
+  /** El mostrador dejó una nota en un trámite o servicio. */
+  | "nota";
 
 export interface Notificacion {
   id: string;

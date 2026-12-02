@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { crearEntradaTramite } from "@/lib/api";
-import { MAX_ARCHIVOS, MAX_BYTES_ARCHIVO } from "@/lib/archivos";
-import { exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
+import { archivosDelFormulario, exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
 import { entradaTramiteSchema } from "@/schemas/entrada.schema";
 import { type ArchivoEntrante } from "@/lib/archivos";
 
@@ -14,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (sesion instanceof NextResponse) return sesion;
 
   let crudo: unknown = null;
-  const archivos: ArchivoEntrante[] = [];
+  let archivos: ArchivoEntrante[] = [];
   const tipo = request.headers.get("content-type") ?? "";
 
   if (tipo.includes("multipart/form-data")) {
@@ -25,20 +24,9 @@ export async function POST(request: NextRequest) {
     } catch {
       crudo = null;
     }
-    const files = form.getAll("archivos").filter((f): f is File => f instanceof File);
-    if (files.length > MAX_ARCHIVOS) {
-      return NextResponse.json(
-        { error: `Máximo ${MAX_ARCHIVOS} archivos por entrada` },
-        { status: 400 },
-      );
-    }
-    for (const f of files) {
-      // Se revisa el tamaño ANTES de leer el archivo a memoria.
-      if (f.size > MAX_BYTES_ARCHIVO) {
-        return NextResponse.json({ error: `${f.name}: pesa más de 5 MB` }, { status: 413 });
-      }
-      archivos.push({ nombre: f.name, datos: new Uint8Array(await f.arrayBuffer()) });
-    }
+    const leidos = await archivosDelFormulario(form, "por entrada");
+    if (leidos instanceof NextResponse) return leidos;
+    archivos = leidos;
   } else {
     crudo = await request.json().catch(() => null);
   }

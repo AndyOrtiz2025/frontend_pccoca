@@ -1,4 +1,5 @@
 import "server-only";
+import { MAX_ARCHIVOS, MAX_BYTES_ARCHIVO, type ArchivoEntrante } from "@/lib/archivos";
 import { NextResponse } from "next/server";
 import type { ZodSafeParseResult } from "zod";
 import type { Rol } from "./roles";
@@ -58,4 +59,36 @@ export async function leerJson<T>(
     { error: i?.message ?? "Datos inválidos", campo: i?.path.join(".") },
     { status: 400 },
   );
+}
+
+/**
+ * Archivos de un formulario (multipart, campo "archivos"): hasta `MAX_ARCHIVOS` por vez y se
+ * revisa el tamaño ANTES de leerlos a memoria. Devuelve la respuesta de error si algo no sirve.
+ */
+export async function leerArchivos(request: Request): Promise<ArchivoEntrante[] | NextResponse> {
+  const form = await request.formData().catch(() => null);
+  if (!form) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+  return archivosDelFormulario(form, "por vez");
+}
+
+/** Igual que `leerArchivos`, para un formulario que ya se leyó (ej. con datos y archivos). */
+export async function archivosDelFormulario(
+  form: FormData,
+  limite: string,
+): Promise<ArchivoEntrante[] | NextResponse> {
+  const files = form.getAll("archivos").filter((f): f is File => f instanceof File);
+  if (files.length > MAX_ARCHIVOS) {
+    return NextResponse.json(
+      { error: `Máximo ${MAX_ARCHIVOS} archivos ${limite}` },
+      { status: 400 },
+    );
+  }
+  const archivos: ArchivoEntrante[] = [];
+  for (const f of files) {
+    if (f.size > MAX_BYTES_ARCHIVO) {
+      return NextResponse.json({ error: `${f.name}: pesa más de 5 MB` }, { status: 413 });
+    }
+    archivos.push({ nombre: f.name, datos: new Uint8Array(await f.arrayBuffer()) });
+  }
+  return archivos;
 }

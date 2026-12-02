@@ -23,6 +23,11 @@ export interface Tramite {
   precio: Precio;
   /** Desactivado: ya no le sale al empleado; los trámites en proceso siguen. Nunca se borra. */
   activo?: boolean;
+  /**
+   * Al terminarlo se entrega la tarjeta SAT (NIT, contraseña de Agencia Virtual y correo).
+   * Ej. Recuperación de agencia virtual y Recuperación de contraseña.
+   */
+  tarjetaSat?: boolean;
 }
 
 /** Cada vez que cambia un precio del catálogo: quién, cuándo, de cuánto a cuánto. */

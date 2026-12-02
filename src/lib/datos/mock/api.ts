@@ -2,7 +2,13 @@ import "server-only";
 import { MAX_BYTES_FOTO, type ArchivoEntrante } from "@/lib/archivos";
 import { ProductoParecidoError, ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 import type { Rol } from "@/lib/auth/roles";
-import { detectarTipo, MAX_ARCHIVOS, MAX_BYTES_ARCHIVO, nombreSeguro } from "@/lib/archivos";
+import {
+  detectarTipo,
+  MAX_ARCHIVOS,
+  MAX_BYTES_ARCHIVO,
+  nombreSeguro,
+  prepararArchivos,
+} from "@/lib/archivos";
 import { formatQ } from "@/lib/format";
 import { almacen } from "@/lib/mocks/store";
 import { centavos } from "@/lib/reglas/dinero";
@@ -16,7 +22,13 @@ import {
 } from "@/lib/reglas/procesos";
 import { resumenVentasDelDia } from "@/lib/reglas/resumen";
 import { resumenDevolucionesHoy } from "@/lib/reglas/devoluciones";
-import { abrirPaquete, aVistaEmpleado, descontarStock } from "@/lib/reglas/inventario";
+import {
+  abrirPaquete,
+  aVistaEmpleado,
+  descontarStock,
+  StockInsuficienteError,
+} from "@/lib/reglas/inventario";
+import { concordar, nombrePaquete, pluralPaquete } from "@/lib/presentacion";
 import {
   aplicarEdicion,
   crearDesdeFormulario,
@@ -44,6 +56,7 @@ import type {
   ResumenPedido,
 } from "@/types/pedido";
 import type { DevolucionInput } from "@/schemas/devolucion.schema";
+import type { TarjetaSatInput } from "@/schemas/proceso.schema";
 import type { CargoInput, CuentaInput, EditarCargoInput } from "@/schemas/pendiente.schema";
 import type { TramiteInput } from "@/schemas/tramite.schema";
 import { idModulo, mismoPrecio, precioDesdeFormulario } from "@/lib/reglas/tramites";
@@ -109,7 +122,14 @@ import type {
   ActividadPendiente,
 } from "@/types/pendiente";
 import type { EstadoProceso } from "@/types/estados";
-import type { EnProceso, Historial, ServicioEnProceso, TramiteEnProceso } from "@/types/proceso";
+import type {
+  ArchivoEntrega,
+  EnProceso,
+  TarjetaSat,
+  Historial,
+  ServicioEnProceso,
+  TramiteEnProceso,
+} from "@/types/proceso";
 import type { Categoria, Producto, ProductoVenta, Subcategoria } from "@/types/producto";
 import { servicioActivo, type ServicioTecnico } from "@/types/servicio";
 import {
@@ -1514,6 +1534,7 @@ export async function crearTramite(rol: Rol, datos: TramiteInput): Promise<Trami
     nombre: datos.nombre,
     requisitos: datos.requisitos,
     precio: precioDesdeFormulario(datos),
+    ...(datos.tarjetaSat && { tarjetaSat: true }),
   };
   almacen().tramites.push(tramite);
   return tramite;
@@ -1547,6 +1568,7 @@ export async function editarTramite(
     nombre: datos.nombre,
     requisitos: datos.requisitos,
     precio,
+    tarjetaSat: datos.tarjetaSat || undefined,
   });
   return tramite;
 }
@@ -1641,7 +1663,43 @@ export async function obtenerProcesos(rol: Rol): Promise<EnProceso[]> {
   const activos = almacen()
     .procesos.filter((p) => p.estado !== "entregado")
     .sort((a, b) => b.fechaIngreso.localeCompare(a.fechaIngreso));
-  return rol === "empleado" ? activos : activos.filter((p) => p.responsable === rol);
+  const lista = rol === "empleado" ? activos : activos.filter((p) => p.responsable === rol);
+  return lista.map(conTarjeta);
+}
+
+/** Marca los trámites cuyo catálogo pide tarjeta SAT (copia: no toca lo guardado). */
+function conTarjeta(p: EnProceso): EnProceso {
+  return p.tipo === "tramite" && lleva(p) ? { ...p, llevaTarjetaSat: true } : p;
+}
+
+const lleva = (p: TramiteEnProceso) =>
+  !!almacen().tramites.find((t) => t.id === p.tramiteId)?.tarjetaSat;
+
+/**
+ * Paola llena la tarjeta SAT (solo en trámites que la llevan). Se puede corregir mientras
+ * el trámite no se haya entregado.
+ */
+export async function guardarTarjetaSat(
+  rol: Rol,
+  id: string,
+  datos: TarjetaSatInput,
+  usuario: string,
+  ahora = new Date(),
+): Promise<TarjetaSat> {
+  const proceso = procesoPropio(rol, id);
+  if (proceso.tipo !== "tramite" || !lleva(proceso)) {
+    throw new ReglaNegocioError("Este trámite no lleva tarjeta SAT");
+  }
+  proceso.tarjetaSat = { ...datos, fecha: ahora.toISOString(), por: usuario };
+  return proceso.tarjetaSat;
+}
+
+/** Paola borra los datos de la tarjeta cuando ya no se usan (también después de entregar). */
+export async function borrarTarjetaSat(rol: Rol, id: string): Promise<void> {
+  exigirPaola(rol);
+  const proceso = almacen().procesos.find((p) => p.id === id && p.tipo === "tramite");
+  if (!proceso) throw new ReglaNegocioError("Ese trámite ya no existe");
+  delete (proceso as TramiteEnProceso).tarjetaSat;
 }
 
 /**
@@ -1813,6 +1871,7 @@ export async function abrirPaqueteProducto(
   productoId: string,
   usuario: string,
   cantidad = 1,
+  rol?: Rol,
 ): Promise<ProductoVenta> {
   const a = almacen();
   const producto = a.productos.find((p) => p.id === productoId);
@@ -1824,6 +1883,13 @@ export async function abrirPaqueteProducto(
       cantidad,
     );
   } catch (e) {
+    // El Empleado no ve cuántas cajas hay en bodega: mensaje sin números.
+    if (rol === "empleado" && e instanceof StockInsuficienteError) {
+      const nombre = nombrePaquete(producto);
+      throw new ReglaNegocioError(
+        `No hay ${concordar("tant", nombre, true)} ${pluralPaquete(nombre).toLowerCase()} ${concordar("cerrad", nombre, true)}, prueba con menos`,
+      );
+    }
     throw new ReglaNegocioError((e as Error).message);
   }
   a.conversiones.push({
@@ -1948,14 +2014,54 @@ export async function crearEntradaServicio(
  * Descargar un archivo de una entrada de trámite. Solo Paola: son documentos personales
  * de los clientes (DPI, recibos).
  */
+/**
+ * Descargar un archivo. Los de entradas y clientes, solo Paola. Los "para entregar" de un
+ * trámite o servicio: su responsable y el mostrador (los entrega al cliente).
+ */
 export async function obtenerArchivo(
   rol: Rol,
   id: string,
 ): Promise<{ meta: ArchivoAdjunto; datos: Uint8Array }> {
-  if (rol !== "paola") throw new SinPermisoError();
-  const archivo = almacen().archivos.get(id);
+  const a = almacen();
+  const deProceso = a.procesos.find((p) => p.archivosEntrega?.some((x) => x.id === id));
+  const puede = deProceso ? rol === "empleado" || rol === deProceso.responsable : rol === "paola";
+  if (!puede) throw new SinPermisoError();
+  const archivo = a.archivos.get(id);
   if (!archivo) throw new ReglaNegocioError("El archivo no existe");
   return archivo;
+}
+
+/** Máximo de archivos para entregar por trámite o servicio. */
+export const MAX_ARCHIVOS_ENTREGA = 10;
+
+/** Paola (trámites) u Oscar (servicios) suben lo que trabajaron para entregarlo al cliente. */
+export async function subirArchivosProceso(
+  rol: Rol,
+  id: string,
+  entrantes: ArchivoEntrante[],
+  usuario: string,
+  ahora = new Date(),
+): Promise<ArchivoEntrega[]> {
+  const proceso = procesoPropio(rol, id);
+  if (proceso.entrega) throw new ReglaNegocioError("Ese trámite o servicio ya se entregó");
+  const actuales = proceso.archivosEntrega ?? [];
+  if (actuales.length + entrantes.length > MAX_ARCHIVOS_ENTREGA) {
+    throw new ReglaNegocioError(`Máximo ${MAX_ARCHIVOS_ENTREGA} archivos por trámite o servicio`);
+  }
+  const nuevos = prepararArchivos(entrantes, () => `AR-${crypto.randomUUID()}`);
+  const metas = nuevos.map((n) => ({ ...n.meta, subido: ahora.toISOString(), por: usuario }));
+  const a = almacen();
+  nuevos.forEach((n, i) => a.archivos.set(n.meta.id, { meta: metas[i]!, datos: n.datos }));
+  proceso.archivosEntrega = [...actuales, ...metas];
+  return metas;
+}
+
+export async function quitarArchivoProceso(rol: Rol, id: string, archivoId: string) {
+  const proceso = procesoPropio(rol, id);
+  const antes = proceso.archivosEntrega ?? [];
+  if (!antes.some((x) => x.id === archivoId)) throw new ReglaNegocioError("El archivo no existe");
+  proceso.archivosEntrega = antes.filter((x) => x.id !== archivoId);
+  almacen().archivos.delete(archivoId);
 }
 
 /**
@@ -2090,8 +2196,20 @@ export async function agregarNotaProceso(
   texto: string,
   ahora = new Date(),
 ): Promise<EnProceso> {
-  const proceso = procesoPropio(rol, id);
-  proceso.notas.push({ autor, fecha: ahora.toISOString(), texto: texto.trim() });
+  // El mostrador puede escribir en cualquier trámite o servicio que no se haya entregado.
+  const proceso = rol === "empleado" ? procesoDelMostrador(id) : procesoPropio(rol, id);
+  proceso.notas.push({
+    autor,
+    fecha: ahora.toISOString(),
+    texto: texto.trim(),
+    ...(rol === "empleado" && { delMostrador: true }),
+  });
+  return proceso;
+}
+
+function procesoDelMostrador(id: string): EnProceso {
+  const proceso = almacen().procesos.find((p) => p.id === id && !p.entrega);
+  if (!proceso) throw new ReglaNegocioError("Ese trámite o servicio ya no está en proceso");
   return proceso;
 }
 

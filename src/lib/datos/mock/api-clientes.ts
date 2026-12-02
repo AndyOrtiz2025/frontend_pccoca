@@ -1,6 +1,6 @@
 import "server-only";
 import type { Rol } from "@/lib/auth/roles";
-import { detectarTipo, MAX_BYTES_ARCHIVO, nombreSeguro } from "@/lib/archivos";
+import { prepararArchivos } from "@/lib/archivos";
 import { almacen } from "@/lib/mocks/store";
 import {
   coincideCliente,
@@ -264,24 +264,12 @@ export async function subirArchivosCliente(
 ): Promise<ArchivoCliente[]> {
   exigirPaola(rol);
   const c = clienteEditable(id);
-  if (entrantes.length === 0) throw new ReglaNegocioError("Elige al menos un archivo");
   if (c.archivos.length + entrantes.length > MAX_ARCHIVOS_CLIENTE)
     throw new ReglaNegocioError(`Máximo ${MAX_ARCHIVOS_CLIENTE} archivos por cliente`);
-  const nuevos = entrantes.map((e) => {
-    const nombre = nombreSeguro(e.nombre);
-    if (e.datos.byteLength > MAX_BYTES_ARCHIVO)
-      throw new ReglaNegocioError(`${nombre}: pesa más de 5 MB`);
-    const tipo = detectarTipo(e.datos);
-    if (!tipo) throw new ReglaNegocioError(`${nombre}: solo se aceptan PDF, JPG, PNG o WEBP`);
-    const meta: ArchivoCliente = {
-      id: nuevoId("AR"),
-      nombre,
-      tipo,
-      tamano: e.datos.byteLength,
-      subido: ahora.toISOString(),
-    };
-    return { meta, datos: e.datos };
-  });
+  const nuevos = prepararArchivos(entrantes, () => nuevoId("AR")).map((n) => ({
+    datos: n.datos,
+    meta: { ...n.meta, subido: ahora.toISOString() } as ArchivoCliente,
+  }));
   const a = almacen();
   for (const n of nuevos) {
     // Mismo depósito que los archivos de entradas: se descargan por /api/archivos/[id] (solo Paola).

@@ -8,18 +8,14 @@ import {
   ArrowLeft,
   Ban,
   Copy,
-  Download,
   Eye,
   EyeOff,
-  FileImage,
-  FileText,
   KeyRound,
   LoaderCircle,
   Pencil,
   Plus,
   RotateCcw,
   StickyNote,
-  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -28,6 +24,7 @@ import {
   Card,
   Chip,
   Confirmar,
+  ListaArchivos,
   SubirArchivos,
   Textarea,
   useToast,
@@ -65,12 +62,6 @@ const TEXTO_QUITAR = {
   archivo: "el archivo",
   nota: "la nota",
 };
-
-function tamano(bytes: number) {
-  return bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 /** Pantalla 25-B: ficha del cliente con sus datos, contraseñas, archivos y notas. */
 export function FichaCliente({
@@ -421,42 +412,15 @@ export function FichaCliente({
             <h3 className="text-body font-semibold text-ink-strong">Archivos</h3>
           </div>
           {c.archivos.length > 0 && (
-            <ul
-              aria-label="Archivos del cliente"
-              className="divide-y divide-gray-200 border-t border-gray-200"
-            >
-              {c.archivos.map((a) => {
-                const Icono = a.tipo === "application/pdf" ? FileText : FileImage;
-                return (
-                  <li key={a.id} className="flex items-center gap-3 px-5 py-2.5">
-                    <Icono className="size-4 shrink-0 text-navy-900" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-body text-ink-strong">{a.nombre}</p>
-                      <p className="text-small text-ink-muted">
-                        {tamano(a.tamano)} · {formatFecha(a.subido)}
-                      </p>
-                    </div>
-                    <a
-                      href={`/api/archivos/${encodeURIComponent(a.id)}`}
-                      aria-label={`Descargar ${a.nombre}`}
-                      className="flex size-7 items-center justify-center rounded-sm border border-gray-300 bg-white text-ink-muted hover:text-navy-900"
-                    >
-                      <Download className="size-4" />
-                    </a>
-                    {editable && (
-                      <Button
-                        variant="icon"
-                        size="sm"
-                        aria-label={`Quitar ${a.nombre}`}
-                        onClick={() => setQuitar({ tipo: "archivo", id: a.id, nombre: a.nombre })}
-                      >
-                        <Trash2 />
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <ListaArchivos
+              archivos={c.archivos}
+              etiqueta="Archivos del cliente"
+              onQuitar={
+                editable
+                  ? (a) => setQuitar({ tipo: "archivo", id: a.id, nombre: a.nombre })
+                  : undefined
+              }
+            />
           )}
           {editable ? (
             <div className="flex flex-col gap-2 px-5 pt-3 pb-5">

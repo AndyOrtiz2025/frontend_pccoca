@@ -33,6 +33,7 @@ export const TRAMITES_DEMO: Tramite[] = [
     nombre: "Recuperación de agencia virtual",
     requisitos: [DPI, LUZ, "Correo electrónico", "Número de teléfono", "Video de recuperación"],
     precio: { monto: 80, nota: "Q 100.00 con actualización de NIT" },
+    tarjetaSat: true,
   },
   {
     id: "sat-traspaso",

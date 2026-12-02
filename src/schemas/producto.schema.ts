@@ -183,17 +183,8 @@ export const productoSchema = z
         message: "El código de la caja debe ser distinto al de la unidad",
       });
     }
-    const porPaquete = p.fraccionable?.unidadesPorPaquete;
-    // Si la caja no se vende, lo del estante puede ser de varias cajas abiertas (48 de 2 cajas).
-    if (porPaquete && p.fraccionable?.vendeCaja && (p.sueltasIniciales ?? 0) >= porPaquete) {
-      // Antes se recortaba sin avisar (305 de un rollo de 305 quedaba en 304).
-      const paq = (p.fraccionable?.nombrePaquete || "paquete").toLowerCase();
-      ctx.addIssue({
-        code: "custom",
-        path: ["sueltasIniciales"],
-        message: `Deben ser menos de ${porPaquete}: si está completo, cuéntalo como ${paq} sin abrir`,
-      });
-    }
+    // Lo suelto puede ser de varias cajas abiertas (2 cajas de lápices abiertas: 15 sueltos),
+    // se venda o no la caja completa: no hay límite.
     if (p.aplicaConsumoInterno && p.categoria === "varios") {
       ctx.addIssue({
         code: "custom",
