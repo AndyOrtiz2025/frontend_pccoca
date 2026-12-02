@@ -22,7 +22,8 @@ import {
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { diaDeGuatemala, formatFechaHora, haceCuanto } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
-import { postApi } from "@/lib/http";
+import { pedirApi, postApi } from "@/lib/http";
+import { BotonDescargarTarjeta } from "./TarjetaSat";
 import { describirProceso } from "@/lib/reglas/procesos";
 import type { Entrada } from "@/types/entrada";
 import type { Historial } from "@/types/proceso";
@@ -50,6 +51,17 @@ export function HistorialProcesos({ historial }: { historial: Historial }) {
   const [confirmando, setConfirmando] = useState(false);
   const { entregados, descartadas, ultimoVaciado } = historial;
   const total = entregados.length + descartadas.length;
+  // Tarjetas SAT guardadas: se pueden volver a descargar y Paola las borra cuando ya no sirven.
+  const conTarjeta = entregados.some((p) => p.tipo === "tramite" && p.tarjetaSat);
+  async function borrarTarjeta(id: string) {
+    try {
+      await pedirApi("DELETE", `/api/procesos/${encodeURIComponent(id)}/tarjeta`);
+      toast("Se borraron los datos de la tarjeta", "success");
+      router.refresh();
+    } catch (e) {
+      manejarError(e);
+    }
+  }
 
   async function vaciar() {
     try {
@@ -114,6 +126,7 @@ export function HistorialProcesos({ historial }: { historial: Historial }) {
                 <Th>Entregado</Th>
                 <Th>Entregó</Th>
                 <Th numeric>Cobrado</Th>
+                {conTarjeta && <Th>Tarjeta SAT</Th>}
               </tr>
             </THead>
             <TBody>
@@ -130,6 +143,25 @@ export function HistorialProcesos({ historial }: { historial: Historial }) {
                   <Td numeric className="whitespace-nowrap">
                     {p.cobro ? formatQ(p.cobro.total) : <Chip>Sin precio</Chip>}
                   </Td>
+                  {conTarjeta && (
+                    <Td>
+                      {p.tipo === "tramite" && p.tarjetaSat ? (
+                        <div className="flex items-center gap-1.5">
+                          <BotonDescargarTarjeta tarjeta={p.tarjetaSat} />
+                          <Button
+                            variant="icon"
+                            aria-label={`Borrar datos de la tarjeta de ${p.cliente.nombre}`}
+                            title="Borrar datos de la tarjeta"
+                            onClick={() => borrarTarjeta(p.id)}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-ink-muted">—</span>
+                      )}
+                    </Td>
+                  )}
                 </Tr>
               ))}
             </TBody>

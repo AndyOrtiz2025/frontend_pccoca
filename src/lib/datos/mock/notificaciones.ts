@@ -168,6 +168,21 @@ function avisosDe(rol: Rol, usuario: string, ahora: Date): Omit<Notificacion, "l
       href: `${base}/comentarios`,
       _leida: !!c.visto,
     }));
+  // Notas que el mostrador dejó en sus trámites o servicios (que todavía no se entregan).
+  const notasMostrador = a.procesos
+    .filter((p) => p.responsable === rol && !p.entrega)
+    .flatMap((p) =>
+      p.notas
+        .filter((n) => n.delMostrador)
+        .map((n) => ({
+          id: `nota-${p.id}-${n.fecha}`,
+          tipo: "nota" as const,
+          titulo: `${n.autor} dejó una nota: ${p.cliente.nombre}`,
+          detalle: n.texto.length > 80 ? `${n.texto.slice(0, 80)}…` : n.texto,
+          fecha: n.fecha,
+          href: rol === "paola" ? "/paola/tramites/en-proceso" : "/oscar/servicios/en-proceso",
+        })),
+    );
   const devoluciones = a.devoluciones
     .map((d) => {
       const mias = d.devuelto.filter((l) => {
@@ -234,6 +249,7 @@ function avisosDe(rol: Rol, usuario: string, ahora: Date): Omit<Notificacion, "l
   return [
     ...entradas,
     ...comentarios,
+    ...notasMostrador,
     ...devoluciones,
     ...agotados,
     ...avisosCaja(rol, categorias),

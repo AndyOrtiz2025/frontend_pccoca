@@ -44,6 +44,8 @@ export const tramiteSchema = z.object({
     .max(160, { error: "Máximo 160 caracteres" })
     .transform((v) => v || undefined)
     .optional(),
+  /** Al terminarlo se entrega la tarjeta SAT. */
+  tarjetaSat: z.boolean().default(false),
 });
 export type TramiteInput = z.infer<typeof tramiteSchema>;
 

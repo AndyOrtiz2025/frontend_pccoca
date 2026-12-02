@@ -15,7 +15,7 @@ import { useToast } from "@/components/ui";
 import { useLectorCodigoBarras } from "@/hooks/useLectorCodigoBarras";
 import { useClaveIdempotencia } from "@/hooks/useClaveIdempotencia";
 import { useErrorApi } from "@/hooks/useErrorApi";
-import { nombrePaquete, nombreSueltas, pluralPaquete } from "@/lib/presentacion";
+import { cantidadCon, nombrePaquete, nombreSueltas, pluralPaquete } from "@/lib/presentacion";
 import { postApi } from "@/lib/http";
 import {
   agregarLinea,
@@ -46,7 +46,8 @@ interface VentaValue {
   vaciar: () => void;
   /** Registra la venta en el servidor (con su vale, si hay). Devuelve `true` si se guardó. */
   confirmar: (vale?: ValeDescuento) => Promise<boolean>;
-  abrirPaquete: (productoId: string) => Promise<boolean>;
+  /** Abre `cantidad` cajas cerradas (1 si no se dice). */
+  abrirPaquete: (productoId: string, cantidad?: number) => Promise<boolean>;
   /** Actualiza el semáforo de productos que cambiaron de stock (ej. tras una devolución). */
   actualizarProductos: (cambiados: ProductoVenta[]) => void;
   /** Vuelve a pedir el catálogo (productos nuevos, precios o stock que cambiaron Paola u Oscar). */
@@ -201,15 +202,16 @@ export function VentaProvider({ usuario, productosIniciales, children }: VentaPr
       agregar: (linea) => carritoStore.set(agregarLinea(carritoStore.get(), linea)),
       cambiar: (i, cantidad) => carritoStore.set(cambiarCantidad(carritoStore.get(), i, cantidad)),
       vaciar: () => carritoStore.set([]),
-      abrirPaquete: async (productoId) => {
+      abrirPaquete: async (productoId, cantidad = 1) => {
         try {
           const { producto } = await postApi<{ producto: ProductoVenta }>(
             `/api/productos/${encodeURIComponent(productoId)}/abrir-paquete`,
+            { cantidad },
           );
           actualizarProductos([producto]);
-          const u = producto.fraccionable?.unidadesPorPaquete ?? 0;
+          const u = (producto.fraccionable?.unidadesPorPaquete ?? 0) * cantidad;
           toast(
-            `Se abrió 1 ${nombrePaquete(producto).toLowerCase()}: ${u} ${nombreSueltas(producto)} disponibles`,
+            `Se ${cantidad === 1 ? "abrió" : "abrieron"} ${cantidadCon(producto, "paquete", cantidad)}: ${u} ${nombreSueltas(producto)} más`,
             "success",
           );
           return true;

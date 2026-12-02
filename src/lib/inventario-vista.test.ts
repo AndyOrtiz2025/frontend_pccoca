@@ -43,6 +43,9 @@ describe("inventario (pantalla 28)", () => {
   });
 
   it("mermas del mes a precio de venta", async () => {
+    // La merma de ejemplo es de hace 7 días: los primeros días del mes cae en el mes pasado.
+    const merma = almacen().movimientos.find((m) => m.id === "M-demo-2")!;
+    merma.fecha = new Date().toISOString();
     const p = await obtenerInventario("paola");
     expect(p.mermas.lista[0]).toMatchObject({ nombre: "Pliego de fomi", cantidad: 2, valor: 30 });
     expect((await obtenerInventario("oscar")).mermas.lista).toEqual([]);

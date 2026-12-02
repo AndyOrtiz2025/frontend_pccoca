@@ -64,6 +64,14 @@ export const marcarEntregado: Contrato<typeof Mock.marcarEntregado> =
   noConectado("marcarEntregado");
 export const moverModuloTramite: Contrato<typeof Mock.moverModuloTramite> =
   noConectado("moverModuloTramite");
+export const subirArchivosProceso: Contrato<typeof Mock.subirArchivosProceso> =
+  noConectado("subirArchivosProceso");
+export const quitarArchivoProceso: Contrato<typeof Mock.quitarArchivoProceso> =
+  noConectado("quitarArchivoProceso");
+export const guardarTarjetaSat: Contrato<typeof Mock.guardarTarjetaSat> =
+  noConectado("guardarTarjetaSat");
+export const borrarTarjetaSat: Contrato<typeof Mock.borrarTarjetaSat> =
+  noConectado("borrarTarjetaSat");
 export const obtenerArchivo: Contrato<typeof Mock.obtenerArchivo> = noConectado("obtenerArchivo");
 export const obtenerContadores: Contrato<typeof Mock.obtenerContadores> =
   noConectado("obtenerContadores");

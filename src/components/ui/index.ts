@@ -16,6 +16,7 @@ export * from "./Modal";
 export * from "./Pagination";
 export * from "./SegmentedControl";
 export * from "./SubirArchivos";
+export * from "./ListaArchivos";
 export * from "./Switch";
 export * from "./Table";
 export * from "./Tabs";

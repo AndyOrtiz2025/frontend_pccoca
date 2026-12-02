@@ -23,3 +23,24 @@ export const cobroSchema = z.object({
 });
 
 export type CobroInput = z.infer<typeof cobroSchema>;
+
+const texto = (que: string, max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1, { error: `Escribe ${que}` })
+    .max(max, { error: `Máximo ${max} caracteres` });
+
+/** Datos de la tarjeta SAT que llena Paola al terminar el trámite. */
+export const tarjetaSatSchema = z.object({
+  nombre: texto("el nombre completo", 60),
+  nit: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^\d{1,12}-?[\dK]$/, { error: "Revisa el NIT (números y, al final, un número o K)" }),
+  contrasenaAgencia: texto("la contraseña de Agencia Virtual", 40),
+  correo: z.email({ error: "Revisa el correo" }).trim().max(60, { error: "Máximo 60 caracteres" }),
+  contrasenaCorreo: texto("la contraseña del correo", 40),
+});
+export type TarjetaSatInput = z.infer<typeof tarjetaSatSchema>;

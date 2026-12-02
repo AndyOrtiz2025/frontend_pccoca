@@ -20,7 +20,15 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
-import { adjetivoSuelto, NOMBRES_PAQUETE, NOMBRES_UNIDAD, pluralPaquete } from "@/lib/presentacion";
+import {
+  adjetivoSuelto,
+  capitalizar,
+  conArticulo,
+  concordar,
+  NOMBRES_PAQUETE,
+  NOMBRES_UNIDAD,
+  pluralPaquete,
+} from "@/lib/presentacion";
 import { centavos } from "@/lib/reglas/dinero";
 import { calcularMargen } from "@/lib/reglas/precios";
 import { describirStock } from "@/lib/reglas/productos";
@@ -88,7 +96,8 @@ export function ModalProducto({
   const manejarError = useErrorApi();
   const p = producto;
   const f = p?.fraccionable;
-  const permiteConsumo = categoria === "libreria";
+  // Librería y Tecnología: hay productos que el negocio usa (hojas, cables, tinta…).
+  const permiteConsumo = categoria !== "varios";
   const permiteMayoreo = categoria !== "tecnologia";
 
   // ─── Datos generales ───
@@ -167,6 +176,8 @@ export function ModalProducto({
   const nombrePaq = (nombreSel === OTRO ? nombreOtro.trim() : nombreSel) || "Paquete";
   const paq = nombrePaq.toLowerCase();
   const paqs = pluralPaquete(nombrePaq).toLowerCase();
+  // "¿También vendes la caja completa?" / "¿También vendes el rollo completo?"
+  const preguntaCaja = `¿También vendes ${conArticulo(nombrePaq)} ${concordar("complet", nombrePaq)}?`;
   const nombreUni = (unidadSel === OTRO ? unidadOtra.trim() : unidadSel) || "Unidad";
   const esUnidad = nombreUni.toLowerCase() === "unidad";
   const u = nombreUni.toLowerCase();
@@ -744,13 +755,11 @@ export function ModalProducto({
               </div>
               {porPaquete && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-small font-medium text-ink">
-                    ¿También vendes la {paq} completa?
-                  </span>
+                  <span className="text-small font-medium text-ink">{preguntaCaja}</span>
                   <SegmentedControl
-                    ariaLabel={`¿También vendes la ${paq} completa?`}
+                    ariaLabel={preguntaCaja}
                     options={[
-                      { value: "si", label: `Sí, también la ${paq}` },
+                      { value: "si", label: `Sí, también ${conArticulo(nombrePaq)}` },
                       { value: "no", label: `No, solo por ${u}` },
                     ]}
                     value={vendeCaja ? "si" : "no"}
@@ -762,7 +771,9 @@ export function ModalProducto({
                   />
                   {!vendeCaja && (
                     <p className="text-small text-ink-muted">
-                      Las {paqs} se guardan cerradas en bodega y se abren para vender por {u}.
+                      {capitalizar(conArticulo(nombrePaq, true))} se guardan{" "}
+                      {concordar("cerrad", nombrePaq, true)} en bodega y se abren para vender por{" "}
+                      {u}.
                     </p>
                   )}
                 </div>

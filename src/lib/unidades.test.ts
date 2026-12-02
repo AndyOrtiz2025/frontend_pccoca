@@ -106,17 +106,18 @@ describe("formulario de producto: topes y stock ideal", () => {
     expect(productoSchema.safeParse({ ...base, nombreUnidad: "M3" }).success).toBe(false);
   });
 
-  it("lo suelto debe ser menos de lo que trae el paquete", () => {
+  it("lo suelto puede ser más de lo que trae un paquete (varios abiertos)", () => {
     const rollo = {
       ...base,
       stockInicial: 0,
-      fraccionable: { unidadesPorPaquete: 305, nombrePaquete: "Rollo", precioPaquete: 3050 },
+      fraccionable: { unidadesPorPaquete: 12, nombrePaquete: "Caja", precioPaquete: 22 },
     };
-    const r = productoSchema.safeParse({ ...rollo, sueltasIniciales: 305 });
-    expect(r.error?.issues[0]?.message).toBe(
-      "Deben ser menos de 305: si está completo, cuéntalo como rollo sin abrir",
-    );
-    expect(productoSchema.safeParse({ ...rollo, sueltasIniciales: 304 }).success).toBe(true);
+    const datos = productoSchema.parse({ ...rollo, sueltasIniciales: 15 });
+    expect(crearDesdeFormulario("x", datos).stock).toEqual({
+      tipo: "fraccionable",
+      paquetes: 0,
+      sueltas: 15,
+    });
   });
 });
 

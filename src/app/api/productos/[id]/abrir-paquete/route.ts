@@ -27,7 +27,7 @@ export async function POST(
   if (datos instanceof NextResponse) return datos;
   try {
     return NextResponse.json({
-      producto: await abrirPaqueteProducto(id, sesion.nombre, datos.cantidad),
+      producto: await abrirPaqueteProducto(id, sesion.nombre, datos.cantidad, sesion.rol),
     });
   } catch (e) {
     return respuestaDeError(e);

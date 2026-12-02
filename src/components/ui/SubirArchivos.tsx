@@ -5,11 +5,7 @@ import { FileImage, FileText, Upload, X } from "lucide-react";
 import { EXTENSIONES_ACEPTADAS, MAX_ARCHIVOS, validarArchivoCliente } from "@/lib/archivos";
 import { cn } from "@/lib/cn";
 
-function tamano(bytes: number) {
-  return bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
+import { tamanoArchivo as tamano } from "./ListaArchivos";
 
 interface SubirArchivosProps {
   archivos: File[];

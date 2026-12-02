@@ -2,9 +2,12 @@ import { NextResponse } from "next/server";
 import { obtenerArchivo } from "@/lib/api";
 import { exigirSesion, respuestaDeError } from "@/lib/auth/respuestas";
 
-/** Descarga de un archivo de entrada de trámite (solo Paola). */
+/**
+ * Descarga de un archivo. Entradas y clientes: solo Paola. Archivos para entregar de un trámite o
+ * servicio: su responsable y el mostrador (la regla la revisa `obtenerArchivo`).
+ */
 export async function GET(_request: Request, ctx: RouteContext<"/api/archivos/[id]">) {
-  const sesion = await exigirSesion(["paola"]);
+  const sesion = await exigirSesion();
   if (sesion instanceof NextResponse) return sesion;
   const { id } = await ctx.params;
   try {

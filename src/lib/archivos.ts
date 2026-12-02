@@ -1,3 +1,4 @@
+import { ReglaNegocioError } from "@/lib/errores";
 import type { ArchivoAdjunto } from "@/types/entrada";
 
 /** Límites de archivos por entrada de trámite. */
@@ -50,4 +51,23 @@ export const MAX_BYTES_FOTO = 2 * 1024 * 1024;
 export interface ArchivoEntrante {
   nombre: string;
   datos: Uint8Array;
+}
+
+/**
+ * Revisa los archivos que llegaron (nombre seguro, tamaño y tipo REAL por su contenido) y los
+ * deja listos para guardar. Lanza un error de regla con el primer archivo que no sirva.
+ */
+export function prepararArchivos(
+  entrantes: ArchivoEntrante[],
+  nuevoId: () => string,
+): { meta: ArchivoAdjunto; datos: Uint8Array }[] {
+  if (entrantes.length === 0) throw new ReglaNegocioError("Elige al menos un archivo");
+  return entrantes.map((e) => {
+    const nombre = nombreSeguro(e.nombre);
+    if (e.datos.byteLength > MAX_BYTES_ARCHIVO)
+      throw new ReglaNegocioError(`${nombre}: pesa más de 5 MB`);
+    const tipo = detectarTipo(e.datos);
+    if (!tipo) throw new ReglaNegocioError(`${nombre}: solo se aceptan PDF, JPG, PNG o WEBP`);
+    return { meta: { id: nuevoId(), nombre, tipo, tamano: e.datos.byteLength }, datos: e.datos };
+  });
 }

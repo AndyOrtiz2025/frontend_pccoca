@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { BellRing, CircleCheck, ClipboardList, Phone, X } from "lucide-react";
 import {
   Alert,
@@ -28,6 +29,9 @@ import type { EstadoProceso } from "@/types/estados";
 import type { EnProceso } from "@/types/proceso";
 import { ConfirmarEntrega } from "./ConfirmarEntrega";
 import { DetalleCobro } from "./DetalleCobro";
+import { ArchivosEntrega } from "@/components/procesos/ArchivosEntrega";
+import { NotasProceso } from "@/components/procesos/NotasProceso";
+import { BotonDescargarTarjeta } from "@/components/procesos/TarjetaSat";
 
 type Pestana = "todos" | EstadoProceso;
 const PESTANAS: { value: Pestana; label: string }[] = [
@@ -50,6 +54,7 @@ interface SeguimientoProps {
  * Trámites → solo los de Paola. Servicios Técnicos → solo los de Oscar.
  */
 export function Seguimiento({ procesos, tipo }: SeguimientoProps) {
+  const router = useRouter();
   const [pestana, setPestana] = useState<Pestana>("todos");
   const [consulta, setConsulta] = useState("");
   const [seleccionadoId, setSeleccionadoId] = useState<string | null>(null);
@@ -262,24 +267,24 @@ export function Seguimiento({ procesos, tipo }: SeguimientoProps) {
               )}
             </dl>
             <DetalleCobro proceso={seleccionado} />
-            {seleccionado.notas.length > 0 && (
-              <div className="flex flex-col gap-2 border-t border-gray-200 px-5 py-4">
-                <h3 className="text-small font-semibold text-ink-strong">
-                  Notas de {seleccionado.responsable === "paola" ? "Paola" : "Oscar"}
-                </h3>
-                {seleccionado.notas.map((n) => (
-                  <div
-                    key={n.fecha}
-                    className="rounded-md border border-gold-200 bg-gold-100 px-3 py-2"
-                  >
-                    <p className="text-body text-gold-text">{n.texto}</p>
-                    <p className="mt-0.5 text-badge text-gold-text/80">
-                      {formatFechaHora(n.fecha)}
-                    </p>
-                  </div>
-                ))}
+            {seleccionado.tipo === "tramite" && seleccionado.tarjetaSat && (
+              <div className="border-t border-gray-200 px-5 py-4">
+                <h3 className="mb-2 text-small font-semibold text-ink-strong">Tarjeta SAT</h3>
+                <BotonDescargarTarjeta tarjeta={seleccionado.tarjetaSat} className="w-full" />
               </div>
             )}
+            <ArchivosEntrega
+              proceso={seleccionado}
+              editable={false}
+              onCambio={() => router.refresh()}
+            />
+            <NotasProceso
+              proceso={seleccionado}
+              titulo={`Notas con ${seleccionado.responsable === "paola" ? "Paola" : "Oscar"}`}
+              etiqueta={`Nota para ${seleccionado.responsable === "paola" ? "Paola" : "Oscar"}`}
+              placeholder="Ej. Ya revisé y todavía no está / Ya lo cobré, puedes marcarlo como listo"
+              onCambio={() => router.refresh()}
+            />
             {seleccionado.estado === "listo" && (
               <div className="border-t border-gray-200 px-5 py-4">
                 <Button className="w-full" onClick={() => setAEntregar(seleccionado)}>
