@@ -19,6 +19,13 @@ test.describe("Proveedores, compras y reclamos", () => {
     await expect(d.getByText("NIT no válido")).toBeVisible();
     await d.getByLabel("NIT (opcional)").fill("382901-K");
     await d.getByRole("button", { name: "Viernes" }).click();
+    // Puede marcar lo de Oscar, pero al menos una categoría tiene que ser suya.
+    await expect(d.getByText("Si también surte lo de Oscar")).toBeVisible();
+    await d.getByLabel("Librería").uncheck();
+    await d.getByLabel("Tecnología").check();
+    await d.getByRole("button", { name: "Agregar proveedor" }).click();
+    await expect(d.getByText("Marca al menos una de tus categorías")).toBeVisible();
+    await d.getByLabel("Tecnología").uncheck();
     await d.getByLabel("Productos Varios").check();
     await d.getByRole("button", { name: "Agregar proveedor" }).click();
     await expect(page.getByText("Papelería Xela").first()).toBeVisible();
