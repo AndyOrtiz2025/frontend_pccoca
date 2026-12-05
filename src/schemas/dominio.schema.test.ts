@@ -51,6 +51,24 @@ describe("productoSchema (pantalla 16)", () => {
     expect(errores(r)).toContain("Productos Varios no aplica a consumo interno");
   });
 
+  it("el costo es obligatorio (o el de la caja, si viene en caja)", () => {
+    expect(errores(productoSchema.safeParse({ ...base, costo: undefined }))).toContain(
+      "Escribe el costo",
+    );
+    const enCaja = {
+      ...base,
+      costo: undefined,
+      fraccionable: { unidadesPorPaquete: 12, precioPaquete: 22 },
+    };
+    expect(errores(productoSchema.safeParse(enCaja))).toEqual(["Escribe el costo por paquete"]);
+    expect(
+      productoSchema.safeParse({
+        ...enCaja,
+        fraccionable: { ...enCaja.fraccionable, costoPaquete: 18 },
+      }).success,
+    ).toBe(true);
+  });
+
   it("precios con más de 2 decimales o negativos no pasan", () => {
     expect(productoSchema.safeParse({ ...base, precio: 2.555 }).success).toBe(false);
     expect(productoSchema.safeParse({ ...base, costo: -1 }).success).toBe(false);

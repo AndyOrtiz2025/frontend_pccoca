@@ -68,12 +68,24 @@ describe("Productos de Paola", () => {
 
   it("el código de la caja tampoco se repite ni choca con el de la unidad", async () => {
     const caja = (codigoBarrasPaquete: string) =>
-      nuevo({ fraccionable: { unidadesPorPaquete: 12, precioPaquete: 15, codigoBarrasPaquete } });
+      nuevo({
+        fraccionable: {
+          unidadesPorPaquete: 12,
+          costoPaquete: 12,
+          precioPaquete: 15,
+          codigoBarrasPaquete,
+        },
+      });
     await expect(crearProducto("paola", caja("LIB-0045-P"))).rejects.toThrow(/caja ya es de/);
     await expect(crearProducto("paola", caja("LIB-0021"))).rejects.toThrow(/caja ya es de/);
     const mismoQueUnidad = productoSchema.safeParse({
       ...nuevo(),
-      fraccionable: { unidadesPorPaquete: 12, precioPaquete: 15, codigoBarrasPaquete: "LIB-0100" },
+      fraccionable: {
+        unidadesPorPaquete: 12,
+        costoPaquete: 12,
+        precioPaquete: 15,
+        codigoBarrasPaquete: "LIB-0100",
+      },
     });
     expect(mismoQueUnidad.success).toBe(false);
     expect(mismoQueUnidad.error?.issues[0]?.message).toMatch(/distinto/);

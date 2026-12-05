@@ -56,6 +56,7 @@ test.describe("Productos por metro, yarda, pliego…", () => {
     await d.getByLabel("Stock medio").fill("165165151515");
     await expect(d.getByLabel("Stock medio")).toHaveValue("165165");
     await d.getByLabel("Nombre del producto").fill("Mouse USB");
+    await d.getByLabel("Costo de compra por unidad (Q)").fill("40");
     await d.getByLabel("Precio de venta (Q)").fill("60");
     await d.getByLabel("Stock inicial").fill("10");
     await d.getByLabel("Stock bajo").fill("5");
@@ -78,7 +79,11 @@ test("avisa si el producto ya existe y deja guardarlo si es otro", async ({ page
   await page.getByRole("button", { name: "Nuevo producto" }).click();
   const d = page.getByRole("dialog");
   await d.getByLabel("Nombre del producto").fill("Naylon");
+  // Sin costo no deja guardar (el costo es obligatorio).
   await d.getByLabel("Precio de venta (Q)").fill("3.50");
+  await d.getByRole("button", { name: "Agregar producto" }).click();
+  await expect(d.getByText("Escribe el costo", { exact: true }).first()).toBeVisible();
+  await d.getByLabel("Costo de compra por unidad (Q)").fill("2");
   await d.getByRole("button", { name: "Agregar producto" }).click();
   const aviso = d.getByRole("alert");
   await expect(aviso).toContainText("Hay productos con un nombre parecido");

@@ -92,7 +92,7 @@ describe("formulario de producto: topes y stock ideal", () => {
     expect(alerta(0, 1).success).toBe(true);
     const r = productoSchema.safeParse({
       ...base,
-      fraccionable: { unidadesPorPaquete: 10_001, precioPaquete: 500 },
+      fraccionable: { unidadesPorPaquete: 10_001, costoPaquete: 12, precioPaquete: 500 },
     });
     expect(r.success).toBe(false);
     expect(r.error?.issues[0]?.message).toMatch(/Máximo 10,000/);
@@ -110,7 +110,12 @@ describe("formulario de producto: topes y stock ideal", () => {
     const rollo = {
       ...base,
       stockInicial: 0,
-      fraccionable: { unidadesPorPaquete: 12, nombrePaquete: "Caja", precioPaquete: 22 },
+      fraccionable: {
+        unidadesPorPaquete: 12,
+        costoPaquete: 12,
+        nombrePaquete: "Caja",
+        precioPaquete: 22,
+      },
     };
     const datos = productoSchema.parse({ ...rollo, sueltasIniciales: 15 });
     expect(crearDesdeFormulario("x", datos).stock).toEqual({
@@ -177,6 +182,7 @@ describe("productos con nombre igual o parecido", () => {
       codigo: "LIB-0090",
       categoria: "libreria",
       precio: 3.5,
+      costo: 2,
       aplicaConsumoInterno: false,
       stockInicial: 0,
     });
@@ -199,7 +205,7 @@ describe("productos con nombre igual o parecido", () => {
       precio: 2,
       aplicaConsumoInterno: false,
       stockInicial: 0,
-      fraccionable: { unidadesPorPaquete: 100, precioPaquete: 150 },
+      fraccionable: { unidadesPorPaquete: 100, costoPaquete: 12, precioPaquete: 150 },
     });
     await editarProducto("paola", p.id, base);
     const renombrado = { ...base, nombre: "Folder tamaño oficio" };

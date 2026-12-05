@@ -93,7 +93,31 @@ describe("rutas /api/e2e", () => {
 });
 
 /** Módulos que ya están conectados al backend (el resto todavía responde 503). */
-const CONECTADOS = new Set(["api-usuarios"]);
+const CONECTADOS = new Set(["api-usuarios", "api-inventario"]);
+/** Funciones de módulos a medio conectar que ya llaman al backend (PR 3: productos y proveedores). */
+const FUNCIONES_CONECTADAS = new Set([
+  "abrirPaqueteProducto",
+  "administrarSubcategoria",
+  "cambiarActivoProducto",
+  "cambiarActivoProveedor",
+  "cambiarPrecioProducto",
+  "cancelarPrecioProgramado",
+  "crearProducto",
+  "crearProveedor",
+  "editarProducto",
+  "editarProveedor",
+  "obtenerDetalleProveedor",
+  "obtenerHistorialProducto",
+  "obtenerImagen",
+  "obtenerProductosAdmin",
+  "obtenerProductosPorProveedor",
+  "obtenerProveedores",
+  "obtenerProveedoresAdmin",
+  "obtenerSubcategorias",
+  "obtenerTodosParaVenta",
+  "registrarMermaAdmin",
+  "sugerirCodigo",
+]);
 
 describe("las 10 fachadas", () => {
   const modulos = [
@@ -120,7 +144,7 @@ describe("las 10 fachadas", () => {
       const orden = (a: string, b: string) => a.localeCompare(b);
       expect(Object.keys(backend).sort(orden)).toEqual([...nombres].sort(orden));
       if (CONECTADOS.has(modulo)) return;
-      for (const nombre of nombres) {
+      for (const nombre of nombres.filter((n) => !FUNCIONES_CONECTADAS.has(n))) {
         const f = fachada[nombre] as () => Promise<unknown>;
         await expect(f(), nombre).rejects.toMatchObject({
           status: 503,
@@ -399,5 +423,203 @@ describe("lo que comparten todas las pantallas mientras su módulo no está cone
 
   it("si responde, devuelve lo que respondió", async () => {
     expect(await siNoEstaConectado(Promise.resolve([1, 2]), [])).toEqual([1, 2]);
+  });
+});
+
+describe("productos, inventario y proveedores contra el backend", () => {
+  beforeEach(() => vi.stubEnv("USE_MOCKS", "false"));
+
+  const datosProducto = {
+    nombre: "Cuaderno",
+    codigo: "LIB-0010",
+    categoria: "libreria" as const,
+    precio: 12,
+    costo: 7.5,
+    aplicaConsumoInterno: false,
+    stockInicial: 10,
+    alerta: { bajo: 7, medio: 20 },
+  };
+
+  it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
+    const api = await import("./api");
+    const { obtenerInventario } = await import("./api-inventario");
+    const casos: [() => Promise<unknown>, string, string, unknown][] = [
+      [() => api.obtenerTodosParaVenta(), "GET", "/productos/venta", undefined],
+      [
+        () => api.obtenerProductosAdmin("paola", "libreria"),
+        "GET",
+        "/productos?categoria=libreria",
+        undefined,
+      ],
+      [
+        () => api.cambiarActivoProducto("paola", "p1", false),
+        "POST",
+        "/productos/p1/activo",
+        { activo: false },
+      ],
+      [
+        () => api.abrirPaqueteProducto("p1", "carlos", 2),
+        "POST",
+        "/productos/p1/abrir-paquete",
+        { cantidad: 2 },
+      ],
+      [
+        () =>
+          api.registrarMermaAdmin(
+            "paola",
+            { productoId: "p1", presentacion: "unidad", cantidad: 1, motivo: "Rota" },
+            "Paola",
+          ),
+        "POST",
+        "/productos/p1/merma",
+        { presentacion: "unidad", cantidad: 1, motivo: "Rota" },
+      ],
+      [
+        () =>
+          api.cambiarPrecioProducto("paola", "p1", {
+            presentacion: "unidad",
+            precio: 14,
+            cuando: "al_acabarse",
+          }),
+        "POST",
+        "/productos/p1/precio",
+        { presentacion: "unidad", precio: 14, cuando: "al_acabarse" },
+      ],
+      [
+        () => api.cancelarPrecioProgramado("paola", "p1"),
+        "DELETE",
+        "/productos/p1/precio",
+        undefined,
+      ],
+      [
+        () => api.obtenerHistorialProducto("paola", "p1"),
+        "GET",
+        "/productos/p1/historial",
+        undefined,
+      ],
+      [
+        () => api.obtenerSubcategorias("paola", "varios"),
+        "GET",
+        "/subcategorias?categoria=varios",
+        undefined,
+      ],
+      [
+        () =>
+          api.administrarSubcategoria("paola", {
+            accion: "crear",
+            categoria: "libreria",
+            nombre: "Papel",
+          }),
+        "POST",
+        "/subcategorias",
+        { accion: "crear", categoria: "libreria", nombre: "Papel" },
+      ],
+      [() => api.obtenerProveedores(), "GET", "/proveedores", undefined],
+      [() => api.obtenerProveedoresAdmin("oscar"), "GET", "/proveedores/resumen", undefined],
+      [() => api.obtenerProductosPorProveedor("oscar"), "GET", "/proveedores/productos", undefined],
+      [
+        () => api.crearProveedor("paola", { nombre: "Xela", surte: ["libreria"] }),
+        "POST",
+        "/proveedores",
+        { nombre: "Xela", surte: ["libreria"] },
+      ],
+      [
+        () => api.editarProveedor("paola", "v1", { nombre: "Xela", surte: ["varios"] }),
+        "PATCH",
+        "/proveedores/v1",
+        { nombre: "Xela", surte: ["varios"] },
+      ],
+      [
+        () => api.cambiarActivoProveedor("paola", "v1", true),
+        "POST",
+        "/proveedores/v1/activo",
+        { activo: true },
+      ],
+      [() => obtenerInventario("paola"), "GET", "/inventario", undefined],
+    ];
+    for (const [llamar, metodo, ruta, cuerpo] of casos) {
+      fetchSimulado.mockResolvedValueOnce(json({}));
+      await llamar();
+      const { url, init } = ultimaLlamada();
+      expect(url, ruta).toBe(`http://backend:8080/api/v1${ruta}`);
+      expect(init.method ?? "GET").toBe(metodo);
+      expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(cuerpo);
+    }
+  });
+
+  it("sugerir código devuelve solo el código", async () => {
+    const api = await import("./api");
+    fetchSimulado.mockResolvedValueOnce(json({ codigo: "LIB-0071" }));
+    expect(await api.sugerirCodigo("paola", "libreria")).toBe("LIB-0071");
+    expect(ultimaLlamada().url).toBe(
+      "http://backend:8080/api/v1/productos/sugerir-codigo?categoria=libreria",
+    );
+  });
+
+  it("crear y editar mandan un formulario multipart con los datos y la foto", async () => {
+    const api = await import("./api");
+    fetchSimulado.mockResolvedValueOnce(json({ id: "nuevo" }, 201));
+    const foto = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    expect(await api.crearProducto("paola", datosProducto, foto, true)).toEqual({ id: "nuevo" });
+    let { url, init } = ultimaLlamada();
+    expect(url).toBe("http://backend:8080/api/v1/productos?confirmado=1");
+    const form = init.body as FormData;
+    expect(JSON.parse(await (form.get("datos") as Blob).text())).toEqual(datosProducto);
+    expect((form.get("datos") as Blob).type).toBe("application/json");
+    expect(new Uint8Array(await (form.get("foto") as Blob).arrayBuffer())).toEqual(foto);
+
+    fetchSimulado.mockResolvedValueOnce(json({ id: "p1" }));
+    await api.editarProducto("paola", "p1", datosProducto, null);
+    ({ url, init } = ultimaLlamada());
+    expect(url).toBe("http://backend:8080/api/v1/productos/p1");
+    expect(init.method).toBe("PATCH");
+    expect((init.body as FormData).get("quitarFoto")).toBe("1");
+    expect((init.body as FormData).get("foto")).toBeNull();
+  });
+
+  it("el 409 de nombres parecidos se vuelve el mismo error que en los datos de prueba", async () => {
+    const api = await import("./api");
+    const { ProductoParecidoError } = await import("./errores");
+    const parecidos = [
+      { id: "p9", codigo: "LIB-0009", nombre: "Cuaderno", activo: true, igual: true },
+    ];
+    fetchSimulado.mockResolvedValueOnce(
+      json({ code: "NOMBRE_PARECIDO", message: "Ya existe…", parecidos }, 409),
+    );
+    const error = await api.crearProducto("paola", datosProducto).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProductoParecidoError);
+    expect((error as InstanceType<typeof ProductoParecidoError>).parecidos).toEqual(parecidos);
+
+    fetchSimulado.mockResolvedValueOnce(
+      json({ code: "CODIGO_REPETIDO", message: "El código ya es de…" }, 409),
+    );
+    await expect(api.editarProducto("paola", "p1", datosProducto)).rejects.toMatchObject({
+      status: 409,
+      message: "El código ya es de…",
+    });
+  });
+
+  it("el detalle de un proveedor que no existe es null", async () => {
+    const api = await import("./api");
+    fetchSimulado.mockResolvedValueOnce(
+      json({ code: "NOT_FOUND", message: "Ese proveedor ya no existe" }, 404),
+    );
+    expect(await api.obtenerDetalleProveedor("paola", "v9")).toBeNull();
+    fetchSimulado.mockResolvedValueOnce(json({ proveedor: { id: "v1" } }));
+    expect(await api.obtenerDetalleProveedor("paola", "v1")).toEqual({ proveedor: { id: "v1" } });
+    fetchSimulado.mockResolvedValueOnce(json({}, 500));
+    await expect(api.obtenerDetalleProveedor("paola", "v1")).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("la foto llega con sus bytes y su tipo", async () => {
+    const api = await import("./api");
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0x01]);
+    fetchSimulado.mockResolvedValueOnce(
+      new Response(bytes, { status: 200, headers: { "Content-Type": "image/jpeg" } }),
+    );
+    const foto = await api.obtenerImagen("i1");
+    expect(foto.tipo).toBe("image/jpeg");
+    expect(foto.datos).toEqual(bytes);
+    expect(ultimaLlamada().url).toBe("http://backend:8080/api/v1/imagenes/i1");
   });
 });
