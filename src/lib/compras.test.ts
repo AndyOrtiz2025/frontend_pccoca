@@ -208,7 +208,10 @@ describe("Reclamos al proveedor", () => {
 
 describe("Historial del producto", () => {
   it("ventas, compras, mermas y cajas abiertas con el stock que quedó", async () => {
-    almacen().comprobantes = []; // las ventas de ejemplo usan la hora real
+    // Las ventas y movimientos de ejemplo usan la hora real: se quitan para que el orden sea el
+    // de esta prueba (si no, el consumo interno de "hace 5 días" puede quedar más reciente).
+    almacen().comprobantes = [];
+    almacen().movimientos = [];
     await compra([
       {
         productoId: "p-lib-0021",

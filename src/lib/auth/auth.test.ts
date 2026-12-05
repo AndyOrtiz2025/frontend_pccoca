@@ -1,9 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SignJWT } from "jose";
 import { autenticarMock } from "./mock-users";
 import { estaBloqueado, limpiarIntentos, registrarFallo } from "./rate-limit";
 import { rolDeRuta } from "./roles";
 import { loginSchema, MAX_PASSWORD, recuperarSchema } from "@/schemas/auth.schema";
-import { firmarSesion, leerSesion } from "./session";
+import {
+  DURACION_SESION_SEG,
+  firmarSesion,
+  leerSesion,
+  opcionesCookieHasta,
+  rolDeLaCookie,
+} from "./session";
 
 describe("sesión firmada", () => {
   it("lee lo que firma", async () => {
@@ -82,5 +89,43 @@ describe("límite de intentos", () => {
     for (let i = 0; i < 5; i++) registrarFallo(claves, t0);
     expect(estaBloqueado(claves, t0)).toBe(true);
     expect(estaBloqueado(claves, t0 + 15 * 60 * 1000 + 1)).toBe(false);
+  });
+});
+
+describe("rol de la cookie (revisión rápida del proxy)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  /** Token como el del backend: firmado con un secreto que Next.js no conoce. */
+  const tokenDelBackend = (rol: string, venceEnSeg: number) =>
+    new SignJWT({ rol, sid: "s-1" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject("6f1c0d0e-0000-4000-8000-000000000001")
+      .setExpirationTime(Math.floor(Date.now() / 1000) + venceEnSeg)
+      .sign(new TextEncoder().encode("secreto-del-backend-que-next-no-conoce-123"));
+
+  it("con datos de prueba revisa la firma de Next.js", async () => {
+    vi.stubEnv("USE_MOCKS", undefined);
+    const propio = await firmarSesion({ usuario: "carlos", nombre: "Carlos", rol: "empleado" });
+    expect(await rolDeLaCookie(propio)).toBe("empleado");
+    expect(await rolDeLaCookie(await tokenDelBackend("oscar", 600))).toBeNull();
+    expect(await rolDeLaCookie(undefined)).toBeNull();
+  });
+
+  it("con el backend solo lee el rol y el vencimiento (la firma la revisa el backend)", async () => {
+    vi.stubEnv("USE_MOCKS", "false");
+    expect(await rolDeLaCookie(await tokenDelBackend("oscar", 600))).toBe("oscar");
+    expect(await rolDeLaCookie(await tokenDelBackend("oscar", -10))).toBeNull();
+    expect(await rolDeLaCookie(await tokenDelBackend("jefe", 600))).toBeNull();
+    expect(await rolDeLaCookie("esto-no-es-un-token")).toBeNull();
+  });
+
+  it("la cookie del backend vence cuando vence su sesión (nunca más de 8 horas)", () => {
+    const enUnaHora = new Date(Date.now() + 3600_000).toISOString();
+    expect(opcionesCookieHasta(enUnaHora).maxAge).toBeGreaterThanOrEqual(3598);
+    expect(opcionesCookieHasta(enUnaHora).maxAge).toBeLessThanOrEqual(3600);
+    expect(opcionesCookieHasta(enUnaHora).httpOnly).toBe(true);
+    const enUnDia = new Date(Date.now() + 86_400_000).toISOString();
+    expect(opcionesCookieHasta(enUnDia).maxAge).toBe(DURACION_SESION_SEG);
+    expect(opcionesCookieHasta("2020-01-01T00:00:00Z").maxAge).toBe(0);
   });
 });

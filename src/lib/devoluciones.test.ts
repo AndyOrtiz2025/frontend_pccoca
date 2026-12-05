@@ -279,8 +279,10 @@ describe("Devoluciones", () => {
   });
 
   it("queda en el historial del producto y en la lista de Paola", async () => {
-    // Las ventas de prueba usan la hora real: se quitan para que el orden sea el de esta prueba.
+    // Las ventas y movimientos de prueba usan la hora real: se quitan para que el orden sea el
+    // de esta prueba (si no, el consumo interno de "hace 5 días" puede quedar más reciente).
     almacen().comprobantes = [];
+    almacen().movimientos = [];
     const c = await venta();
     await devolver({
       comprobanteId: c.id,

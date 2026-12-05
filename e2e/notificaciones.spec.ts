@@ -42,7 +42,8 @@ test.describe("Pestaña de notificaciones", () => {
     await filas.nth(1).getByRole("checkbox").check();
     await page.getByRole("button", { name: "Eliminar", exact: true }).click();
     await page.getByRole("button", { name: "Sí, eliminar" }).click();
-    await expect(page.getByText("Se eliminaron 2 notificaciones")).toBeVisible();
+    // Si antes también se eliminaron 2, ese aviso puede seguir en pantalla: se revisa el último.
+    await expect(page.getByText("Se eliminaron 2 notificaciones").last()).toBeVisible();
     await expect(filas).toHaveCount(total - leidas - 2);
 
     // No vuelven al recargar.

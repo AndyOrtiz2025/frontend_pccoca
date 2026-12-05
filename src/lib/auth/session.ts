@@ -1,4 +1,4 @@
-import { jwtVerify, SignJWT } from "jose";
+import { decodeJwt, jwtVerify, SignJWT } from "jose";
 import { esRol, type Rol } from "./roles";
 
 /** Nombre de la cookie de sesión (HttpOnly: el JavaScript del navegador no la puede leer). */
@@ -47,6 +47,38 @@ export async function leerSesion(token: string | undefined): Promise<Sesion | nu
   } catch {
     return null;
   }
+}
+
+/**
+ * Solo el rol de la cookie, para que el proxy redirija rápido ("optimistic check").
+ *
+ * - Con datos de prueba: la firma la pone y la revisa Next.js (SESSION_SECRET).
+ * - Con el backend (USE_MOCKS=false): el token lo firma el backend con un secreto que Next.js no
+ *   conoce, así que aquí solo se LEE (rol y vencimiento) sin verificar la firma. No es la
+ *   seguridad: el backend revisa la firma y la sesión en cada petición, y cada página pregunta
+ *   la sesión al backend (`obtenerSesion`).
+ *
+ * No usa `usarMocks()` de datos/fuente.ts porque ese módulo es "server-only" y el proxy no lo admite.
+ */
+export async function rolDeLaCookie(
+  token: string | undefined,
+  ahora = Date.now(),
+): Promise<Rol | null> {
+  if (!token) return null;
+  if (process.env.USE_MOCKS !== "false") return (await leerSesion(token))?.rol ?? null;
+  try {
+    const { exp, rol } = decodeJwt(token);
+    if (typeof exp !== "number" || exp * 1000 <= ahora) return null;
+    return esRol(rol) ? rol : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Opciones de la cookie con el token del backend: vence cuando vence la sesión (8 horas). */
+export function opcionesCookieHasta(vence: string) {
+  const segundos = Math.floor((new Date(vence).getTime() - Date.now()) / 1000);
+  return { ...opcionesCookie, maxAge: Math.max(0, Math.min(segundos, DURACION_SESION_SEG)) };
 }
 
 export const opcionesCookie = {
