@@ -48,7 +48,7 @@ describe("crear y editar", () => {
       "x",
       productoSchema.parse({
         ...base,
-        fraccionable: { unidadesPorPaquete: 12, precioPaquete: 15 },
+        fraccionable: { unidadesPorPaquete: 12, costoPaquete: 12, precioPaquete: 15 },
         stockInicial: 4,
         sueltasIniciales: 5,
         alerta: { bajo: 12, medio: 60 },
@@ -83,7 +83,7 @@ describe("crear y editar", () => {
     const otrasUnidades = productoSchema.parse({
       ...base,
       codigo: "LIB-0034",
-      fraccionable: { unidadesPorPaquete: 50, precioPaquete: 80 },
+      fraccionable: { unidadesPorPaquete: 50, costoPaquete: 12, precioPaquete: 80 },
     });
     expect(() => aplicarEdicion(folder, otrasUnidades)).toThrow(/unidades por paquete/);
   });

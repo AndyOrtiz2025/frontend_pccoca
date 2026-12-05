@@ -41,8 +41,9 @@ export const CODIGO_BARRAS_REGEX = /^[A-Za-z0-9-]{4,32}$/;
 
 /**
  * Formulario "Nuevo / Editar producto" (pantalla 16).
- * Reglas: mayoreo solo en Librería y Varios, y más barato que el precio normal;
- * consumo interno nunca en Productos Varios; el prefijo del código coincide con la categoría.
+ * Reglas: el costo es obligatorio (o el de la caja, si viene en caja); mayoreo solo en Librería
+ * y Varios, y más barato que el precio normal; consumo interno nunca en Productos Varios; el
+ * prefijo del código coincide con la categoría.
  */
 export const productoSchema = z
   .object({
@@ -123,6 +124,18 @@ export const productoSchema = z
     proveedorId: z.string().max(60).optional(),
   })
   .superRefine((p, ctx) => {
+    // El costo es obligatorio: sin costo el producto cuenta como Q 0, el tope del vale de
+    // descuento no lo protege y la ganancia de los reportes sale inflada.
+    if (!p.fraccionable && p.costo === undefined) {
+      ctx.addIssue({ code: "custom", path: ["costo"], message: "Escribe el costo" });
+    }
+    if (p.fraccionable && p.fraccionable.costoPaquete === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["fraccionable", "costoPaquete"],
+        message: "Escribe el costo por paquete",
+      });
+    }
     if (p.alerta.medio <= p.alerta.bajo) {
       ctx.addIssue({
         code: "custom",
