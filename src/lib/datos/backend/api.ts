@@ -31,6 +31,19 @@ export {
 // Ventas (PR 4 del backend).
 export { registrarVenta, revisarVale } from "./ventas";
 
+// Compras, reclamos y pedidos (PR 5 del backend).
+export {
+  cerrarPedido,
+  crearPedido,
+  editarPedido,
+  obtenerPedido,
+  obtenerPedidos,
+  obtenerPendientesAnteriores,
+  recibirPedido,
+  registrarCompra,
+  resolverReclamo,
+} from "./compras";
+
 /**
  * Ventas, productos e inventario, proveedores, compras, pedidos, devoluciones, pendientes, catálogo de trámites, entradas y trabajos en proceso, contra el backend.
  *
@@ -46,7 +59,6 @@ export const cambiarActivoTramite: Contrato<typeof Mock.cambiarActivoTramite> =
   noConectado("cambiarActivoTramite");
 export const cambiarEstadoProceso: Contrato<typeof Mock.cambiarEstadoProceso> =
   noConectado("cambiarEstadoProceso");
-export const cerrarPedido: Contrato<typeof Mock.cerrarPedido> = noConectado("cerrarPedido");
 export const convertirEntrada: Contrato<typeof Mock.convertirEntrada> =
   noConectado("convertirEntrada");
 export const crearCuenta: Contrato<typeof Mock.crearCuenta> = noConectado("crearCuenta");
@@ -56,14 +68,12 @@ export const crearEntradaTramite: Contrato<typeof Mock.crearEntradaTramite> =
   noConectado("crearEntradaTramite");
 export const crearModuloTramite: Contrato<typeof Mock.crearModuloTramite> =
   noConectado("crearModuloTramite");
-export const crearPedido: Contrato<typeof Mock.crearPedido> = noConectado("crearPedido");
 export const crearTramite: Contrato<typeof Mock.crearTramite> = noConectado("crearTramite");
 export const definirCobro: Contrato<typeof Mock.definirCobro> = noConectado("definirCobro");
 export const descartarEntrada: Contrato<typeof Mock.descartarEntrada> =
   noConectado("descartarEntrada");
 export const editarCargo: Contrato<typeof Mock.editarCargo> = noConectado("editarCargo");
 export const editarCuenta: Contrato<typeof Mock.editarCuenta> = noConectado("editarCuenta");
-export const editarPedido: Contrato<typeof Mock.editarPedido> = noConectado("editarPedido");
 export const editarTramite: Contrato<typeof Mock.editarTramite> = noConectado("editarTramite");
 export const eliminarCuenta: Contrato<typeof Mock.eliminarCuenta> = noConectado("eliminarCuenta");
 export const eliminarModuloTramite: Contrato<typeof Mock.eliminarModuloTramite> =
@@ -95,10 +105,6 @@ export const obtenerHistorial: Contrato<typeof Mock.obtenerHistorial> =
   noConectado("obtenerHistorial");
 export const obtenerModulosTramite: Contrato<typeof Mock.obtenerModulosTramite> =
   noConectado("obtenerModulosTramite");
-export const obtenerPedido: Contrato<typeof Mock.obtenerPedido> = noConectado("obtenerPedido");
-export const obtenerPedidos: Contrato<typeof Mock.obtenerPedidos> = noConectado("obtenerPedidos");
-export const obtenerPendientesAnteriores: Contrato<typeof Mock.obtenerPendientesAnteriores> =
-  noConectado("obtenerPendientesAnteriores");
 export const obtenerProcesos: Contrato<typeof Mock.obtenerProcesos> =
   noConectado("obtenerProcesos");
 export const obtenerResumenEmpleado: Contrato<typeof Mock.obtenerResumenEmpleado> =
@@ -113,15 +119,10 @@ export const obtenerTramites: Contrato<typeof Mock.obtenerTramites> =
 export const obtenerTramitesAdmin: Contrato<typeof Mock.obtenerTramitesAdmin> =
   noConectado("obtenerTramitesAdmin");
 export const pagarCargos: Contrato<typeof Mock.pagarCargos> = noConectado("pagarCargos");
-export const recibirPedido: Contrato<typeof Mock.recibirPedido> = noConectado("recibirPedido");
 export const registrarAbono: Contrato<typeof Mock.registrarAbono> = noConectado("registrarAbono");
-export const registrarCompra: Contrato<typeof Mock.registrarCompra> =
-  noConectado("registrarCompra");
 export const registrarDevolucion: Contrato<typeof Mock.registrarDevolucion> =
   noConectado("registrarDevolucion");
 export const renombrarModuloTramite: Contrato<typeof Mock.renombrarModuloTramite> =
   noConectado("renombrarModuloTramite");
-export const resolverReclamo: Contrato<typeof Mock.resolverReclamo> =
-  noConectado("resolverReclamo");
 export const vaciarHistorial: Contrato<typeof Mock.vaciarHistorial> =
   noConectado("vaciarHistorial");

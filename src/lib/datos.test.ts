@@ -102,21 +102,30 @@ const FUNCIONES_CONECTADAS = new Set([
   "cambiarActivoProveedor",
   "cambiarPrecioProducto",
   "cancelarPrecioProgramado",
+  "cerrarPedido",
+  "crearPedido",
   "crearProducto",
   "crearProveedor",
+  "editarPedido",
   "editarProducto",
   "editarProveedor",
   "obtenerDetalleProveedor",
   "obtenerHistorialProducto",
   "obtenerImagen",
+  "obtenerPedido",
+  "obtenerPedidos",
+  "obtenerPendientesAnteriores",
   "obtenerProductosAdmin",
   "obtenerProductosPorProveedor",
   "obtenerProveedores",
   "obtenerProveedoresAdmin",
   "obtenerSubcategorias",
   "obtenerTodosParaVenta",
+  "recibirPedido",
+  "registrarCompra",
   "registrarMermaAdmin",
   "registrarVenta",
+  "resolverReclamo",
   "revisarVale",
   "sugerirCodigo",
 ]);
@@ -594,6 +603,124 @@ describe("productos, inventario y proveedores contra el backend", () => {
         { activo: true },
       ],
       [() => obtenerInventario("paola"), "GET", "/inventario", undefined],
+      [
+        () =>
+          api.registrarCompra(
+            "paola",
+            {
+              proveedorId: "v1",
+              fecha: "2026-12-01",
+              lineas: [
+                {
+                  productoId: "p1",
+                  presentacion: "unidad" as const,
+                  cantidad: 5,
+                  danadas: 1,
+                  costoUnitario: 8,
+                },
+              ],
+            },
+            "Paola",
+          ),
+        "POST",
+        "/compras",
+        {
+          proveedorId: "v1",
+          fecha: "2026-12-01",
+          lineas: [
+            {
+              productoId: "p1",
+              presentacion: "unidad" as const,
+              cantidad: 5,
+              danadas: 1,
+              costoUnitario: 8,
+            },
+          ],
+        },
+      ],
+      [
+        () => api.resolverReclamo("paola", "r1", { estado: "reembolsado", monto: 4 }, "Paola"),
+        "POST",
+        "/reclamos/r1/resolver",
+        { estado: "reembolsado", monto: 4 },
+      ],
+      [() => api.obtenerPedidos("paola"), "GET", "/pedidos", undefined],
+      [() => api.obtenerPedido("paola", "d1"), "GET", "/pedidos/d1", undefined],
+      [
+        () => api.obtenerPendientesAnteriores("paola", "v1"),
+        "GET",
+        "/pedidos/pendientes?proveedorId=v1",
+        undefined,
+      ],
+      [
+        () =>
+          api.crearPedido(
+            "paola",
+            {
+              proveedorId: "v1",
+              lineas: [{ productoId: "p1", presentacion: "unidad" as const, cantidad: 10 }],
+            },
+            "Paola",
+          ),
+        "POST",
+        "/pedidos",
+        {
+          proveedorId: "v1",
+          lineas: [{ productoId: "p1", presentacion: "unidad" as const, cantidad: 10 }],
+        },
+      ],
+      [
+        () =>
+          api.editarPedido("paola", "d1", {
+            proveedorId: "v1",
+            lineas: [{ productoId: "p1", presentacion: "unidad" as const, cantidad: 10 }],
+          }),
+        "PATCH",
+        "/pedidos/d1",
+        {
+          proveedorId: "v1",
+          lineas: [{ productoId: "p1", presentacion: "unidad" as const, cantidad: 10 }],
+        },
+      ],
+      [
+        () =>
+          api.recibirPedido(
+            "paola",
+            "d1",
+            {
+              fecha: "2026-12-01",
+              lineas: [
+                {
+                  lineaId: "l1",
+                  presentacion: "unidad" as const,
+                  buenas: 2,
+                  danadas: 0,
+                  costoUnitario: 8,
+                  noEsperarResto: false,
+                },
+              ],
+              cancelar: ["l2"],
+            },
+            "Paola",
+          ),
+        "POST",
+        "/pedidos/d1/recibir",
+        {
+          fecha: "2026-12-01",
+          lineas: [
+            {
+              lineaId: "l1",
+              presentacion: "unidad" as const,
+              buenas: 2,
+              danadas: 0,
+              costoUnitario: 8,
+              noEsperarResto: false,
+            },
+          ],
+          cancelar: ["l2"],
+        },
+      ],
+      [() => api.cerrarPedido("paola", "d1"), "POST", "/pedidos/d1/cerrar", undefined],
     ];
     for (const [llamar, metodo, ruta, cuerpo] of casos) {
       fetchSimulado.mockResolvedValueOnce(json({}));
@@ -603,6 +730,14 @@ describe("productos, inventario y proveedores contra el backend", () => {
       expect(init.method ?? "GET").toBe(metodo);
       expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(cuerpo);
     }
+  });
+
+  it("un pedido que no existe es null y cerrar devuelve solo el estado", async () => {
+    const api = await import("./api");
+    fetchSimulado.mockResolvedValueOnce(json({ message: "Ese pedido ya no existe" }, 404));
+    expect(await api.obtenerPedido("paola", "nada")).toBeNull();
+    fetchSimulado.mockResolvedValueOnce(json({ estado: "cancelado" }));
+    expect(await api.cerrarPedido("paola", "d1")).toBe("cancelado");
   });
 
   it("sugerir código devuelve solo el código", async () => {

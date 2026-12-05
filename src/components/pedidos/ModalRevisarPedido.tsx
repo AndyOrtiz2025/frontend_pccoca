@@ -15,6 +15,7 @@ import {
 import { Button, Checkbox, Field, Input, Modal, Select, useToast } from "@/components/ui";
 import { ModalProducto } from "@/components/inventario/ModalProducto";
 import { AvisosCosto } from "@/components/proveedores/AvisosCosto";
+import { useClaveIdempotencia } from "@/hooks/useClaveIdempotencia";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { cn } from "@/lib/cn";
 import { diaDeGuatemala } from "@/lib/fechas";
@@ -83,6 +84,8 @@ export function ModalRevisarPedido({
   const manejarError = useErrorApi();
   const hoy = diaDeGuatemala(new Date());
   const pendientes = pedido.lineas.filter((l) => l.faltan > 0);
+  // Doble clic o reintento con lo mismo: misma clave, la compra no se registra dos veces.
+  const claves = useClaveIdempotencia();
   const [fecha, setFecha] = useState(hoy);
   const [factura, setFactura] = useState("");
   const [revision, setRevision] = useState<Record<string, Revision>>(() =>
@@ -175,7 +178,9 @@ export function ModalRevisarPedido({
       const res = await postApi<ResultadoRecepcion>(
         `/api/pedidos/${encodeURIComponent(pedido.id)}/recibir`,
         v.data,
+        { claveIdempotencia: claves.para(v.data) },
       );
+      claves.olvidar();
       setResultado(res);
       toast(
         res.compra ? `Compra registrada: ${formatQ(res.compra.total)}` : "Pedido actualizado",
