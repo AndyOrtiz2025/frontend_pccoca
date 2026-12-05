@@ -36,8 +36,10 @@ export class ErrorBackend extends Error {
     message: string,
     /** Campo del formulario que falló (400 de validación). */
     readonly campo?: string,
-    /** Código estable del backend (ej. "VALIDATION_ERROR"), solo para el registro. */
+    /** Código estable del backend (ej. "VALIDATION_ERROR", "NOMBRE_PARECIDO"). */
     readonly codigo?: string,
+    /** El cuerpo completo del error, por si trae más datos (ej. `parecidos` del 409 de nombres). */
+    readonly datos?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "ErrorBackend";
@@ -120,14 +122,12 @@ export async function errorDeRespuesta(res: Response): Promise<ErrorBackend> {
     texto(mensajeCampo) ?? texto(cuerpo.message) ?? texto(cuerpo.error) ?? generico,
     campo,
     texto(cuerpo.code),
+    cuerpo,
   );
 }
 
-/**
- * Llama al backend y devuelve el JSON de la respuesta (o `undefined` si es 204).
- * Lanza `ErrorBackend` si no está configurado, no responde o responde con error.
- */
-export async function llamarBackend<T>(ruta: string, opciones: OpcionesBackend = {}): Promise<T> {
+/** Hace la petición al backend con el token, la IP y la clave de idempotencia. Lanza si falla. */
+async function pedirAlBackend(ruta: string, opciones: OpcionesBackend): Promise<Response> {
   const base = urlBase();
   if (!base) throw new ErrorBackend(503, MENSAJE_NO_DISPONIBLE, undefined, "SIN_BACKEND_URL");
 
@@ -161,6 +161,26 @@ export async function llamarBackend<T>(ruta: string, opciones: OpcionesBackend =
     throw new ErrorBackend(503, MENSAJE_NO_DISPONIBLE, undefined, "SIN_CONEXION");
   }
   if (!res.ok) throw await errorDeRespuesta(res);
+  return res;
+}
+
+/**
+ * Llama al backend y devuelve el JSON de la respuesta (o `undefined` si es 204).
+ * Lanza `ErrorBackend` si no está configurado, no responde o responde con error.
+ */
+export async function llamarBackend<T>(ruta: string, opciones: OpcionesBackend = {}): Promise<T> {
+  const res = await pedirAlBackend(ruta, opciones);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** Un archivo del backend (ej. la foto de un producto): sus bytes y su tipo real. */
+export async function llamarBackendArchivo(
+  ruta: string,
+): Promise<{ tipo: string; datos: Uint8Array }> {
+  const res = await pedirAlBackend(ruta, {});
+  return {
+    tipo: res.headers.get("content-type") ?? "application/octet-stream",
+    datos: new Uint8Array(await res.arrayBuffer()),
+  };
 }
