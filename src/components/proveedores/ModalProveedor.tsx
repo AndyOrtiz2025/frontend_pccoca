@@ -23,6 +23,9 @@ import { DIAS_SEMANA, type Proveedor } from "@/types/proveedor";
 type Errores = Record<string, string | undefined>;
 /** Lunes a sábado primero (el domingo casi nunca pasan). */
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
+const TODAS: Categoria[] = ["libreria", "varios", "tecnologia"];
+/** Si no surte nada de quien lo guarda, dejaría de verlo (el backend responde lo mismo). */
+const MSG_SURTE_PROPIA = "Marca al menos una de tus categorías";
 
 /** Nuevo / Editar proveedor (pantallas 17 y 18). */
 export function ModalProveedor({
@@ -52,8 +55,9 @@ export function ModalProveedor({
   const [notas, setNotas] = useState(p?.notas ?? "");
   const [errores, setErrores] = useState<Errores>({});
   const [guardando, setGuardando] = useState(false);
-  // Si ya surte una categoría que no es de quien edita (ej. Tecnología), se conserva.
-  const opciones = [...new Set([...categorias, ...(p?.surte ?? [])])];
+  // Primero las de quien lo guarda; después las del otro admin, por si surte de las dos.
+  const opciones = [...new Set([...categorias, ...TODAS])];
+  const otro = categorias.includes("tecnologia") ? "Paola" : "Oscar";
 
   const limpiar = (k: string) => setErrores((e) => ({ ...e, [k]: undefined }));
   const alternarDia = (d: number) =>
@@ -75,6 +79,10 @@ export function ModalProveedor({
       notas,
     };
     const r = proveedorSchema.safeParse(datos);
+    if (r.success && !surte.some((c) => categorias.includes(c))) {
+      setErrores({ surte: MSG_SURTE_PROPIA });
+      return;
+    }
     if (!r.success) {
       const nuevos: Errores = {};
       for (const i of r.error.issues) nuevos[String(i.path[0])] ??= i.message;
@@ -227,6 +235,9 @@ export function ModalProveedor({
               />
             ))}
           </div>
+          <p className="mt-1 text-small text-ink-muted">
+            Si también surte lo de {otro}, márcalo y {otro} también lo verá.
+          </p>
           {errores.surte && (
             <p role="alert" className="mt-1 text-small text-stock-out">
               {errores.surte}
