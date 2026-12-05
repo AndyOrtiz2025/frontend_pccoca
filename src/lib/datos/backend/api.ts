@@ -28,6 +28,9 @@ export {
   sugerirCodigo,
 } from "./productos";
 
+// Ventas (PR 4 del backend).
+export { registrarVenta, revisarVale } from "./ventas";
+
 /**
  * Ventas, productos e inventario, proveedores, compras, pedidos, devoluciones, pendientes, catálogo de trámites, entradas y trabajos en proceso, contra el backend.
  *
@@ -116,11 +119,9 @@ export const registrarCompra: Contrato<typeof Mock.registrarCompra> =
   noConectado("registrarCompra");
 export const registrarDevolucion: Contrato<typeof Mock.registrarDevolucion> =
   noConectado("registrarDevolucion");
-export const registrarVenta: Contrato<typeof Mock.registrarVenta> = noConectado("registrarVenta");
 export const renombrarModuloTramite: Contrato<typeof Mock.renombrarModuloTramite> =
   noConectado("renombrarModuloTramite");
 export const resolverReclamo: Contrato<typeof Mock.resolverReclamo> =
   noConectado("resolverReclamo");
-export const revisarVale: Contrato<typeof Mock.revisarVale> = noConectado("revisarVale");
 export const vaciarHistorial: Contrato<typeof Mock.vaciarHistorial> =
   noConectado("vaciarHistorial");

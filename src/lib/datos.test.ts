@@ -116,6 +116,8 @@ const FUNCIONES_CONECTADAS = new Set([
   "obtenerSubcategorias",
   "obtenerTodosParaVenta",
   "registrarMermaAdmin",
+  "registrarVenta",
+  "revisarVale",
   "sugerirCodigo",
 ]);
 
@@ -462,6 +464,62 @@ describe("productos, inventario y proveedores contra el backend", () => {
         "POST",
         "/productos/p1/abrir-paquete",
         { cantidad: 2 },
+      ],
+      [
+        () =>
+          api.registrarVenta(
+            [{ productoId: "p1", tipo: "venta", presentacion: "unidad", cantidad: 2 }],
+            { usuario: "carlos", nombre: "Carlos" },
+            new Date(),
+            { monto: 5, autorizo: "Paola", motivo: "Cliente frecuente" },
+          ),
+        "POST",
+        "/ventas",
+        {
+          lineas: [{ productoId: "p1", tipo: "venta", presentacion: "unidad", cantidad: 2 }],
+          vale: { monto: 5, autorizo: "Paola", motivo: "Cliente frecuente" },
+        },
+      ],
+      [
+        () =>
+          api.registrarVenta(
+            [
+              {
+                productoId: "p1",
+                tipo: "merma",
+                presentacion: "unidad",
+                cantidad: 1,
+                motivo: "Roto",
+              },
+            ],
+            { usuario: "carlos", nombre: "Carlos" },
+          ),
+        "POST",
+        "/ventas",
+        {
+          lineas: [
+            {
+              productoId: "p1",
+              tipo: "merma",
+              presentacion: "unidad",
+              cantidad: 1,
+              motivo: "Roto",
+            },
+          ],
+        },
+      ],
+      [
+        () =>
+          api.revisarVale(
+            [{ productoId: "p1", tipo: "venta", presentacion: "unidad", cantidad: 2 }],
+            5,
+          ),
+        "POST",
+        "/ventas/vale",
+        {
+          lineas: [{ productoId: "p1", tipo: "venta", presentacion: "unidad", cantidad: 2 }],
+          monto: 5,
+        },
       ],
       [
         () =>
