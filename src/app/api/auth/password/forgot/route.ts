@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { solicitarRestablecer } from "@/lib/api-usuarios";
 import { guardarUltimoEnlace } from "@/lib/auth/enlaces-prueba";
 import { estaBloqueado, registrarFallo } from "@/lib/auth/rate-limit";
+import { respuestaDeError } from "@/lib/auth/respuestas";
+import { usarMocks } from "@/lib/datos/fuente";
 import { recuperarSchema } from "@/schemas/auth.schema";
 
 /** Mensaje igual exista o no el correo: así nadie averigua qué correos están registrados. */
@@ -18,6 +20,16 @@ export async function POST(request: NextRequest) {
   if (!datos.success) {
     return NextResponse.json({ error: "Escribe un correo válido" }, { status: 400 });
   }
+  if (!usarMocks()) {
+    // El backend cuenta los pedidos (por correo y por la IP que le reenviamos) y manda el correo.
+    try {
+      await solicitarRestablecer(datos.data.correo);
+      return NextResponse.json({ mensaje: MENSAJE_GENERICO });
+    } catch (e) {
+      return respuestaDeError(e);
+    }
+  }
+
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const claves = [`olvido-ip:${ip}`, `olvido-correo:${datos.data.correo.toLowerCase()}`];
   const ahora = Date.now();
@@ -32,7 +44,7 @@ export async function POST(request: NextRequest) {
   }
   registrarFallo(claves);
 
-  // TODO(backend): llamar a `${BACKEND_URL}/api/v1/auth/password/forgot`, que manda el correo.
+  // Datos de prueba: no hay correo, el enlace se muestra en la terminal.
   const token = await solicitarRestablecer(datos.data.correo);
   if (token) {
     const enlace = `${request.nextUrl.origin}/restablecer?token=${token}`;

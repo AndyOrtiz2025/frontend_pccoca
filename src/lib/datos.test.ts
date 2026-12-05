@@ -91,6 +91,9 @@ describe("rutas /api/e2e", () => {
   });
 });
 
+/** Módulos que ya están conectados al backend (el resto todavía responde 503). */
+const CONECTADOS = new Set(["api-usuarios"]);
+
 describe("las 10 fachadas", () => {
   const modulos = [
     "api",
@@ -106,7 +109,7 @@ describe("las 10 fachadas", () => {
   ];
 
   it.each(modulos)(
-    "%s: cada función existe en el backend y por ahora responde 503 'no conectada'",
+    "%s: cada función existe en el backend y, si no está conectado, responde 503 'no conectada'",
     async (modulo) => {
       vi.stubEnv("USE_MOCKS", "false");
       const fachada = (await import(`./${modulo}.ts`)) as Record<string, unknown>;
@@ -115,6 +118,7 @@ describe("las 10 fachadas", () => {
       expect(nombres.length).toBeGreaterThan(0);
       const orden = (a: string, b: string) => a.localeCompare(b);
       expect(Object.keys(backend).sort(orden)).toEqual([...nombres].sort(orden));
+      if (CONECTADOS.has(modulo)) return;
       for (const nombre of nombres) {
         const f = fachada[nombre] as () => Promise<unknown>;
         await expect(f(), nombre).rejects.toMatchObject({
@@ -265,5 +269,118 @@ describe("errores del backend → lo que entienden las pantallas", () => {
     expect(respuestaDeError(new ErrorBackend(503, "No disponible")).status).toBe(503);
     expect(caido).toHaveBeenCalledWith("[backend] 503");
     caido.mockRestore();
+  });
+});
+
+describe("usuarios y sesión contra el backend", () => {
+  beforeEach(() => vi.stubEnv("USE_MOCKS", "false"));
+
+  it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
+    const u = await import("./api-usuarios");
+    const sesion = { usuario: "paola", nombre: "Paola", rol: "paola" as const };
+    const casos: [() => Promise<unknown>, string, string, unknown][] = [
+      [() => u.obtenerEmpleados("oscar"), "GET", "/usuarios", undefined],
+      [
+        () => u.asignarContrasena("oscar", "luis.p", "luis2026"),
+        "POST",
+        "/usuarios/luis.p/contrasena",
+        { nueva: "luis2026" },
+      ],
+      [
+        () => u.cambiarActivoEmpleado("oscar", "luis", false),
+        "POST",
+        "/usuarios/luis/activo",
+        { activo: false },
+      ],
+      [
+        () => u.editarEmpleado("oscar", "luis", { nombre: "Luis" }),
+        "PATCH",
+        "/usuarios/luis",
+        { nombre: "Luis" },
+      ],
+      [() => u.eliminarEmpleado("oscar", "luis"), "DELETE", "/usuarios/luis", undefined],
+      [() => u.obtenerPerfil(sesion), "GET", "/perfil", undefined],
+      [
+        () => u.editarPerfil(sesion, { nombre: "Paola", correo: "p@x.com" }),
+        "PATCH",
+        "/perfil",
+        { nombre: "Paola", correo: "p@x.com" },
+      ],
+      [
+        () => u.restablecerConToken("t".repeat(43), "nueva2026"),
+        "POST",
+        "/auth/password/reset",
+        { token: "t".repeat(43), nueva: "nueva2026" },
+      ],
+    ];
+    for (const [llamar, metodo, ruta, cuerpo] of casos) {
+      fetchSimulado.mockResolvedValueOnce(
+        metodo === "GET" ? json([]) : new Response(null, { status: 204 }),
+      );
+      await llamar();
+      const { url, init } = ultimaLlamada();
+      expect(url, ruta).toBe(`http://backend:8080/api/v1${ruta}`);
+      expect(init.method ?? "GET").toBe(metodo);
+      expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(cuerpo);
+    }
+  });
+
+  it("crear un empleado devuelve lo que responde el backend", async () => {
+    const u = await import("./api-usuarios");
+    const vista = {
+      usuario: "luis",
+      nombre: "Luis",
+      rol: "empleado",
+      activo: true,
+      creado: "2026-12-05T17:00:00Z",
+    };
+    fetchSimulado.mockResolvedValueOnce(json(vista, 201));
+    const datos = { nombre: "Luis", usuario: "luis", nueva: "luis2026", confirmar: "luis2026" };
+    expect(await u.crearEmpleado("oscar", datos)).toEqual(vista);
+    expect(JSON.parse(String(ultimaLlamada().init.body))).toEqual(datos);
+  });
+
+  it("sugerir usuario manda el nombre y devuelve solo el usuario", async () => {
+    const u = await import("./api-usuarios");
+    fetchSimulado.mockResolvedValueOnce(json({ usuario: "luis.p" }));
+    expect(await u.sugerirUsuario("Luis Pérez")).toBe("luis.p");
+    expect(ultimaLlamada().url).toBe(
+      "http://backend:8080/api/v1/usuarios/sugerir?nombre=Luis+P%C3%A9rez",
+    );
+  });
+
+  it("cambiar mi contraseña sigue con la misma sesión", async () => {
+    const u = await import("./api-usuarios");
+    const sesion = { usuario: "oscar", nombre: "Oscar", rol: "oscar" as const };
+    fetchSimulado.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect(await u.cambiarMiContrasena(sesion, "pccoca2026", "oscar2027")).toEqual(sesion);
+    expect(JSON.parse(String(ultimaLlamada().init.body))).toEqual({
+      actual: "pccoca2026",
+      nueva: "oscar2027",
+    });
+  });
+
+  it("olvidé mi contraseña: el backend manda el correo y aquí nunca se ve el token", async () => {
+    const u = await import("./api-usuarios");
+    fetchSimulado.mockResolvedValueOnce(json({ mensaje: "ok" }));
+    expect(await u.solicitarRestablecer("paola@pccoca.com")).toBeNull();
+    const { url, cabeceras } = ultimaLlamada();
+    expect(url).toBe("http://backend:8080/api/v1/auth/password/forgot");
+    expect(cabeceras.Authorization).toBeUndefined();
+  });
+
+  it("la sesión la confirma el backend; si ya no vale (401) es null", async () => {
+    const u = await import("./api-usuarios");
+    const sesion = { usuario: "carlos", nombre: "Carlos", rol: "empleado" as const };
+    fetchSimulado.mockResolvedValueOnce(json({ ...sesion, nombre: "Carlos López" }));
+    expect(await u.sesionVigente(sesion)).toEqual({ ...sesion, nombre: "Carlos López" });
+    expect(ultimaLlamada().url).toBe("http://backend:8080/api/v1/auth/sesion");
+
+    fetchSimulado.mockResolvedValueOnce(json({ code: "UNAUTHORIZED", message: "x" }, 401));
+    expect(await u.sesionVigente(sesion)).toBeNull();
+
+    // Si el backend falla no es "sesión cerrada": se avisa el error.
+    fetchSimulado.mockResolvedValueOnce(json({}, 500));
+    await expect(u.sesionVigente(sesion)).rejects.toMatchObject({ status: 500 });
   });
 });

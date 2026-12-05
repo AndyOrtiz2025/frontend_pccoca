@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { MENSAJE_ORIGEN_NO_PERMITIDO, origenPermitido } from "@/lib/auth/origen";
 import { INICIO_ROL, rolDeRuta } from "@/lib/auth/roles";
-import { COOKIE_SESION, leerSesion } from "@/lib/auth/session";
+import { COOKIE_SESION, rolDeLaCookie } from "@/lib/auth/session";
 
 /**
  * Revisión rápida de la sesión antes de cada página (guía de Next.js: "optimistic checks").
@@ -21,13 +21,13 @@ export async function proxy(request: NextRequest) {
     }
     return NextResponse.next();
   }
-  const sesion = await leerSesion(request.cookies.get(COOKIE_SESION)?.value);
+  const rol = await rolDeLaCookie(request.cookies.get(COOKIE_SESION)?.value);
   const rolRuta = rolDeRuta(pathname);
 
   if (rolRuta) {
-    if (!sesion) return NextResponse.redirect(new URL("/", request.url));
-    if (sesion.rol !== rolRuta) {
-      return NextResponse.redirect(new URL(INICIO_ROL[sesion.rol], request.url));
+    if (!rol) return NextResponse.redirect(new URL("/", request.url));
+    if (rol !== rolRuta) {
+      return NextResponse.redirect(new URL(INICIO_ROL[rol], request.url));
     }
     return NextResponse.next();
   }
@@ -37,8 +37,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/login") ||
     pathname.startsWith("/recuperar") ||
     pathname.startsWith("/restablecer");
-  if (esAcceso && sesion) {
-    return NextResponse.redirect(new URL(INICIO_ROL[sesion.rol], request.url));
+  if (esAcceso && rol) {
+    return NextResponse.redirect(new URL(INICIO_ROL[rol], request.url));
   }
   return NextResponse.next();
 }
