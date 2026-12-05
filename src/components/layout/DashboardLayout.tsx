@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { VentaProvider } from "@/components/venta/VentaContext";
 import { obtenerContadores, obtenerTodosParaVenta } from "@/lib/api";
 import { obtenerSesion } from "@/lib/auth/server";
+import { siNoEstaConectado } from "@/lib/datos/backend/no-conectado";
 import { PERFILES, SALIR, type Rol } from "@/lib/auth/roles";
 import { AppShell } from "./AppShell";
 
@@ -16,7 +17,7 @@ async function ShellConSesion({ rol, children }: { rol: Rol; children: ReactNode
     <AppShell
       rol={rol}
       usuario={{ nombre, cargo: PERFILES[rol].cargo }}
-      contadores={await obtenerContadores(rol, sesion.usuario)}
+      contadores={await siNoEstaConectado(obtenerContadores(rol, sesion.usuario), {})}
     >
       {children}
     </AppShell>
@@ -27,7 +28,7 @@ async function ShellConSesion({ rol, children }: { rol: Rol; children: ReactNode
   return (
     <VentaProvider
       usuario={sesion.usuario ?? nombre}
-      productosIniciales={await obtenerTodosParaVenta()}
+      productosIniciales={await siNoEstaConectado(obtenerTodosParaVenta(), [])}
     >
       {shell}
     </VentaProvider>

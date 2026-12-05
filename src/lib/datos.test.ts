@@ -14,6 +14,7 @@ vi.mock("next/headers", () => ({
 
 import { respuestaDeError } from "./auth/respuestas";
 import { ErrorBackend, errorDeRespuesta, llamarBackend } from "./datos/backend/cliente";
+import { siNoEstaConectado } from "./datos/backend/no-conectado";
 import { conectar, rutasDePruebaActivas, usarMocks } from "./datos/fuente";
 import { obtenerTramites } from "./api";
 
@@ -382,5 +383,21 @@ describe("usuarios y sesión contra el backend", () => {
     // Si el backend falla no es "sesión cerrada": se avisa el error.
     fetchSimulado.mockResolvedValueOnce(json({}, 500));
     await expect(u.sesionVigente(sesion)).rejects.toMatchObject({ status: 500 });
+  });
+});
+
+describe("lo que comparten todas las pantallas mientras su módulo no está conectado", () => {
+  it("usa el valor vacío si la parte no está conectada", async () => {
+    vi.stubEnv("USE_MOCKS", "false");
+    expect(await siNoEstaConectado(obtenerTramites(), [])).toEqual([]);
+  });
+
+  it("cualquier otro error sí se avisa", async () => {
+    const caido = Promise.reject(new ErrorBackend(503, "El servicio no está disponible"));
+    await expect(siNoEstaConectado(caido, [])).rejects.toMatchObject({ status: 503 });
+  });
+
+  it("si responde, devuelve lo que respondió", async () => {
+    expect(await siNoEstaConectado(Promise.resolve([1, 2]), [])).toEqual([1, 2]);
   });
 });
