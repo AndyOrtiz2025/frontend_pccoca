@@ -13,7 +13,7 @@ export interface DatoCliente {
 /**
  * Contraseña de una cuenta del cliente (Agencia Virtual SAT, correo, banca en línea…).
  * DATO SENSIBLE: solo la ve Paola y nunca viaja a la pantalla hasta que ella toca "Mostrar".
- * TODO(backend): se guarda cifrada.
+ * En el backend se guarda cifrada.
  */
 export interface ContrasenaCliente {
   id: string;
@@ -37,6 +37,8 @@ export interface NotaCliente {
   id: string;
   texto: string;
   fecha: string;
+  /** Cuándo Paola la corrigió por última vez. */
+  editada?: string;
 }
 
 /** Cliente frecuente de trámites (solo Paola). */

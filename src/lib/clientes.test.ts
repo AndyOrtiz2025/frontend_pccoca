@@ -7,6 +7,7 @@ import {
   crearCliente,
   editarContrasena,
   editarDato,
+  editarNotaCliente,
   obtenerClientes,
   obtenerFichaCliente,
   quitarArchivoCliente,
@@ -289,6 +290,26 @@ describe("clientes frecuentes (datos)", () => {
     await quitarNotaCliente("paola", "cf-1", c.notas[0]!.id);
     expect(c.notas).toHaveLength(1);
     await expect(quitarNotaCliente("paola", "cf-1", "no")).rejects.toThrow(/ya no existe/);
+  });
+
+  it("editar una nota la marca como editada solo si cambió el texto", async () => {
+    await editarNotaCliente(
+      "paola",
+      "cf-1",
+      "nc-1",
+      "Presenta IVA cada mes, viene los primeros días.",
+    );
+    const c = almacen().clientes.find((x) => x.id === "cf-1")!;
+    expect(c.notas[0]?.editada).toBeUndefined();
+    await editarNotaCliente("paola", "cf-1", "nc-1", "Presenta IVA el día 5", ahora);
+    expect(c.notas[0]).toMatchObject({
+      texto: "Presenta IVA el día 5",
+      editada: ahora.toISOString(),
+    });
+    await expect(editarNotaCliente("paola", "cf-1", "no", "x")).rejects.toThrow(/ya no existe/);
+    await expect(editarNotaCliente("oscar", "cf-1", "nc-1", "x")).rejects.toThrow(
+      "No tienes permiso",
+    );
   });
 
   it("desactivado: se ve pero no se cambia hasta reactivarlo", async () => {

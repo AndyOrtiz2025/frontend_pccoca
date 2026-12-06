@@ -304,6 +304,24 @@ export async function agregarNotaCliente(rol: Rol, id: string, texto: string, ah
   tocar(c, ahora);
 }
 
+/** Corregir una nota: queda "(editada)" solo si el texto cambió. */
+export async function editarNotaCliente(
+  rol: Rol,
+  id: string,
+  notaId: string,
+  texto: string,
+  ahora = new Date(),
+) {
+  exigirPaola(rol);
+  const c = clienteEditable(id);
+  const n = c.notas.find((x) => x.id === notaId);
+  if (!n) throw new ReglaNegocioError("Esa nota ya no existe");
+  if (n.texto === texto) return;
+  n.texto = texto;
+  n.editada = ahora.toISOString();
+  tocar(c, ahora);
+}
+
 export async function quitarNotaCliente(rol: Rol, id: string, notaId: string, ahora = new Date()) {
   exigirPaola(rol);
   const c = clienteEditable(id);

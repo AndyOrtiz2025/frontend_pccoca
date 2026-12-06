@@ -93,7 +93,7 @@ describe("rutas /api/e2e", () => {
 });
 
 /** Módulos que ya están conectados al backend (el resto todavía responde 503). */
-const CONECTADOS = new Set(["api-usuarios", "api-inventario", "api-servicios"]);
+const CONECTADOS = new Set(["api-usuarios", "api-inventario", "api-servicios", "api-clientes"]);
 /** Funciones de módulos a medio conectar que ya llaman al backend (PR 3: productos y proveedores). */
 const FUNCIONES_CONECTADAS = new Set([
   "abrirPaqueteProducto",
@@ -1187,5 +1187,113 @@ describe("productos, inventario y proveedores contra el backend", () => {
     expect(foto.tipo).toBe("image/jpeg");
     expect(foto.datos).toEqual(bytes);
     expect(ultimaLlamada().url).toBe("http://backend:8080/api/v1/imagenes/i1");
+  });
+});
+
+describe("clientes frecuentes contra el backend", () => {
+  beforeEach(() => vi.stubEnv("USE_MOCKS", "false"));
+
+  it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
+    const c = await import("./api-clientes");
+    const contrasena = { servicio: "Gmail", usuario: "ana", contrasena: "Clave.1" };
+    const casos: [() => Promise<unknown>, string, string, unknown][] = [
+      [() => c.obtenerClientes("paola"), "GET", "/clientes", undefined],
+      [() => c.obtenerClientes("paola", " 1588 "), "GET", "/clientes?q=1588", undefined],
+      [() => c.obtenerFichaCliente("paola", "c1"), "GET", "/clientes/c1", undefined],
+      [() => c.crearCliente("paola", { nombre: "Ana" }), "POST", "/clientes", { nombre: "Ana" }],
+      [
+        () => c.renombrarCliente("paola", "c1", { nombre: "Ana R" }),
+        "PATCH",
+        "/clientes/c1",
+        { nombre: "Ana R" },
+      ],
+      [
+        () => c.cambiarActivoCliente("paola", "c1", false),
+        "POST",
+        "/clientes/c1/activo",
+        { activo: false },
+      ],
+      [
+        () => c.agregarDato("paola", "c1", { nombre: "DPI", valor: "1588 25684 1306" }),
+        "POST",
+        "/clientes/c1/datos",
+        { nombre: "DPI", valor: "1588 25684 1306" },
+      ],
+      [
+        () => c.editarDato("paola", "c1", "d1", { nombre: "NIT", valor: "CF" }),
+        "PATCH",
+        "/clientes/c1/datos/d1",
+        { nombre: "NIT", valor: "CF" },
+      ],
+      [() => c.quitarDato("paola", "c1", "d1"), "DELETE", "/clientes/c1/datos/d1", undefined],
+      [
+        () => c.agregarContrasena("paola", "c1", contrasena),
+        "POST",
+        "/clientes/c1/contrasenas",
+        contrasena,
+      ],
+      [() => c.verContrasena("paola", "c1", "k1"), "GET", "/clientes/c1/contrasenas/k1", undefined],
+      [
+        () => c.editarContrasena("paola", "c1", "k1", { servicio: "Gmail" }),
+        "PATCH",
+        "/clientes/c1/contrasenas/k1",
+        { servicio: "Gmail" },
+      ],
+      [
+        () => c.quitarContrasena("paola", "c1", "k1"),
+        "DELETE",
+        "/clientes/c1/contrasenas/k1",
+        undefined,
+      ],
+      [
+        () => c.quitarArchivoCliente("paola", "c1", "a1"),
+        "DELETE",
+        "/clientes/c1/archivos/a1",
+        undefined,
+      ],
+      [
+        () => c.agregarNotaCliente("paola", "c1", "Hola"),
+        "POST",
+        "/clientes/c1/notas",
+        { texto: "Hola" },
+      ],
+      [
+        () => c.editarNotaCliente("paola", "c1", "n1", "Hola!"),
+        "PATCH",
+        "/clientes/c1/notas/n1",
+        { texto: "Hola!" },
+      ],
+      [
+        () => c.quitarNotaCliente("paola", "c1", "n1"),
+        "DELETE",
+        "/clientes/c1/notas/n1",
+        undefined,
+      ],
+    ];
+    for (const [llamar, metodo, ruta, cuerpo] of casos) {
+      fetchSimulado.mockResolvedValueOnce(json({ contrasena: "Clave.1" }));
+      await llamar();
+      const { url, init } = ultimaLlamada();
+      expect(url, ruta).toBe(`http://backend:8080/api/v1${ruta}`);
+      expect(init.method ?? "GET").toBe(metodo);
+      expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(cuerpo);
+    }
+  });
+
+  it("mostrar devuelve solo la contraseña, la ficha que no existe es null y los archivos van en multipart", async () => {
+    const c = await import("./api-clientes");
+    fetchSimulado.mockResolvedValueOnce(json({ contrasena: "Sat#2026" }));
+    expect(await c.verContrasena("paola", "c1", "k1")).toBe("Sat#2026");
+    fetchSimulado.mockResolvedValueOnce(json({ message: "Ese cliente no existe" }, 404));
+    expect(await c.obtenerFichaCliente("paola", "nada")).toBeNull();
+    fetchSimulado.mockResolvedValueOnce(json({}, 500));
+    await expect(c.obtenerFichaCliente("paola", "c1")).rejects.toMatchObject({ status: 500 });
+
+    const pdf = { nombre: "dpi.pdf", datos: new Uint8Array([0x25, 0x50, 0x44, 0x46]) };
+    fetchSimulado.mockResolvedValueOnce(json([{ id: "a1" }], 201));
+    expect(await c.subirArchivosCliente("paola", "c1", [pdf])).toEqual([{ id: "a1" }]);
+    const { url, init } = ultimaLlamada();
+    expect(url).toBe("http://backend:8080/api/v1/clientes/c1/archivos");
+    expect(((init.body as FormData).get("archivos") as File).name).toBe("dpi.pdf");
   });
 });

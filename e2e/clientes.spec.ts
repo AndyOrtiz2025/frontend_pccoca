@@ -86,9 +86,15 @@ test.describe("Clientes frecuentes (Paola)", () => {
     // Nota
     await page.getByLabel("Nueva nota").fill("Viene los lunes");
     await page.getByRole("button", { name: "Agregar nota" }).click();
-    await expect(page.getByRole("list", { name: "Notas del cliente" })).toContainText(
-      "Viene los lunes",
-    );
+    const notas = page.getByRole("list", { name: "Notas del cliente" });
+    await expect(notas).toContainText("Viene los lunes");
+
+    // Corregir la nota: queda marcada como editada.
+    await page.getByRole("button", { name: "Editar nota: Viene los lunes" }).click();
+    await page.getByLabel("Editar nota", { exact: true }).fill("Viene los lunes y jueves");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await expect(notas).toContainText("Viene los lunes y jueves");
+    await expect(notas).toContainText("(editada)");
 
     // En la lista se encuentra por el DPI escrito sin espacios.
     await page.getByRole("link", { name: "Todos los clientes" }).click();
