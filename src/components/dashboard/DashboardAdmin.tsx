@@ -155,7 +155,7 @@ export function DashboardAdmin({
         <KpiCard
           label="Ventas de hoy"
           value={formatQ(d.hoy.total)}
-          detail={`${d.hoy.ventas} venta${d.hoy.ventas === 1 ? "" : "s"} · ${esPaola ? "Librería y Varios" : "Tecnología"}`}
+          detail={`${d.hoy.ventas} venta${d.hoy.ventas === 1 ? "" : "s"} · ayer ${formatQ(d.ayer.total)}`}
           icon={<Banknote />}
         />
         <Link href={`${base}/${esPaola ? "tramites" : "servicios"}/en-proceso`} className="block">
@@ -187,6 +187,33 @@ export function DashboardAdmin({
         </Link>
         <KpiDevolucionesHoy href={`${base}/devoluciones`} datos={d.devolucionesHoy} />
       </div>
+
+      <section aria-label="Para revisar" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Acceso
+          href={esPaola ? `${base}/pedidos` : `${base}/tecnologia/pedidos`}
+          titulo={`Pedidos por recibir: ${d.pedidosPorRecibir}`}
+          detalle={d.pedidosPorRecibir ? "Todavía no llegan completos" : "Todo recibido"}
+          icono={<Truck />}
+        />
+        <Acceso
+          href={`${base}/${esPaola ? "tramites" : "servicios"}/en-proceso`}
+          titulo={`Atrasados: ${d.atrasados}`}
+          detalle={
+            d.atrasados
+              ? `${esPaola ? "Trámites" : "Servicios"} con más de 7 días sin estar listos`
+              : "Nada lleva más de 7 días"
+          }
+          icono={<AlarmClock />}
+        />
+        {d.porCobrar && (
+          <Acceso
+            href={`${base}/pendientes`}
+            titulo={`Por cobrar: ${formatQ(d.porCobrar.total)}`}
+            detalle={`${d.porCobrar.cuentas} cliente${d.porCobrar.cuentas === 1 ? "" : "s"} con saldo en Pendientes`}
+            icono={<Clock />}
+          />
+        )}
+      </section>
 
       {hayAvisos && (
         <div className="grid gap-4 lg:grid-cols-3">

@@ -42,6 +42,8 @@ export interface ResumenDia {
 export interface DashboardAdmin {
   dueno: Dueno;
   hoy: { total: number; ventas: number };
+  /** Ventas de ayer, para comparar con hoy. */
+  ayer: { total: number; ventas: number };
   enProceso: { total: number; listos: number };
   entradasSinLeer: number;
   comentariosPorAtender: number;
@@ -64,4 +66,10 @@ export interface DashboardAdmin {
   /** Recordatorios que ya tocan (lo más viejo primero). */
   recordatorios: { id: string; titulo: string; proxima: string }[];
   resumen: ResumenDia;
+  /** Pedidos al proveedor que todavía no llegan completos. */
+  pedidosPorRecibir: number;
+  /** Trámites o servicios con más de 7 días que todavía no están listos. */
+  atrasados: number;
+  /** Solo Paola: lo que deben los clientes en Pendientes. */
+  porCobrar?: { total: number; cuentas: number };
 }

@@ -16,7 +16,7 @@ import { respuestaDeError } from "./auth/respuestas";
 import { ErrorBackend, errorDeRespuesta, llamarBackend } from "./datos/backend/cliente";
 import { siNoEstaConectado } from "./datos/backend/no-conectado";
 import { conectar, rutasDePruebaActivas, usarMocks } from "./datos/fuente";
-import { obtenerContadores } from "./api";
+import { obtenerReporte } from "./api-reportes";
 
 const fetchSimulado = vi.fn<typeof fetch>();
 const json = (cuerpo: unknown, status = 200) =>
@@ -64,19 +64,19 @@ describe("USE_MOCKS: datos de prueba o backend", () => {
 
   it("una función que el backend todavía no tiene responde 503 con mensaje claro", async () => {
     vi.stubEnv("USE_MOCKS", "false");
-    const error = await obtenerContadores("paola").catch((e: unknown) => e);
+    const error = await obtenerReporte("paola", "2026-11").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ErrorBackend);
     expect(error).toMatchObject({
       status: 503,
       message: "Esta parte todavía no está conectada al backend.",
-      codigo: "NO_CONECTADO:obtenerContadores",
+      codigo: "NO_CONECTADO:obtenerReporte",
     });
     expect(fetchSimulado).not.toHaveBeenCalled();
   });
 
   it("con datos de prueba la misma función responde normal", async () => {
     vi.stubEnv("USE_MOCKS", undefined);
-    expect(await obtenerContadores("paola")).toHaveProperty("entradas");
+    expect(await obtenerReporte("paola", "2026-11")).toHaveProperty("dueno", "paola");
   });
 });
 
@@ -100,9 +100,13 @@ const CONECTADOS = new Set([
   "api-clientes",
   "api-comentarios",
   "api-recordatorios",
+  "api-dashboard",
+  "notificaciones",
 ]);
 /** Funciones de módulos a medio conectar que ya llaman al backend (PR 3: productos y proveedores). */
 const FUNCIONES_CONECTADAS = new Set([
+  "obtenerContadores",
+  "obtenerResumenEmpleado",
   "abrirPaqueteProducto",
   "administrarSubcategoria",
   "agregarCargo",
@@ -474,7 +478,7 @@ describe("usuarios y sesión contra el backend", () => {
 describe("lo que comparten todas las pantallas mientras su módulo no está conectado", () => {
   it("usa el valor vacío si la parte no está conectada", async () => {
     vi.stubEnv("USE_MOCKS", "false");
-    expect(await siNoEstaConectado(obtenerContadores("paola"), {})).toEqual({});
+    expect(await siNoEstaConectado(obtenerReporte("paola", "2026-11"), null)).toBeNull();
   });
 
   it("cualquier otro error sí se avisa", async () => {
@@ -1386,5 +1390,72 @@ describe("comentarios, block de notas y recordatorios contra el backend", () => 
     fetchSimulado.mockClear();
     expect(await r.clientesParaRecordatorio("oscar")).toEqual([]);
     expect(fetchSimulado).not.toHaveBeenCalled();
+  });
+});
+
+describe("notificaciones, contadores y dashboards contra el backend", () => {
+  beforeEach(() => vi.stubEnv("USE_MOCKS", "false"));
+
+  it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
+    const n = await import("./notificaciones");
+    const d = await import("./api-dashboard");
+    const api = await import("./api");
+    const casos: [() => Promise<unknown>, string, string, unknown][] = [
+      [() => n.listarNotificaciones("paola", "paola"), "GET", "/notificaciones", undefined],
+      [() => n.todasLasNotificaciones("paola", "paola"), "GET", "/notificaciones/todas", undefined],
+      [
+        () => n.marcarNotificacionesLeidas("paola", "paola", ["a", "b"]),
+        "POST",
+        "/notificaciones/leidas",
+        { ids: ["a", "b"] },
+      ],
+      [
+        () => n.marcarNotificacionesLeidas("paola", "paola", "todas"),
+        "POST",
+        "/notificaciones/leidas",
+        { todas: true },
+      ],
+      [
+        () => n.eliminarNotificaciones("oscar", "oscar", ["a"]),
+        "POST",
+        "/notificaciones/eliminar",
+        { ids: ["a"] },
+      ],
+      [
+        () => n.eliminarNotificaciones("oscar", "oscar", "leidas"),
+        "POST",
+        "/notificaciones/eliminar",
+        { todas: true },
+      ],
+      [() => d.obtenerDashboard("paola"), "GET", "/dashboard", undefined],
+      [
+        () => d.obtenerDashboard("oscar", "2026-12-01"),
+        "GET",
+        "/dashboard?dia=2026-12-01",
+        undefined,
+      ],
+      [() => api.obtenerContadores("empleado", "carlos"), "GET", "/contadores", undefined],
+      [() => api.obtenerResumenEmpleado("carlos"), "GET", "/dashboard/empleado", undefined],
+    ];
+    for (const [llamar, metodo, ruta, cuerpo] of casos) {
+      fetchSimulado.mockResolvedValueOnce(json({ eliminadas: 1 }));
+      await llamar();
+      const { url, init } = ultimaLlamada();
+      expect(url, ruta).toBe(`http://backend:8080/api/v1${ruta}`);
+      expect(init.method ?? "GET").toBe(metodo);
+      expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(cuerpo);
+    }
+  });
+
+  it("eliminar devuelve cuántas se quitaron y la campanita llega tal cual", async () => {
+    const n = await import("./notificaciones");
+    fetchSimulado.mockResolvedValueOnce(json({ eliminadas: 3 }));
+    expect(await n.eliminarNotificaciones("paola", "paola", "leidas")).toBe(3);
+    fetchSimulado.mockResolvedValueOnce(json({ lista: [], sinLeer: 0, total: 0 }));
+    expect(await n.listarNotificaciones("paola", "paola")).toEqual({
+      lista: [],
+      sinLeer: 0,
+      total: 0,
+    });
   });
 });

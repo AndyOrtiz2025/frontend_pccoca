@@ -7,6 +7,10 @@ test.describe("Dashboards y notificaciones", () => {
     await entrar(page, "paola");
     await expect(page.getByRole("heading", { name: /, Paola$/ })).toBeVisible();
     await expect(page.getByText("Ventas de hoy")).toBeVisible();
+    const revisar = page.getByRole("region", { name: "Para revisar" });
+    await expect(revisar).toContainText("Pedidos por recibir");
+    await expect(revisar).toContainText("Atrasados");
+    await expect(revisar).toContainText("Por cobrar");
     await expect(page.getByRole("list", { name: "Stock bajo" })).toContainText("Regla 30 cm");
     const porEmpleado = page.getByRole("list", { name: "Ventas por empleado" });
     await expect(porEmpleado).toContainText("Carlos");
@@ -22,6 +26,9 @@ test.describe("Dashboards y notificaciones", () => {
     await expect(page.getByText("Servicios en proceso").first()).toBeVisible();
     await expect(page.getByText("Tecnología", { exact: false }).first()).toBeVisible();
     await expect(page.getByRole("list", { name: "Stock bajo" })).not.toContainText("Regla 30 cm");
+    await expect(page.getByRole("region", { name: "Para revisar" })).not.toContainText(
+      "Por cobrar",
+    );
   });
 
   test("Paola marca un trámite como listo y a Carlos le llega el aviso", async ({
