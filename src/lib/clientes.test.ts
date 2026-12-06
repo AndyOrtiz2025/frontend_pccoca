@@ -27,6 +27,7 @@ import {
   sugerencias,
   tipoDeDato,
   validarDato,
+  formatearFecha,
 } from "./reglas/clientes";
 import {
   clienteSchema,
@@ -337,5 +338,71 @@ describe("clientes frecuentes (datos)", () => {
     await expect(
       agregarContrasena("paola", "cf-3", { servicio: "X", contrasena: "z" }),
     ).rejects.toThrow(/30/);
+  });
+});
+
+describe("datos con formato fijo: fechas, cuenta, IGSS, placa y pasaporte", () => {
+  const hoy = "2026-12-06";
+
+  it("reconoce el tipo por el nombre del dato", () => {
+    expect(tipoDeDato("Fecha de nacimiento")).toBe("fecha");
+    expect(tipoDeDato("Cumpleaños")).toBe("fecha");
+    expect(tipoDeDato("Vence DPI")).toBe("fecha");
+    expect(tipoDeDato("Número de cuenta")).toBe("cuenta");
+    expect(tipoDeDato("Afiliación IGSS")).toBe("igss");
+    expect(tipoDeDato("Placa")).toBe("placa");
+    expect(tipoDeDato("Pasaporte")).toBe("pasaporte");
+    expect(tipoDeDato("Dirección")).toBe("texto");
+  });
+
+  it("las fechas: dd/mm/aaaa reales; la de nacimiento no futura ni de hace más de 120 años", () => {
+    expect(formatearFecha("15101992999")).toBe("15/10/1992");
+    expect(formatearMientrasEscribe("Fecha de nacimiento", "1510")).toBe("15/10");
+    expect(largoMaximo("Fecha de nacimiento")).toBe(10);
+    expect(validarDato("Fecha de nacimiento", "15/10/1992", hoy)).toEqual({
+      ok: true,
+      valor: "15/10/1992",
+    });
+    expect(validarDato("Fecha de nacimiento", "15/10/1992121303", hoy)).toMatchObject({
+      ok: false,
+    });
+    expect(validarDato("Cumpleaños", "31/02/1990", hoy)).toEqual({
+      ok: false,
+      error: "Esa fecha no existe",
+    });
+    expect(validarDato("Nacimiento", "07/12/2026", hoy)).toEqual({
+      ok: false,
+      error: "La fecha de nacimiento no puede ser después de hoy",
+    });
+    expect(validarDato("Fecha de nacimiento", "01/01/1850", hoy)).toEqual({
+      ok: false,
+      error: "Revisa el año de nacimiento",
+    });
+    expect(validarDato("Vence DPI", "20/05/2031", hoy)).toMatchObject({ ok: true });
+    expect(validarDato("Vence DPI", "20/05/2231", hoy)).toEqual({
+      ok: false,
+      error: "Revisa el año",
+    });
+  });
+
+  it("cuenta, IGSS, placa y pasaporte", () => {
+    expect(validarDato("Número de cuenta", "301-0012345-6")).toEqual({
+      ok: true,
+      valor: "301-0012345-6",
+    });
+    expect(validarDato("Número de cuenta", "12a")).toMatchObject({ ok: false });
+    expect(validarDato("Afiliación IGSS", "1588 25684 1306")).toEqual({
+      ok: true,
+      valor: "1588256841306",
+    });
+    expect(validarDato("IGSS", "123")).toMatchObject({ ok: false });
+    expect(validarDato("Placa", "p 123abc")).toEqual({ ok: true, valor: "P-123ABC" });
+    expect(validarDato("Placa", "123")).toMatchObject({ ok: false });
+    expect(validarDato("Pasaporte", "g1234 5678")).toEqual({ ok: true, valor: "G12345678" });
+    expect(validarDato("Pasaporte", "#$")).toMatchObject({ ok: false });
+    expect(formatearMientrasEscribe("Placa", "p-12")).toBe("P-12");
+    expect(formatearMientrasEscribe("IGSS", "12 34")).toBe("1234");
+    expect(formatearMientrasEscribe("Pasaporte", "g1-2")).toBe("G12");
+    expect(formatearMientrasEscribe("Número de cuenta", "30a1-")).toBe("301-");
   });
 });

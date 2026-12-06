@@ -20,6 +20,11 @@ const AYUDA = {
   telefono: "8 números; el guion se pone solo",
   nit: "Ej. 4492019-2 o CF",
   correo: "Ej. nombre@gmail.com",
+  fecha: "dd/mm/aaaa; las diagonales se ponen solas",
+  cuenta: "Solo números (y guiones), de 6 a 20",
+  igss: "De 9 a 13 números",
+  placa: "Ej. P-123ABC",
+  pasaporte: "Letras y números, de 6 a 12",
   texto: undefined,
 } as const;
 
@@ -28,6 +33,11 @@ const EJEMPLO = {
   telefono: "5412-8890",
   nit: "4492019-2",
   correo: "nombre@gmail.com",
+  fecha: "15/10/1992",
+  cuenta: "301-0012345-6",
+  igss: "158825684130",
+  placa: "P-123ABC",
+  pasaporte: "G12345678",
   texto: "Ej. Lic. Mario Pérez",
 } as const;
 
@@ -51,7 +61,7 @@ export function ModalDato({
   const [errores, setErrores] = useState<{ nombre?: string; valor?: string; general?: string }>({});
   const [guardando, setGuardando] = useState(false);
   const tipo = tipoDeDato(nombre);
-  const numerico = tipo === "dpi" || tipo === "telefono";
+  const numerico = tipo === "dpi" || tipo === "telefono" || tipo === "fecha" || tipo === "igss";
 
   async function guardar(e: FormEvent) {
     e.preventDefault();

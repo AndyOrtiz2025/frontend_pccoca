@@ -1,7 +1,4 @@
 import "server-only";
-import type { Contrato } from "@/lib/datos/fuente";
-import type * as Mock from "@/lib/datos/mock/api";
-import { noConectado } from "./no-conectado";
 
 // Ya conectados: productos, inventario, subcategorías, fotos y proveedores (PR 3 del backend).
 export {
@@ -103,13 +100,5 @@ export {
   vaciarHistorial,
 } from "./procesos";
 
-/**
- * Ventas, productos e inventario, proveedores, compras, pedidos, devoluciones, pendientes, catálogo de trámites, entradas y trabajos en proceso, contra el backend.
- *
- * TODO(backend): cada función que falta se reemplaza por su llamada real con `llamarBackend`
- * (./cliente.ts) cuando el backend tenga ese módulo. Mientras, responden 503 "todavía no está conectada".
- */
-export const obtenerContadores: Contrato<typeof Mock.obtenerContadores> =
-  noConectado("obtenerContadores");
-export const obtenerResumenEmpleado: Contrato<typeof Mock.obtenerResumenEmpleado> =
-  noConectado("obtenerResumenEmpleado");
+// Números del menú y dashboard del empleado (PR 12 del backend).
+export { obtenerContadores, obtenerResumenEmpleado } from "./panel";

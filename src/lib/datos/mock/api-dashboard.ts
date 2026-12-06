@@ -9,6 +9,8 @@ import { centavos } from "@/lib/reglas/dinero";
 import { cajasEnBodega, nivelProducto, unidadesALaVenta, vendeCaja } from "@/lib/reglas/inventario";
 import { nombrePaquete, pluralPaquete } from "@/lib/presentacion";
 import { CATEGORIAS_DE } from "@/lib/reglas/reportes";
+import { calcularSaldo } from "@/lib/reglas/cuentas";
+import { estadoPedido } from "@/lib/reglas/pedidos";
 import type { Producto } from "@/types/producto";
 import type { Dueno } from "@/types/reporte";
 import type { DashboardAdmin, ResumenDia, VentaEmpleado } from "@/types/dashboard";
@@ -119,9 +121,29 @@ export async function obtenerDashboard(
     .filter((p) => p.nivel === "critico")
     .sort((x, y) => x.unidades - y.unidades);
 
+  const resumenAyer = resumenDelDia(dueno, diaDeGuatemala(new Date(ahora.getTime() - 86_400_000)));
+  const hace7Dias = new Date(ahora.getTime() - 7 * 86_400_000).toISOString();
+  const saldos = a.cuentas
+    .map(
+      (c) =>
+        calcularSaldo(
+          a.cargos.filter((x) => x.cuentaId === c.id),
+          a.pagos.filter((x) => x.cuentaId === c.id),
+        ).saldo,
+    )
+    .filter((s) => s > 0);
+
   return {
     dueno,
     hoy: { total: resumenHoy.total, ventas: resumenHoy.ventas },
+    ayer: { total: resumenAyer.total, ventas: resumenAyer.ventas },
+    pedidosPorRecibir: a.pedidos.filter(
+      (p) => p.admin === dueno && ["pendiente", "parcial"].includes(estadoPedido(p)),
+    ).length,
+    atrasados: enProceso.filter((p) => p.estado !== "listo" && p.fechaIngreso < hace7Dias).length,
+    ...(dueno === "paola" && {
+      porCobrar: { total: centavos(saldos.reduce((t, s) => t + s, 0)), cuentas: saldos.length },
+    }),
     enProceso: {
       total: enProceso.length,
       listos: enProceso.filter((p) => p.estado === "listo").length,
