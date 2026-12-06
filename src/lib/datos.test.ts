@@ -16,7 +16,7 @@ import { respuestaDeError } from "./auth/respuestas";
 import { ErrorBackend, errorDeRespuesta, llamarBackend } from "./datos/backend/cliente";
 import { siNoEstaConectado } from "./datos/backend/no-conectado";
 import { conectar, rutasDePruebaActivas, usarMocks } from "./datos/fuente";
-import { obtenerTramites } from "./api";
+import { obtenerProcesos } from "./api";
 
 const fetchSimulado = vi.fn<typeof fetch>();
 const json = (cuerpo: unknown, status = 200) =>
@@ -64,19 +64,19 @@ describe("USE_MOCKS: datos de prueba o backend", () => {
 
   it("una función que el backend todavía no tiene responde 503 con mensaje claro", async () => {
     vi.stubEnv("USE_MOCKS", "false");
-    const error = await obtenerTramites().catch((e: unknown) => e);
+    const error = await obtenerProcesos("empleado").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ErrorBackend);
     expect(error).toMatchObject({
       status: 503,
       message: "Esta parte todavía no está conectada al backend.",
-      codigo: "NO_CONECTADO:obtenerTramites",
+      codigo: "NO_CONECTADO:obtenerProcesos",
     });
     expect(fetchSimulado).not.toHaveBeenCalled();
   });
 
   it("con datos de prueba la misma función responde normal", async () => {
     vi.stubEnv("USE_MOCKS", undefined);
-    expect((await obtenerTramites()).length).toBeGreaterThan(0);
+    expect((await obtenerProcesos("empleado")).length).toBeGreaterThan(0);
   });
 });
 
@@ -93,7 +93,7 @@ describe("rutas /api/e2e", () => {
 });
 
 /** Módulos que ya están conectados al backend (el resto todavía responde 503). */
-const CONECTADOS = new Set(["api-usuarios", "api-inventario"]);
+const CONECTADOS = new Set(["api-usuarios", "api-inventario", "api-servicios"]);
 /** Funciones de módulos a medio conectar que ya llaman al backend (PR 3: productos y proveedores). */
 const FUNCIONES_CONECTADAS = new Set([
   "abrirPaqueteProducto",
@@ -102,25 +102,32 @@ const FUNCIONES_CONECTADAS = new Set([
   "buscarVentaParaDevolucion",
   "cambiarActivoProducto",
   "cambiarActivoProveedor",
+  "cambiarActivoTramite",
   "cambiarPrecioProducto",
   "cancelarPrecioProgramado",
   "cerrarPedido",
   "crearCuenta",
+  "crearModuloTramite",
   "crearPedido",
   "crearProducto",
   "crearProveedor",
+  "crearTramite",
   "editarCargo",
   "editarCuenta",
   "editarPedido",
   "editarProducto",
   "editarProveedor",
+  "editarTramite",
   "eliminarCuenta",
+  "eliminarModuloTramite",
+  "moverModuloTramite",
   "obtenerCuenta",
   "obtenerCuentas",
   "obtenerDetalleProveedor",
   "obtenerDevoluciones",
   "obtenerHistorialProducto",
   "obtenerImagen",
+  "obtenerModulosTramite",
   "obtenerPedido",
   "obtenerPedidos",
   "obtenerPendientesAnteriores",
@@ -129,8 +136,11 @@ const FUNCIONES_CONECTADAS = new Set([
   "obtenerProveedores",
   "obtenerProveedoresAdmin",
   "obtenerResumenPendientes",
+  "obtenerServicios",
   "obtenerSubcategorias",
   "obtenerTodosParaVenta",
+  "obtenerTramites",
+  "obtenerTramitesAdmin",
   "pagarCargos",
   "recibirPedido",
   "registrarAbono",
@@ -138,6 +148,7 @@ const FUNCIONES_CONECTADAS = new Set([
   "registrarDevolucion",
   "registrarMermaAdmin",
   "registrarVenta",
+  "renombrarModuloTramite",
   "resolverReclamo",
   "revisarVale",
   "sugerirCodigo",
@@ -437,7 +448,7 @@ describe("usuarios y sesión contra el backend", () => {
 describe("lo que comparten todas las pantallas mientras su módulo no está conectado", () => {
   it("usa el valor vacío si la parte no está conectada", async () => {
     vi.stubEnv("USE_MOCKS", "false");
-    expect(await siNoEstaConectado(obtenerTramites(), [])).toEqual([]);
+    expect(await siNoEstaConectado(obtenerProcesos("empleado"), [])).toEqual([]);
   });
 
   it("cualquier otro error sí se avisa", async () => {
@@ -467,6 +478,7 @@ describe("productos, inventario y proveedores contra el backend", () => {
   it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
     const api = await import("./api");
     const { obtenerInventario } = await import("./api-inventario");
+    const servicios = await import("./api-servicios");
     const casos: [() => Promise<unknown>, string, string, unknown][] = [
       [() => api.obtenerTodosParaVenta(), "GET", "/productos/venta", undefined],
       [
@@ -774,6 +786,124 @@ describe("productos, inventario y proveedores contra el backend", () => {
       ],
       [() => api.obtenerDevoluciones("paola"), "GET", "/devoluciones", undefined],
       [() => api.obtenerCuentas("empleado"), "GET", "/cuentas", undefined],
+      [() => api.obtenerModulosTramite(), "GET", "/tramites/modulos", undefined],
+      [() => api.obtenerTramites(), "GET", "/tramites", undefined],
+      [() => api.obtenerTramitesAdmin("paola"), "GET", "/tramites/admin", undefined],
+      [
+        () =>
+          api.crearTramite("paola", {
+            moduloId: "m1",
+            nombre: "NIT",
+            requisitos: [],
+            precio: { tipo: "fijo" as const, monto: 80 },
+            tarjetaSat: false,
+          }),
+        "POST",
+        "/tramites",
+        {
+          moduloId: "m1",
+          nombre: "NIT",
+          requisitos: [],
+          precio: { tipo: "fijo" as const, monto: 80 },
+          tarjetaSat: false,
+        },
+      ],
+      [
+        () =>
+          api.editarTramite(
+            "paola",
+            "t1",
+            {
+              moduloId: "m1",
+              nombre: "NIT",
+              requisitos: [],
+              precio: { tipo: "fijo" as const, monto: 80 },
+              tarjetaSat: false,
+            },
+            "Paola",
+          ),
+        "PATCH",
+        "/tramites/t1",
+        {
+          moduloId: "m1",
+          nombre: "NIT",
+          requisitos: [],
+          precio: { tipo: "fijo" as const, monto: 80 },
+          tarjetaSat: false,
+        },
+      ],
+      [
+        () => api.cambiarActivoTramite("paola", "t1", false),
+        "POST",
+        "/tramites/t1/activo",
+        { activo: false },
+      ],
+      [
+        () => api.crearModuloTramite("paola", "IGSS"),
+        "POST",
+        "/tramites/modulos",
+        { nombre: "IGSS" },
+      ],
+      [
+        () => api.renombrarModuloTramite("paola", "m1", "IGSS"),
+        "PATCH",
+        "/tramites/modulos/m1",
+        { nombre: "IGSS" },
+      ],
+      [
+        () => api.moverModuloTramite("paola", "m1", "izquierda"),
+        "PATCH",
+        "/tramites/modulos/m1",
+        { mover: "izquierda" },
+      ],
+      [() => api.eliminarModuloTramite("paola", "m1"), "DELETE", "/tramites/modulos/m1", undefined],
+      [() => api.obtenerServicios("empleado"), "GET", "/servicios", undefined],
+      [() => servicios.obtenerServiciosAdmin("oscar"), "GET", "/servicios/admin", undefined],
+      [
+        () =>
+          servicios.crearServicio("oscar", {
+            nombre: "Office",
+            icono: "key-round" as const,
+            precio: { tipo: "pendiente" as const },
+            opciones: [],
+          }),
+        "POST",
+        "/servicios",
+        {
+          nombre: "Office",
+          icono: "key-round" as const,
+          precio: { tipo: "pendiente" as const },
+          opciones: [],
+        },
+      ],
+      [
+        () =>
+          servicios.editarServicio(
+            "oscar",
+            "s1",
+            {
+              nombre: "Office",
+              icono: "key-round" as const,
+              precio: { tipo: "pendiente" as const },
+              opciones: [],
+            },
+            "Oscar",
+          ),
+        "PATCH",
+        "/servicios/s1",
+        {
+          nombre: "Office",
+          icono: "key-round" as const,
+          precio: { tipo: "pendiente" as const },
+          opciones: [],
+        },
+      ],
+      [
+        () => servicios.cambiarActivoServicio("oscar", "s1", true),
+        "POST",
+        "/servicios/s1/activo",
+        { activo: true },
+      ],
       [() => api.obtenerCuenta("paola", "c1"), "GET", "/cuentas/c1", undefined],
       [() => api.obtenerResumenPendientes("paola"), "GET", "/cuentas/resumen", undefined],
       [
