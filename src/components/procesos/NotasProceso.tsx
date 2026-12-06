@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Check, LoaderCircle, Pencil, Send, X } from "lucide-react";
+import { Check, LoaderCircle, Pencil, Send } from "lucide-react";
 import { useShellOpcional } from "@/components/layout/ShellContext";
+import { EditarNota } from "@/components/notas/EditarNota";
 import { Button, Field, Textarea } from "@/components/ui";
 import { useGuardar } from "@/hooks/useGuardar";
 import { cn } from "@/lib/cn";
 import { formatFechaHora } from "@/lib/fechas";
-import { pedirApi, postApi } from "@/lib/http";
-import type { EnProceso, NotaProceso } from "@/types/proceso";
+import { postApi } from "@/lib/http";
+import type { EnProceso } from "@/types/proceso";
 
 /**
  * Notas de un trámite o servicio, como una conversación: lo que escriben Paola u Oscar (dorado)
@@ -64,7 +65,9 @@ export function NotasProceso({
             >
               {editando === n.id ? (
                 <EditarNota
-                  nota={n}
+                  texto={n.texto}
+                  maximo={300}
+                  minimo={2}
                   url={`${url}/${encodeURIComponent(n.id)}`}
                   onListo={(cambio) => {
                     setEditando(null);
@@ -134,51 +137,3 @@ export function NotasProceso({
 }
 
 /** Corregir una nota propia, en su mismo lugar de la conversación. */
-function EditarNota({
-  nota,
-  url,
-  onListo,
-}: {
-  nota: NotaProceso;
-  url: string;
-  onListo: (cambio: boolean) => void;
-}) {
-  const [texto, setTexto] = useState(nota.texto);
-  const { guardando, error, setError, guardar } = useGuardar();
-
-  async function guardarCambio(e: FormEvent) {
-    e.preventDefault();
-    if (texto.trim().length < 2) return setError("Escribe la nota");
-    if (texto.trim() === nota.texto) return onListo(false);
-    const ok = await guardar(() => pedirApi("PATCH", url, { texto }));
-    if (ok) onListo(true);
-  }
-
-  return (
-    <form onSubmit={guardarCambio} noValidate className="flex flex-col gap-2">
-      <Field label="Editar nota" error={error ?? undefined}>
-        {(fid, desc) => (
-          <Textarea
-            id={fid}
-            aria-describedby={desc}
-            rows={2}
-            maxLength={300}
-            value={texto}
-            onChange={(e) => {
-              setTexto(e.target.value);
-              setError(null);
-            }}
-          />
-        )}
-      </Field>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => onListo(false)}>
-          <X /> Cancelar
-        </Button>
-        <Button type="submit" disabled={guardando}>
-          {guardando ? <LoaderCircle className="animate-spin" /> : <Check />} Guardar
-        </Button>
-      </div>
-    </form>
-  );
-}

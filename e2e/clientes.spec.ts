@@ -13,6 +13,16 @@ test.describe("Clientes frecuentes (Paola)", () => {
     await page.waitForURL(/\/paola\/clientes\/CF-/);
     await expect(page.getByRole("heading", { name: "Lucía Méndez" })).toBeVisible();
 
+    // Al regresar a la lista, el formulario de nuevo cliente ya no está abierto.
+    await page.goBack();
+    await page.waitForURL(/\/paola\/clientes$/);
+    await expect(
+      page.getByRole("button", { name: "Nuevo cliente" }).filter({ visible: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goForward();
+    await expect(page.getByRole("heading", { name: "Lucía Méndez" })).toBeVisible();
+
     // DPI: los espacios se ponen solos y no deja escribir más de 13 números.
     await page.getByRole("button", { name: "Agregar dato" }).click();
     d = page.getByRole("dialog");
@@ -86,9 +96,15 @@ test.describe("Clientes frecuentes (Paola)", () => {
     // Nota
     await page.getByLabel("Nueva nota").fill("Viene los lunes");
     await page.getByRole("button", { name: "Agregar nota" }).click();
-    await expect(page.getByRole("list", { name: "Notas del cliente" })).toContainText(
-      "Viene los lunes",
-    );
+    const notas = page.getByRole("list", { name: "Notas del cliente" });
+    await expect(notas).toContainText("Viene los lunes");
+
+    // Corregir la nota: queda marcada como editada.
+    await page.getByRole("button", { name: "Editar nota: Viene los lunes" }).click();
+    await page.getByLabel("Editar nota", { exact: true }).fill("Viene los lunes y jueves");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await expect(notas).toContainText("Viene los lunes y jueves");
+    await expect(notas).toContainText("(editada)");
 
     // En la lista se encuentra por el DPI escrito sin espacios.
     await page.getByRole("link", { name: "Todos los clientes" }).click();

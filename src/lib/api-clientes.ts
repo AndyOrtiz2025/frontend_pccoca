@@ -18,6 +18,7 @@ export const cambiarActivoCliente = funcion("cambiarActivoCliente");
 export const crearCliente = funcion("crearCliente");
 export const editarContrasena = funcion("editarContrasena");
 export const editarDato = funcion("editarDato");
+export const editarNotaCliente = funcion("editarNotaCliente");
 export const obtenerClientes = funcion("obtenerClientes");
 export const obtenerFichaCliente = funcion("obtenerFichaCliente");
 export const quitarArchivoCliente = funcion("quitarArchivoCliente");

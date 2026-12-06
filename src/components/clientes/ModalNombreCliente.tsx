@@ -40,6 +40,9 @@ export function ModalNombreCliente({
       } else {
         const { id } = await pedirApi<{ id: string }>("POST", "/api/clientes", r.data);
         toast(`${r.data.nombre} agregado`, "success");
+        // Se cierra antes de ir a la ficha: al regresar con "atrás" la lista no debe tener el
+        // formulario abierto otra vez.
+        onClose();
         router.push(`${base}/${id}`);
       }
     } catch (err) {

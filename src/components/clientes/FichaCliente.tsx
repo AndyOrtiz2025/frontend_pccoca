@@ -30,6 +30,7 @@ import {
   useToast,
   ENCABEZADO_SECCION,
 } from "@/components/ui";
+import { EditarNota } from "@/components/notas/EditarNota";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, formatFechaHora } from "@/lib/fechas";
 import { ErrorApi, pedirApi, postApi } from "@/lib/http";
@@ -92,6 +93,7 @@ export function FichaCliente({
   const [subiendo, setSubiendo] = useState(false);
   const [nota, setNota] = useState("");
   const [errorNota, setErrorNota] = useState<string>();
+  const [editandoNota, setEditandoNota] = useState<string | null>(null);
 
   async function pedirContrasena(id: string): Promise<string | null> {
     try {
@@ -472,11 +474,40 @@ export function FichaCliente({
             >
               {c.notas.map((n) => (
                 <li key={n.id} className="flex items-start gap-3 px-5 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-body whitespace-pre-line text-ink">{n.texto}</p>
-                    <p className="text-small text-ink-muted">{formatFechaHora(n.fecha)}</p>
-                  </div>
-                  {editable && (
+                  {editandoNota === n.id ? (
+                    <div className="min-w-0 flex-1">
+                      <EditarNota
+                        texto={n.texto}
+                        maximo={LIMITES_CLIENTE.nota}
+                        url={`${api}/notas/${encodeURIComponent(n.id)}`}
+                        onListo={(cambio) => {
+                          setEditandoNota(null);
+                          if (!cambio) return;
+                          toast("Nota editada", "success");
+                          router.refresh();
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="min-w-0 flex-1">
+                      <p className="text-body whitespace-pre-line text-ink">{n.texto}</p>
+                      <p className="text-small text-ink-muted">
+                        {formatFechaHora(n.fecha)}
+                        {n.editada && " · (editada)"}
+                      </p>
+                    </div>
+                  )}
+                  {editable && editandoNota !== n.id && (
+                    <Button
+                      variant="icon"
+                      size="sm"
+                      aria-label={`Editar nota: ${n.texto.slice(0, 40)}`}
+                      onClick={() => setEditandoNota(n.id)}
+                    >
+                      <Pencil />
+                    </Button>
+                  )}
+                  {editable && editandoNota !== n.id && (
                     <Button
                       variant="icon"
                       size="sm"
