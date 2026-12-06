@@ -4,12 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { LoaderCircle, Save } from "lucide-react";
 import { Button, Field, Input, Modal, Textarea, useToast } from "@/components/ui";
-import { useVenta } from "@/components/venta/VentaContext";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
 import { centavos } from "@/lib/reglas/dinero";
-import { calcularPrecio } from "@/lib/reglas/precios";
 import { editarCargoSchema } from "@/schemas/pendiente.schema";
 import type { Cargo, CuentaPendiente } from "@/types/pendiente";
 
@@ -20,7 +18,8 @@ const soloDinero = (v: string) => v.replace(/[^\d.]/g, "").replace(/(\..*)\./g, 
 
 /**
  * Corregir un cargo que todavía no se pagó (ej. algo mal escrito). Si es de un producto, se puede
- * cambiar la cantidad (el stock se ajusta solo); el producto no cambia.
+ * cambiar la cantidad (el stock se ajusta solo); el producto y su precio (el del día en que se lo
+ * llevó) no cambian.
  */
 export function ModalEditarCargo({
   cuenta,
@@ -34,10 +33,8 @@ export function ModalEditarCargo({
   const router = useRouter();
   const toast = useToast();
   const manejarError = useErrorApi();
-  const { productos } = useVenta();
   const esOrg = cuenta.grupo === "organizacion";
   const esProducto = Boolean(cargo.productoId);
-  const producto = esProducto ? productos.find((p) => p.id === cargo.productoId) : undefined;
 
   const [descripcion, setDescripcion] = useState(cargo.descripcion);
   const [precio, setPrecio] = useState(String(cargo.precioUnitario));
@@ -48,11 +45,7 @@ export function ModalEditarCargo({
   const [guardando, setGuardando] = useState(false);
 
   const n = parseInt(cantidad, 10) || 0;
-  const unitario = esProducto
-    ? n === cargo.cantidad || !producto
-      ? cargo.precioUnitario
-      : calcularPrecio(producto, "unidad", n).unitario
-    : Number(precio) || 0;
+  const unitario = esProducto ? cargo.precioUnitario : Number(precio) || 0;
   const total = centavos(unitario * n);
 
   async function guardar(e: FormEvent) {
@@ -123,7 +116,8 @@ export function ModalEditarCargo({
           <div className="rounded-md bg-gray-100 px-3 py-2">
             <p className="font-medium text-ink-strong">{cargo.descripcion}</p>
             <p className="text-small text-ink-muted">
-              Producto del inventario: si cambias la cantidad, el stock se ajusta solo.
+              Producto del inventario: si cambias la cantidad, el stock se ajusta solo. El precio se
+              queda en {formatQ(cargo.precioUnitario)}, el del día en que se lo llevó.
             </p>
           </div>
         ) : (

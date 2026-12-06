@@ -2475,7 +2475,7 @@ export async function editarCuenta(id: string, datos: CuentaInput): Promise<Cuen
  */
 /**
  * Corregir un cargo que todavía no se pagó (cualquier empleado). Si es de un producto y cambia la
- * cantidad, el stock se ajusta y el precio se recalcula (con mayoreo). Queda guardado quién lo
+ * cantidad, el stock se ajusta; el precio sigue siendo el del día en que se lo llevó. Queda guardado quién lo
  * corrigió. El total no puede quedar por debajo de lo que el cliente ya abonó.
  */
 export async function editarCargo(
@@ -2514,13 +2514,8 @@ export async function editarCargo(
       }
       ajustarStock = () => (producto.stock = stock);
     }
-    cambio = {
-      cantidad: datos.cantidad,
-      precioUnitario:
-        diferencia === 0
-          ? cargo.precioUnitario
-          : calcularPrecio(producto, "unidad", datos.cantidad).unitario,
-    };
+    // El precio es el del día en que se lo llevó: al corregir solo se ajusta el stock.
+    cambio = { cantidad: datos.cantidad, precioUnitario: cargo.precioUnitario };
   } else {
     cambio = {
       cantidad: datos.cantidad,

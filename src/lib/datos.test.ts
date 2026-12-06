@@ -98,21 +98,28 @@ const CONECTADOS = new Set(["api-usuarios", "api-inventario"]);
 const FUNCIONES_CONECTADAS = new Set([
   "abrirPaqueteProducto",
   "administrarSubcategoria",
+  "agregarCargo",
+  "buscarVentaParaDevolucion",
   "cambiarActivoProducto",
   "cambiarActivoProveedor",
   "cambiarPrecioProducto",
-  "buscarVentaParaDevolucion",
   "cancelarPrecioProgramado",
   "cerrarPedido",
+  "crearCuenta",
   "crearPedido",
   "crearProducto",
   "crearProveedor",
+  "editarCargo",
+  "editarCuenta",
   "editarPedido",
   "editarProducto",
   "editarProveedor",
+  "eliminarCuenta",
+  "obtenerCuenta",
+  "obtenerCuentas",
   "obtenerDetalleProveedor",
-  "obtenerHistorialProducto",
   "obtenerDevoluciones",
+  "obtenerHistorialProducto",
   "obtenerImagen",
   "obtenerPedido",
   "obtenerPedidos",
@@ -121,9 +128,12 @@ const FUNCIONES_CONECTADAS = new Set([
   "obtenerProductosPorProveedor",
   "obtenerProveedores",
   "obtenerProveedoresAdmin",
+  "obtenerResumenPendientes",
   "obtenerSubcategorias",
   "obtenerTodosParaVenta",
+  "pagarCargos",
   "recibirPedido",
+  "registrarAbono",
   "registrarCompra",
   "registrarDevolucion",
   "registrarMermaAdmin",
@@ -763,6 +773,45 @@ describe("productos, inventario y proveedores contra el backend", () => {
         },
       ],
       [() => api.obtenerDevoluciones("paola"), "GET", "/devoluciones", undefined],
+      [() => api.obtenerCuentas("empleado"), "GET", "/cuentas", undefined],
+      [() => api.obtenerCuenta("paola", "c1"), "GET", "/cuentas/c1", undefined],
+      [() => api.obtenerResumenPendientes("paola"), "GET", "/cuentas/resumen", undefined],
+      [
+        () => api.crearCuenta({ nombre: "Escuela", grupo: "organizacion" }),
+        "POST",
+        "/cuentas",
+        { nombre: "Escuela", grupo: "organizacion" },
+      ],
+      [
+        () => api.editarCuenta("c1", { nombre: "Escuela", grupo: "organizacion" }),
+        "PATCH",
+        "/cuentas/c1",
+        { nombre: "Escuela", grupo: "organizacion" },
+      ],
+      [
+        () => api.agregarCargo("c1", { tipo: "producto", productoId: "p1", cantidad: 2 }, "Carlos"),
+        "POST",
+        "/cuentas/c1/cargos",
+        { tipo: "producto", productoId: "p1", cantidad: 2 },
+      ],
+      [
+        () => api.editarCargo("c1", "k1", { tipo: "producto", cantidad: 3 }, "Carlos"),
+        "PATCH",
+        "/cuentas/c1/cargos/k1",
+        { tipo: "producto", cantidad: 3 },
+      ],
+      [
+        () => api.registrarAbono("c1", 10, "Dejó la mamá", "Carlos"),
+        "POST",
+        "/cuentas/c1/abonos",
+        { monto: 10, nota: "Dejó la mamá" },
+      ],
+      [
+        () => api.pagarCargos("c1", ["k1"], undefined, "Carlos"),
+        "POST",
+        "/cuentas/c1/pagar-cargos",
+        { cargoIds: ["k1"] },
+      ],
     ];
     for (const [llamar, metodo, ruta, cuerpo] of casos) {
       fetchSimulado.mockResolvedValueOnce(json({}));
@@ -780,6 +829,8 @@ describe("productos, inventario y proveedores contra el backend", () => {
     expect(await api.obtenerPedido("paola", "nada")).toBeNull();
     fetchSimulado.mockResolvedValueOnce(json({ message: "No hay ninguna venta" }, 404));
     expect(await api.buscarVentaParaDevolucion("999")).toBeNull();
+    fetchSimulado.mockResolvedValueOnce(json({ message: "Ese cliente ya no existe" }, 404));
+    expect(await api.obtenerCuenta("empleado", "nada")).toBeNull();
     fetchSimulado.mockResolvedValueOnce(json({ estado: "cancelado" }));
     expect(await api.cerrarPedido("paola", "d1")).toBe("cancelado");
   });

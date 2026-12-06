@@ -38,11 +38,11 @@ describe("Editar un cargo de la cuenta", () => {
     expect(c.nota).toBeUndefined();
   });
 
-  it("producto: al cambiar la cantidad se ajusta el stock y el precio (con mayoreo)", async () => {
+  it("producto: al cambiar la cantidad se ajusta el stock y el precio no cambia", async () => {
     const antes = disponible("p-lib-0050");
     await editarCargo("cu-1", "ca-1", { tipo: "producto", cantidad: 12 }, "Carlos", ahora);
     expect(disponible("p-lib-0050")).toBe(antes - 9);
-    expect(cargo("ca-1")).toMatchObject({ cantidad: 12, precioUnitario: 13 });
+    expect(cargo("ca-1")).toMatchObject({ cantidad: 12, precioUnitario: 15 });
     await editarCargo("cu-1", "ca-1", { tipo: "producto", cantidad: 2 }, "Carlos", ahora);
     expect(disponible("p-lib-0050")).toBe(antes + 1);
     expect(cargo("ca-1")).toMatchObject({ cantidad: 2, precioUnitario: 15 });
