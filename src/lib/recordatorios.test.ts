@@ -11,6 +11,7 @@ import {
   posponerRecordatorio,
   recordatoriosQueTocan,
   terminarRecordatorio,
+  vaciarRecordatoriosTerminados,
 } from "@/lib/datos/mock/api-recordatorios";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import { listarNotificaciones } from "@/lib/datos/mock/notificaciones";
@@ -192,6 +193,18 @@ describe("recordatorios de Paola y Oscar", () => {
     );
     await eliminarRecordatorio("paola", r.id);
     expect(almacen().recordatorios.some((x) => x.id === r.id)).toBe(false);
+  });
+
+  it("vaciar quita solo los terminados de quien entra", async () => {
+    const r = await crearRecordatorio("paola", datos(), ahora);
+    await terminarRecordatorio("paola", r.id, ahora);
+    const deOscar = await crearRecordatorio("oscar", datos(), ahora);
+    await terminarRecordatorio("oscar", deOscar.id, ahora);
+    expect(await vaciarRecordatoriosTerminados("paola")).toBe(1);
+    expect(almacen().recordatorios.some((x) => x.id === r.id)).toBe(false);
+    expect(almacen().recordatorios.some((x) => x.id === deOscar.id)).toBe(true);
+    expect(almacen().recordatorios.some((x) => x.id === "rec-1")).toBe(true);
+    await expect(vaciarRecordatoriosTerminados("empleado")).rejects.toThrow("No tienes permiso");
   });
 
   it("los terminados se borran solos al mes", async () => {

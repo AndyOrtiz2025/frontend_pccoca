@@ -196,6 +196,15 @@ export async function eliminarRecordatorio(rol: Rol, id: string) {
   a.recordatorios = a.recordatorios.filter((x) => x.id !== r.id);
 }
 
+/** "Vaciar terminados": quita de una vez todos los terminados de quien entra. */
+export async function vaciarRecordatoriosTerminados(rol: Rol): Promise<number> {
+  const dueno = exigirDueno(rol);
+  const a = almacen();
+  const antes = a.recordatorios.length;
+  a.recordatorios = a.recordatorios.filter((r) => r.dueno !== dueno || !r.terminado);
+  return antes - a.recordatorios.length;
+}
+
 /** Clientes frecuentes activos para ligar (solo Paola; a Oscar no le llegan). */
 export function clientesParaRecordatorio(rol: Rol): { id: string; nombre: string }[] {
   if (rol !== "paola") return [];

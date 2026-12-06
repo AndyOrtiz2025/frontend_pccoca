@@ -84,6 +84,21 @@ test.describe("Recordatorios", () => {
     await expect(terminado).toHaveCount(0);
   });
 
+  test("vaciar los terminados de una vez", async ({ page }) => {
+    await entrar(page, "oscar");
+    await page.goto("/oscar/recordatorios");
+    expect((await pedir(page, "POST", "/api/recordatorios/rec-3/terminar")).ok()).toBe(true);
+    await page.reload();
+    await page.getByRole("tab", { name: /Terminados/ }).click();
+    await expect(page.getByRole("article", { name: /cámaras de la Municipalidad/ })).toBeVisible();
+    await page.getByRole("button", { name: "Vaciar terminados" }).click();
+    await page.getByRole("button", { name: "Sí, vaciar" }).click();
+    await expect(page.getByText("Se quitó 1 recordatorio terminado")).toBeVisible();
+    await expect(
+      page.getByText("Aquí salen los recordatorios terminados del último mes."),
+    ).toBeVisible();
+  });
+
   test("Oscar tiene los suyos y sin clientes; el empleado no entra", async ({ page }) => {
     await entrar(page, "oscar");
     await page.goto("/oscar/recordatorios");

@@ -93,7 +93,14 @@ describe("rutas /api/e2e", () => {
 });
 
 /** Módulos que ya están conectados al backend (el resto todavía responde 503). */
-const CONECTADOS = new Set(["api-usuarios", "api-inventario", "api-servicios", "api-clientes"]);
+const CONECTADOS = new Set([
+  "api-usuarios",
+  "api-inventario",
+  "api-servicios",
+  "api-clientes",
+  "api-comentarios",
+  "api-recordatorios",
+]);
 /** Funciones de módulos a medio conectar que ya llaman al backend (PR 3: productos y proveedores). */
 const FUNCIONES_CONECTADAS = new Set([
   "abrirPaqueteProducto",
@@ -1295,5 +1302,89 @@ describe("clientes frecuentes contra el backend", () => {
     const { url, init } = ultimaLlamada();
     expect(url).toBe("http://backend:8080/api/v1/clientes/c1/archivos");
     expect(((init.body as FormData).get("archivos") as File).name).toBe("dpi.pdf");
+  });
+});
+
+describe("comentarios, block de notas y recordatorios contra el backend", () => {
+  beforeEach(() => vi.stubEnv("USE_MOCKS", "false"));
+
+  it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
+    const c = await import("./api-comentarios");
+    const r = await import("./api-recordatorios");
+    const nota = { titulo: "Pedidos", contenido: "Folders" };
+    const datos = {
+      titulo: "Pagar luz",
+      nota: undefined,
+      clienteId: undefined,
+      fecha: "2026-12-10",
+      hora: "08:00",
+      repetir: { unidad: "meses" as const, cada: 1 },
+      insistirHoras: 24,
+    };
+    const casos: [() => Promise<unknown>, string, string, unknown][] = [
+      [
+        () =>
+          c.enviarComentario("empleado", "carlos", "Carlos", { para: "paola", mensaje: "Hola" }),
+        "POST",
+        "/comentarios",
+        { para: "paola", mensaje: "Hola" },
+      ],
+      [() => c.obtenerEnviados("empleado", "carlos"), "GET", "/comentarios/enviados", undefined],
+      [() => c.obtenerBandejaComentarios("paola"), "GET", "/comentarios", undefined],
+      [() => c.marcarComentariosVistos("paola"), "POST", "/comentarios/vistos", undefined],
+      [() => c.marcarEntendido("paola", "m1"), "POST", "/comentarios/m1/entendido", undefined],
+      [() => c.obtenerNotas("oscar"), "GET", "/notas", undefined],
+      [() => c.obtenerNotas("oscar", " china "), "GET", "/notas?q=china", undefined],
+      [() => c.crearNota("oscar", nota), "POST", "/notas", nota],
+      [() => c.editarNota("oscar", "n1", nota), "PATCH", "/notas/n1", nota],
+      [() => c.borrarNota("oscar", "n1"), "DELETE", "/notas/n1", undefined],
+      [() => r.obtenerRecordatorios("paola"), "GET", "/recordatorios", undefined],
+      [() => r.crearRecordatorio("paola", datos), "POST", "/recordatorios", datos],
+      [() => r.editarRecordatorio("paola", "r1", datos), "PATCH", "/recordatorios/r1", datos],
+      [() => r.hechoRecordatorio("paola", "r1"), "POST", "/recordatorios/r1/hecho", undefined],
+      [
+        () => r.posponerRecordatorio("paola", "r1", { opcion: "1h" }),
+        "POST",
+        "/recordatorios/r1/posponer",
+        { opcion: "1h" },
+      ],
+      [
+        () => r.terminarRecordatorio("paola", "r1"),
+        "POST",
+        "/recordatorios/r1/terminar",
+        undefined,
+      ],
+      [() => r.eliminarRecordatorio("paola", "r1"), "DELETE", "/recordatorios/r1", undefined],
+      [() => r.vaciarRecordatoriosTerminados("paola"), "POST", "/recordatorios/vaciar", undefined],
+    ];
+    for (const [llamar, metodo, ruta, cuerpo] of casos) {
+      fetchSimulado.mockResolvedValueOnce(json({ marcados: 0, quitados: 0 }));
+      await llamar();
+      const { url, init } = ultimaLlamada();
+      expect(url, ruta).toBe(`http://backend:8080/api/v1${ruta}`);
+      expect(init.method ?? "GET").toBe(metodo);
+      expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(cuerpo);
+    }
+  });
+
+  it("vistos y vaciar devuelven el número; los clientes para ligar son los activos de Paola", async () => {
+    const c = await import("./api-comentarios");
+    const r = await import("./api-recordatorios");
+    fetchSimulado.mockResolvedValueOnce(json({ marcados: 2 }));
+    expect(await c.marcarComentariosVistos("paola")).toBe(2);
+    fetchSimulado.mockResolvedValueOnce(json({ quitados: 3 }));
+    expect(await r.vaciarRecordatoriosTerminados("oscar")).toBe(3);
+
+    fetchSimulado.mockResolvedValueOnce(
+      json([
+        { id: "c1", nombre: "Ana", activo: true },
+        { id: "c2", nombre: "Comité", activo: false },
+      ]),
+    );
+    expect(await r.clientesParaRecordatorio("paola")).toEqual([{ id: "c1", nombre: "Ana" }]);
+    expect(ultimaLlamada().url).toBe("http://backend:8080/api/v1/clientes");
+    fetchSimulado.mockClear();
+    expect(await r.clientesParaRecordatorio("oscar")).toEqual([]);
+    expect(fetchSimulado).not.toHaveBeenCalled();
   });
 });

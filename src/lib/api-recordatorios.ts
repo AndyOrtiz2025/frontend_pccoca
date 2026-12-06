@@ -19,3 +19,4 @@ export const hechoRecordatorio = funcion("hechoRecordatorio");
 export const obtenerRecordatorios = funcion("obtenerRecordatorios");
 export const posponerRecordatorio = funcion("posponerRecordatorio");
 export const terminarRecordatorio = funcion("terminarRecordatorio");
+export const vaciarRecordatoriosTerminados = funcion("vaciarRecordatoriosTerminados");

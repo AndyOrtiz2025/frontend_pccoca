@@ -59,6 +59,7 @@ export function PaginaRecordatorios({
   const [posponer, setPosponer] = useState<RecordatorioVista | null>(null);
   const [terminar, setTerminar] = useState<RecordatorioVista | null>(null);
   const [eliminar, setEliminar] = useState<RecordatorioVista | null>(null);
+  const [vaciar, setVaciar] = useState(false);
   const tocan = activos.filter((r) => r.toca);
   const proximos = activos.filter((r) => !r.toca);
 
@@ -86,6 +87,22 @@ export function PaginaRecordatorios({
       await pedirApi("DELETE", `/api/recordatorios/${encodeURIComponent(eliminar.id)}`);
       toast("Recordatorio eliminado", "success");
       setEliminar(null);
+      router.refresh();
+    } catch (e) {
+      manejarError(e);
+    }
+  }
+
+  async function vaciarTerminados() {
+    try {
+      const { quitados } = await postApi<{ quitados: number }>("/api/recordatorios/vaciar");
+      toast(
+        quitados === 1
+          ? "Se quitó 1 recordatorio terminado"
+          : `Se quitaron ${quitados} recordatorios terminados`,
+        "success",
+      );
+      setVaciar(false);
       router.refresh();
     } catch (e) {
       manejarError(e);
@@ -160,7 +177,14 @@ export function PaginaRecordatorios({
         <Vacio texto="Aquí salen los recordatorios terminados del último mes." />
       ) : (
         <section aria-label="Terminados" className="flex flex-col gap-3">
-          <p className="text-small text-ink-muted">Se guardan un mes y después se borran solos.</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-small text-ink-muted">
+              Se guardan un mes y después se borran solos.
+            </p>
+            <Button variant="outline" size="sm" onClick={() => setVaciar(true)}>
+              <Trash2 /> Vaciar terminados
+            </Button>
+          </div>
           {terminados.map(tarjeta)}
         </section>
       )}
@@ -185,6 +209,17 @@ export function PaginaRecordatorios({
           onCancelar={() => setTerminar(null)}
         >
           Ya no se repite ni te avisa más. Queda en Terminados por un mes.
+        </Confirmar>
+      )}
+      {vaciar && (
+        <Confirmar
+          titulo="¿Vaciar los terminados?"
+          textoConfirmar="Sí, vaciar"
+          peligro
+          onConfirmar={vaciarTerminados}
+          onCancelar={() => setVaciar(false)}
+        >
+          Se quitarán los {terminados.length} recordatorios terminados. Los activos no se tocan.
         </Confirmar>
       )}
       {eliminar && (
