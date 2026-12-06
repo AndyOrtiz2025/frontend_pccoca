@@ -2126,7 +2126,15 @@ export async function convertirEntrada(rol: Rol, id: string): Promise<EnProceso>
     estado: "recibido" as const,
     entradaId: entrada.id,
     notas: entrada.notas
-      ? [{ autor: entrada.enviadaPor, fecha: entrada.fecha, texto: entrada.notas }]
+      ? [
+          {
+            id: `NP-${crypto.randomUUID()}`,
+            autor: entrada.enviadaPor,
+            fecha: entrada.fecha,
+            texto: entrada.notas,
+            delMostrador: true,
+          },
+        ]
       : [],
   };
   let proceso: EnProceso;
@@ -2194,16 +2202,39 @@ export async function agregarNotaProceso(
   id: string,
   autor: string,
   texto: string,
+  usuario?: string,
   ahora = new Date(),
 ): Promise<EnProceso> {
   // El mostrador puede escribir en cualquier trámite o servicio que no se haya entregado.
   const proceso = rol === "empleado" ? procesoDelMostrador(id) : procesoPropio(rol, id);
   proceso.notas.push({
+    id: `NP-${crypto.randomUUID()}`,
     autor,
+    ...(usuario && { usuario }),
     fecha: ahora.toISOString(),
     texto: texto.trim(),
     ...(rol === "empleado" && { delMostrador: true }),
   });
+  return proceso;
+}
+
+/** Cada quien corrige SUS notas mientras no se haya entregado; queda marcada como editada. */
+export async function editarNotaProceso(
+  rol: Rol,
+  id: string,
+  notaId: string,
+  texto: string,
+  usuario: string,
+  ahora = new Date(),
+): Promise<EnProceso> {
+  const proceso = rol === "empleado" ? procesoDelMostrador(id) : procesoPropio(rol, id);
+  const nota = proceso.notas.find((n) => n.id === notaId);
+  if (!nota) throw new ReglaNegocioError("Esa nota ya no existe");
+  if (!nota.usuario || nota.usuario !== usuario) throw new SinPermisoError();
+  if (nota.texto !== texto.trim()) {
+    nota.texto = texto.trim();
+    nota.editada = ahora.toISOString();
+  }
   return proceso;
 }
 

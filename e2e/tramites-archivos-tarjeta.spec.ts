@@ -60,7 +60,7 @@ test.describe("Trámites: archivos, tarjeta SAT y notas del mostrador", () => {
     await page.getByRole("button", { name: "Descargar tarjeta SAT" }).click();
     expect((await t).suggestedFilename()).toBe("tarjeta-sat-juan-carlos-castillo.pdf");
     await page.getByLabel("Nota para Paola").fill("Ya lo cobré, gracias");
-    await page.getByRole("button", { name: "Agregar nota" }).click();
+    await page.getByRole("button", { name: "Enviar", exact: true }).click();
     await expect(
       page.getByRole("list", { name: "Notas con Paola" }).getByText("Ya lo cobré, gracias"),
     ).toBeVisible();

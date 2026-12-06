@@ -15,7 +15,9 @@ export const PROCESOS_DEMO: EnProceso[] = [
     cobro: { total: 30, anticipo: 10, detalle: "Certificado de nacimiento" },
     notas: [
       {
+        id: "np-1",
         autor: "Paola",
+        usuario: "paola",
         fecha: "2026-11-25T15:00:00-06:00",
         texto: "Cliente debe traer DPI al recoger",
       },
@@ -69,7 +71,13 @@ export const PROCESOS_DEMO: EnProceso[] = [
     estado: "listo",
     cobro: { total: 150, detalle: "Mantenimiento y cambio de pasta térmica" },
     notas: [
-      { autor: "Oscar", fecha: "2026-11-25T12:00:00-06:00", texto: "Se cambió pasta térmica" },
+      {
+        id: "np-2",
+        autor: "Oscar",
+        usuario: "oscar",
+        fecha: "2026-11-25T12:00:00-06:00",
+        texto: "Se cambió pasta térmica",
+      },
     ],
   },
   {

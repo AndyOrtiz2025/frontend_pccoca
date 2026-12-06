@@ -37,6 +37,7 @@ export const descartarEntrada = funcion("descartarEntrada");
 export const editarCargo = funcion("editarCargo");
 export const editarCuenta = funcion("editarCuenta");
 export const editarPedido = funcion("editarPedido");
+export const editarNotaProceso = funcion("editarNotaProceso");
 export const editarProducto = funcion("editarProducto");
 export const editarProveedor = funcion("editarProveedor");
 export const editarTramite = funcion("editarTramite");

@@ -16,7 +16,7 @@ import { respuestaDeError } from "./auth/respuestas";
 import { ErrorBackend, errorDeRespuesta, llamarBackend } from "./datos/backend/cliente";
 import { siNoEstaConectado } from "./datos/backend/no-conectado";
 import { conectar, rutasDePruebaActivas, usarMocks } from "./datos/fuente";
-import { obtenerProcesos } from "./api";
+import { obtenerContadores } from "./api";
 
 const fetchSimulado = vi.fn<typeof fetch>();
 const json = (cuerpo: unknown, status = 200) =>
@@ -64,19 +64,19 @@ describe("USE_MOCKS: datos de prueba o backend", () => {
 
   it("una función que el backend todavía no tiene responde 503 con mensaje claro", async () => {
     vi.stubEnv("USE_MOCKS", "false");
-    const error = await obtenerProcesos("empleado").catch((e: unknown) => e);
+    const error = await obtenerContadores("paola").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ErrorBackend);
     expect(error).toMatchObject({
       status: 503,
       message: "Esta parte todavía no está conectada al backend.",
-      codigo: "NO_CONECTADO:obtenerProcesos",
+      codigo: "NO_CONECTADO:obtenerContadores",
     });
     expect(fetchSimulado).not.toHaveBeenCalled();
   });
 
   it("con datos de prueba la misma función responde normal", async () => {
     vi.stubEnv("USE_MOCKS", undefined);
-    expect((await obtenerProcesos("empleado")).length).toBeGreaterThan(0);
+    expect(await obtenerContadores("paola")).toHaveProperty("entradas");
   });
 });
 
@@ -99,38 +99,54 @@ const FUNCIONES_CONECTADAS = new Set([
   "abrirPaqueteProducto",
   "administrarSubcategoria",
   "agregarCargo",
+  "agregarNotaProceso",
+  "borrarTarjetaSat",
   "buscarVentaParaDevolucion",
   "cambiarActivoProducto",
   "cambiarActivoProveedor",
   "cambiarActivoTramite",
+  "cambiarEstadoProceso",
   "cambiarPrecioProducto",
   "cancelarPrecioProgramado",
   "cerrarPedido",
+  "convertirEntrada",
   "crearCuenta",
+  "crearEntradaServicio",
+  "crearEntradaTramite",
   "crearModuloTramite",
   "crearPedido",
   "crearProducto",
   "crearProveedor",
   "crearTramite",
+  "definirCobro",
+  "descartarEntrada",
   "editarCargo",
   "editarCuenta",
+  "editarNotaProceso",
   "editarPedido",
   "editarProducto",
   "editarProveedor",
   "editarTramite",
   "eliminarCuenta",
   "eliminarModuloTramite",
+  "guardarTarjetaSat",
+  "marcarEntradaLeida",
+  "marcarEntregado",
   "moverModuloTramite",
+  "obtenerArchivo",
   "obtenerCuenta",
   "obtenerCuentas",
   "obtenerDetalleProveedor",
   "obtenerDevoluciones",
+  "obtenerEntradas",
+  "obtenerHistorial",
   "obtenerHistorialProducto",
   "obtenerImagen",
   "obtenerModulosTramite",
   "obtenerPedido",
   "obtenerPedidos",
   "obtenerPendientesAnteriores",
+  "obtenerProcesos",
   "obtenerProductosAdmin",
   "obtenerProductosPorProveedor",
   "obtenerProveedores",
@@ -142,6 +158,7 @@ const FUNCIONES_CONECTADAS = new Set([
   "obtenerTramites",
   "obtenerTramitesAdmin",
   "pagarCargos",
+  "quitarArchivoProceso",
   "recibirPedido",
   "registrarAbono",
   "registrarCompra",
@@ -151,7 +168,9 @@ const FUNCIONES_CONECTADAS = new Set([
   "renombrarModuloTramite",
   "resolverReclamo",
   "revisarVale",
+  "subirArchivosProceso",
   "sugerirCodigo",
+  "vaciarHistorial",
 ]);
 
 describe("las 10 fachadas", () => {
@@ -448,7 +467,7 @@ describe("usuarios y sesión contra el backend", () => {
 describe("lo que comparten todas las pantallas mientras su módulo no está conectado", () => {
   it("usa el valor vacío si la parte no está conectada", async () => {
     vi.stubEnv("USE_MOCKS", "false");
-    expect(await siNoEstaConectado(obtenerProcesos("empleado"), [])).toEqual([]);
+    expect(await siNoEstaConectado(obtenerContadores("paola"), {})).toEqual({});
   });
 
   it("cualquier otro error sí se avisa", async () => {
@@ -787,6 +806,94 @@ describe("productos, inventario y proveedores contra el backend", () => {
       [() => api.obtenerDevoluciones("paola"), "GET", "/devoluciones", undefined],
       [() => api.obtenerCuentas("empleado"), "GET", "/cuentas", undefined],
       [() => api.obtenerModulosTramite(), "GET", "/tramites/modulos", undefined],
+      [
+        () =>
+          api.crearEntradaServicio(
+            {
+              cliente: { nombre: "Juan" },
+              equipo: "Laptop" as const,
+              falla: "No enciende",
+              accesorios: [],
+            },
+            "Carlos",
+          ),
+        "POST",
+        "/entradas/servicio",
+        {
+          cliente: { nombre: "Juan" },
+          equipo: "Laptop" as const,
+          falla: "No enciende",
+          accesorios: [],
+        },
+      ],
+      [() => api.obtenerEntradas("paola"), "GET", "/entradas", undefined],
+      [() => api.marcarEntradaLeida("paola", "e1"), "POST", "/entradas/e1/leida", undefined],
+      [
+        () => api.descartarEntrada("paola", "e1", "Paola"),
+        "POST",
+        "/entradas/e1/descartar",
+        undefined,
+      ],
+      [() => api.convertirEntrada("paola", "e1"), "POST", "/entradas/e1/convertir", undefined],
+      [() => api.obtenerProcesos("empleado"), "GET", "/procesos", undefined],
+      [
+        () => api.cambiarEstadoProceso("paola", "p1", "listo"),
+        "POST",
+        "/procesos/p1/estado",
+        { estado: "listo" },
+      ],
+      [
+        () => api.definirCobro("oscar", "p1", 150, "Revisión"),
+        "POST",
+        "/procesos/p1/cobro",
+        { total: 150, detalle: "Revisión" },
+      ],
+      [
+        () => api.agregarNotaProceso("paola", "p1", "Paola", "Hola", "paola"),
+        "POST",
+        "/procesos/p1/notas",
+        { texto: "Hola" },
+      ],
+      [
+        () => api.editarNotaProceso("paola", "p1", "n1", "Hola!", "paola"),
+        "PATCH",
+        "/procesos/p1/notas/n1",
+        { texto: "Hola!" },
+      ],
+      [() => api.marcarEntregado("p1", "Carlos"), "POST", "/procesos/p1/entregar", undefined],
+      [
+        () => api.quitarArchivoProceso("paola", "p1", "a1"),
+        "DELETE",
+        "/procesos/p1/archivos/a1",
+        undefined,
+      ],
+      [
+        () =>
+          api.guardarTarjetaSat(
+            "paola",
+            "p1",
+            {
+              nombre: "María",
+              nit: "123-K",
+              contrasenaAgencia: "a",
+              correo: "m@x.com",
+              contrasenaCorreo: "b",
+            },
+            "Paola",
+          ),
+        "POST",
+        "/procesos/p1/tarjeta",
+        {
+          nombre: "María",
+          nit: "123-K",
+          contrasenaAgencia: "a",
+          correo: "m@x.com",
+          contrasenaCorreo: "b",
+        },
+      ],
+      [() => api.borrarTarjetaSat("paola", "p1"), "DELETE", "/procesos/p1/tarjeta", undefined],
+      [() => api.obtenerHistorial("oscar"), "GET", "/historial", undefined],
+      [() => api.vaciarHistorial("oscar"), "POST", "/historial/vaciar", undefined],
       [() => api.obtenerTramites(), "GET", "/tramites", undefined],
       [() => api.obtenerTramitesAdmin("paola"), "GET", "/tramites/admin", undefined],
       [
@@ -953,6 +1060,32 @@ describe("productos, inventario y proveedores contra el backend", () => {
     }
   });
 
+  it("la entrada de trámite y los archivos para entregar van como multipart", async () => {
+    const api = await import("./api");
+    const pdf = { nombre: "dpi.pdf", datos: new Uint8Array([0x25, 0x50, 0x44, 0x46]) };
+    const datos = {
+      cliente: { nombre: "María" },
+      tramiteId: "t1",
+      documentos: [],
+      pago: { estado: "pendiente" as const },
+    };
+    fetchSimulado.mockResolvedValueOnce(json({ id: "e1" }, 201));
+    await api.crearEntradaTramite(datos, "Carlos", [pdf]);
+    let { url, init } = ultimaLlamada();
+    expect(url).toBe("http://backend:8080/api/v1/entradas/tramite");
+    let form = init.body as FormData;
+    expect(JSON.parse(await (form.get("datos") as Blob).text())).toEqual(datos);
+    expect((form.get("archivos") as File).name).toBe("dpi.pdf");
+
+    fetchSimulado.mockResolvedValueOnce(json([], 201));
+    await api.subirArchivosProceso("paola", "p1", [pdf, { ...pdf, nombre: "otro.pdf" }], "Paola");
+    ({ url, init } = ultimaLlamada());
+    expect(url).toBe("http://backend:8080/api/v1/procesos/p1/archivos");
+    form = init.body as FormData;
+    expect(form.has("datos")).toBe(false);
+    expect(form.getAll("archivos")).toHaveLength(2);
+  });
+
   it("un pedido que no existe es null y cerrar devuelve solo el estado", async () => {
     const api = await import("./api");
     fetchSimulado.mockResolvedValueOnce(json({ message: "Ese pedido ya no existe" }, 404));
@@ -961,6 +1094,21 @@ describe("productos, inventario y proveedores contra el backend", () => {
     expect(await api.buscarVentaParaDevolucion("999")).toBeNull();
     fetchSimulado.mockResolvedValueOnce(json({ message: "Ese cliente ya no existe" }, 404));
     expect(await api.obtenerCuenta("empleado", "nada")).toBeNull();
+    fetchSimulado.mockResolvedValueOnce(
+      new Response(new Uint8Array([0x25, 0x50, 0x44, 0x46]), {
+        headers: {
+          "content-type": "application/pdf",
+          "x-nombre-archivo": "NIT%20de%20Mar%C3%ADa.pdf",
+        },
+      }),
+    );
+    const bajado = await api.obtenerArchivo("paola", "a1");
+    expect(bajado.meta).toEqual({
+      id: "a1",
+      nombre: "NIT de María.pdf",
+      tipo: "application/pdf",
+      tamano: 4,
+    });
     fetchSimulado.mockResolvedValueOnce(json({ estado: "cancelado" }));
     expect(await api.cerrarPedido("paola", "d1")).toBe("cancelado");
   });

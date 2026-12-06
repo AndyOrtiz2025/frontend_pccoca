@@ -9,11 +9,16 @@ export interface Cliente {
 
 /** Nota agregada a un trámite o servicio (ej. "dejó cargador y estuche"). */
 export interface NotaProceso {
+  id: string;
   autor: string;
+  /** Usuario que la escribió: solo esa persona la puede editar. */
+  usuario?: string;
   fecha: string;
   texto: string;
   /** La escribió el mostrador (Empleado) para Paola u Oscar. */
   delMostrador?: boolean;
+  /** Cuándo se corrigió por última vez. */
+  editada?: string;
 }
 
 /**

@@ -91,8 +91,15 @@ test.describe("Trámites y servicios: del empleado a Paola y de vuelta", () => {
     await pa.getByRole("button", { name: "Guardar precio" }).click();
     await expect(pa.getByText("Q 35.00").first()).toBeVisible();
     await pa.getByLabel("Nueva nota").fill("Ya se pidió en RENAP");
-    await pa.getByRole("button", { name: "Agregar nota" }).click();
-    await expect(pa.getByText("Ya se pidió en RENAP")).toBeVisible();
+    await pa.getByRole("button", { name: "Enviar", exact: true }).click();
+    await expect(pa.getByRole("status").filter({ hasText: "Nota enviada" })).toBeVisible();
+    await expect(pa.getByLabel("Nueva nota")).toHaveValue("");
+    // Paola corrige su propia nota: queda marcada como editada.
+    await pa.getByRole("button", { name: "Editar nota: Ya se pidió en RENAP" }).click();
+    await pa.getByLabel("Editar nota").fill("Ya se pidió en RENAP, llega el jueves");
+    await pa.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(pa.getByText("Ya se pidió en RENAP, llega el jueves")).toBeVisible();
+    await expect(pa.getByText("(editada)")).toBeVisible();
     await pa.getByRole("radio", { name: "Listo" }).click();
     await expect(pa.getByText("Listo para entregar: el mostrador")).toBeVisible();
 
