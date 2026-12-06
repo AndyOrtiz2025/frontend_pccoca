@@ -5,6 +5,7 @@ import {
   borrarTarjetaSat,
   cambiarEstadoProceso,
   crearTramite,
+  editarNotaProceso,
   editarTramite,
   guardarTarjetaSat,
   marcarEntregado,
@@ -89,6 +90,20 @@ describe("notas del mostrador para Paola u Oscar", () => {
   it("no se puede en uno ya entregado", async () => {
     await expect(agregarNotaProceso("empleado", "tp-4", "Carlos", "Hola")).rejects.toThrow(
       "ya no está en proceso",
+    );
+  });
+
+  it("cada quien corrige solo sus notas y queda marcada como editada", async () => {
+    await agregarNotaProceso("empleado", "tp-3", "Carlos", "Ya lo cobré", "carlos");
+    const nota = proceso("tp-3").notas.at(-1)!;
+    await editarNotaProceso("empleado", "tp-3", nota.id, "  Ya lo cobré completo ", "carlos");
+    expect(proceso("tp-3").notas.at(-1)).toMatchObject({ texto: "Ya lo cobré completo" });
+    expect(proceso("tp-3").notas.at(-1)?.editada).toBeDefined();
+    await expect(
+      editarNotaProceso("empleado", "tp-3", nota.id, "Otra cosa", "ana"),
+    ).rejects.toThrow("No tienes permiso");
+    await expect(editarNotaProceso("empleado", "tp-3", "nada", "Hola", "carlos")).rejects.toThrow(
+      "Esa nota ya no existe",
     );
   });
 });

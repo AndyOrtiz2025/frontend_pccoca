@@ -174,13 +174,18 @@ export async function llamarBackend<T>(ruta: string, opciones: OpcionesBackend =
   return (await res.json()) as T;
 }
 
-/** Un archivo del backend (ej. la foto de un producto): sus bytes y su tipo real. */
+/**
+ * Un archivo del backend (ej. la foto de un producto o un documento): sus bytes, su tipo real y,
+ * si lo manda, el nombre original (cabecera X-Nombre-Archivo).
+ */
 export async function llamarBackendArchivo(
   ruta: string,
-): Promise<{ tipo: string; datos: Uint8Array }> {
+): Promise<{ tipo: string; datos: Uint8Array; nombre?: string }> {
   const res = await pedirAlBackend(ruta, {});
+  const nombre = res.headers.get("x-nombre-archivo");
   return {
     tipo: res.headers.get("content-type") ?? "application/octet-stream",
     datos: new Uint8Array(await res.arrayBuffer()),
+    ...(nombre && { nombre: decodeURIComponent(nombre) }),
   };
 }

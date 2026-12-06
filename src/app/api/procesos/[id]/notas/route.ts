@@ -14,7 +14,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/procesos/[i
   if (datos instanceof NextResponse) return datos;
   const { id } = await ctx.params;
   try {
-    await agregarNotaProceso(sesion.rol, id, sesion.nombre, datos.texto);
+    await agregarNotaProceso(sesion.rol, id, sesion.nombre, datos.texto, sesion.usuario);
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (e) {
     return respuestaDeError(e);

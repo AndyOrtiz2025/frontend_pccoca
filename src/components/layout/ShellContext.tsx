@@ -7,6 +7,8 @@ import type { Contadores } from "@/types/contadores";
 export interface UsuarioShell {
   nombre: string;
   cargo: string;
+  /** Usuario con el que entró (ej. "carlos"): para saber qué notas son suyas. */
+  login?: string;
 }
 
 export interface ShellValue {
@@ -18,6 +20,11 @@ export interface ShellValue {
 }
 
 export const ShellContext = createContext<ShellValue | null>(null);
+
+/** Lo mismo, o null fuera del panel (componentes que también se usan sueltos). */
+export function useShellOpcional(): ShellValue | null {
+  return useContext(ShellContext);
+}
 
 /** Datos compartidos del panel: rol, usuario, contadores y acciones globales. */
 export function useShell(): ShellValue {

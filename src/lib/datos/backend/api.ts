@@ -80,47 +80,36 @@ export {
   renombrarModuloTramite,
 } from "./catalogos";
 
+// Entradas y procesos (PR 9 del backend).
+export {
+  agregarNotaProceso,
+  borrarTarjetaSat,
+  cambiarEstadoProceso,
+  convertirEntrada,
+  crearEntradaServicio,
+  crearEntradaTramite,
+  definirCobro,
+  descartarEntrada,
+  editarNotaProceso,
+  guardarTarjetaSat,
+  marcarEntradaLeida,
+  marcarEntregado,
+  obtenerArchivo,
+  obtenerEntradas,
+  obtenerHistorial,
+  obtenerProcesos,
+  quitarArchivoProceso,
+  subirArchivosProceso,
+  vaciarHistorial,
+} from "./procesos";
+
 /**
  * Ventas, productos e inventario, proveedores, compras, pedidos, devoluciones, pendientes, catálogo de trámites, entradas y trabajos en proceso, contra el backend.
  *
  * TODO(backend): cada función que falta se reemplaza por su llamada real con `llamarBackend`
  * (./cliente.ts) cuando el backend tenga ese módulo. Mientras, responden 503 "todavía no está conectada".
  */
-export const agregarNotaProceso: Contrato<typeof Mock.agregarNotaProceso> =
-  noConectado("agregarNotaProceso");
-export const cambiarEstadoProceso: Contrato<typeof Mock.cambiarEstadoProceso> =
-  noConectado("cambiarEstadoProceso");
-export const convertirEntrada: Contrato<typeof Mock.convertirEntrada> =
-  noConectado("convertirEntrada");
-export const crearEntradaServicio: Contrato<typeof Mock.crearEntradaServicio> =
-  noConectado("crearEntradaServicio");
-export const crearEntradaTramite: Contrato<typeof Mock.crearEntradaTramite> =
-  noConectado("crearEntradaTramite");
-export const definirCobro: Contrato<typeof Mock.definirCobro> = noConectado("definirCobro");
-export const descartarEntrada: Contrato<typeof Mock.descartarEntrada> =
-  noConectado("descartarEntrada");
-export const marcarEntradaLeida: Contrato<typeof Mock.marcarEntradaLeida> =
-  noConectado("marcarEntradaLeida");
-export const marcarEntregado: Contrato<typeof Mock.marcarEntregado> =
-  noConectado("marcarEntregado");
-export const subirArchivosProceso: Contrato<typeof Mock.subirArchivosProceso> =
-  noConectado("subirArchivosProceso");
-export const quitarArchivoProceso: Contrato<typeof Mock.quitarArchivoProceso> =
-  noConectado("quitarArchivoProceso");
-export const guardarTarjetaSat: Contrato<typeof Mock.guardarTarjetaSat> =
-  noConectado("guardarTarjetaSat");
-export const borrarTarjetaSat: Contrato<typeof Mock.borrarTarjetaSat> =
-  noConectado("borrarTarjetaSat");
-export const obtenerArchivo: Contrato<typeof Mock.obtenerArchivo> = noConectado("obtenerArchivo");
 export const obtenerContadores: Contrato<typeof Mock.obtenerContadores> =
   noConectado("obtenerContadores");
-export const obtenerEntradas: Contrato<typeof Mock.obtenerEntradas> =
-  noConectado("obtenerEntradas");
-export const obtenerHistorial: Contrato<typeof Mock.obtenerHistorial> =
-  noConectado("obtenerHistorial");
-export const obtenerProcesos: Contrato<typeof Mock.obtenerProcesos> =
-  noConectado("obtenerProcesos");
 export const obtenerResumenEmpleado: Contrato<typeof Mock.obtenerResumenEmpleado> =
   noConectado("obtenerResumenEmpleado");
-export const vaciarHistorial: Contrato<typeof Mock.vaciarHistorial> =
-  noConectado("vaciarHistorial");
