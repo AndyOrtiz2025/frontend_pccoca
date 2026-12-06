@@ -13,6 +13,13 @@ test.describe("Clientes frecuentes (Paola)", () => {
     await page.waitForURL(/\/paola\/clientes\/CF-/);
     await expect(page.getByRole("heading", { name: "Lucía Méndez" })).toBeVisible();
 
+    // Al regresar a la lista, el formulario de nuevo cliente ya no está abierto.
+    await page.goBack();
+    await expect(page.getByRole("link", { name: "Lucía Méndez" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goForward();
+    await expect(page.getByRole("heading", { name: "Lucía Méndez" })).toBeVisible();
+
     // DPI: los espacios se ponen solos y no deja escribir más de 13 números.
     await page.getByRole("button", { name: "Agregar dato" }).click();
     d = page.getByRole("dialog");
