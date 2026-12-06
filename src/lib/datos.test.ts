@@ -101,6 +101,7 @@ const FUNCIONES_CONECTADAS = new Set([
   "cambiarActivoProducto",
   "cambiarActivoProveedor",
   "cambiarPrecioProducto",
+  "buscarVentaParaDevolucion",
   "cancelarPrecioProgramado",
   "cerrarPedido",
   "crearPedido",
@@ -111,6 +112,7 @@ const FUNCIONES_CONECTADAS = new Set([
   "editarProveedor",
   "obtenerDetalleProveedor",
   "obtenerHistorialProducto",
+  "obtenerDevoluciones",
   "obtenerImagen",
   "obtenerPedido",
   "obtenerPedidos",
@@ -123,6 +125,7 @@ const FUNCIONES_CONECTADAS = new Set([
   "obtenerTodosParaVenta",
   "recibirPedido",
   "registrarCompra",
+  "registrarDevolucion",
   "registrarMermaAdmin",
   "registrarVenta",
   "resolverReclamo",
@@ -721,6 +724,45 @@ describe("productos, inventario y proveedores contra el backend", () => {
         },
       ],
       [() => api.cerrarPedido("paola", "d1"), "POST", "/pedidos/d1/cerrar", undefined],
+      [
+        () => api.buscarVentaParaDevolucion("No. 000245"),
+        "GET",
+        "/devoluciones/venta?numero=No.+000245",
+        undefined,
+      ],
+      [
+        () =>
+          api.registrarDevolucion(
+            {
+              comprobanteId: "c1",
+              devuelto: [
+                {
+                  productoId: "p1",
+                  presentacion: "unidad" as const,
+                  cantidad: 1,
+                  estado: "buen_estado" as const,
+                },
+              ],
+              llevo: [{ productoId: "p2", presentacion: "unidad" as const, cantidad: 1 }],
+            },
+            { usuario: "carlos", nombre: "Carlos" },
+          ),
+        "POST",
+        "/devoluciones",
+        {
+          comprobanteId: "c1",
+          devuelto: [
+            {
+              productoId: "p1",
+              presentacion: "unidad" as const,
+              cantidad: 1,
+              estado: "buen_estado" as const,
+            },
+          ],
+          llevo: [{ productoId: "p2", presentacion: "unidad" as const, cantidad: 1 }],
+        },
+      ],
+      [() => api.obtenerDevoluciones("paola"), "GET", "/devoluciones", undefined],
     ];
     for (const [llamar, metodo, ruta, cuerpo] of casos) {
       fetchSimulado.mockResolvedValueOnce(json({}));
@@ -736,6 +778,8 @@ describe("productos, inventario y proveedores contra el backend", () => {
     const api = await import("./api");
     fetchSimulado.mockResolvedValueOnce(json({ message: "Ese pedido ya no existe" }, 404));
     expect(await api.obtenerPedido("paola", "nada")).toBeNull();
+    fetchSimulado.mockResolvedValueOnce(json({ message: "No hay ninguna venta" }, 404));
+    expect(await api.buscarVentaParaDevolucion("999")).toBeNull();
     fetchSimulado.mockResolvedValueOnce(json({ estado: "cancelado" }));
     expect(await api.cerrarPedido("paola", "d1")).toBe("cancelado");
   });

@@ -44,6 +44,13 @@ export {
   resolverReclamo,
 } from "./compras";
 
+// Devoluciones (PR 6 del backend).
+export {
+  buscarVentaParaDevolucion,
+  obtenerDevoluciones,
+  registrarDevolucion,
+} from "./devoluciones";
+
 /**
  * Ventas, productos e inventario, proveedores, compras, pedidos, devoluciones, pendientes, catálogo de trámites, entradas y trabajos en proceso, contra el backend.
  *
@@ -53,8 +60,6 @@ export {
 export const agregarCargo: Contrato<typeof Mock.agregarCargo> = noConectado("agregarCargo");
 export const agregarNotaProceso: Contrato<typeof Mock.agregarNotaProceso> =
   noConectado("agregarNotaProceso");
-export const buscarVentaParaDevolucion: Contrato<typeof Mock.buscarVentaParaDevolucion> =
-  noConectado("buscarVentaParaDevolucion");
 export const cambiarActivoTramite: Contrato<typeof Mock.cambiarActivoTramite> =
   noConectado("cambiarActivoTramite");
 export const cambiarEstadoProceso: Contrato<typeof Mock.cambiarEstadoProceso> =
@@ -97,8 +102,6 @@ export const obtenerContadores: Contrato<typeof Mock.obtenerContadores> =
   noConectado("obtenerContadores");
 export const obtenerCuenta: Contrato<typeof Mock.obtenerCuenta> = noConectado("obtenerCuenta");
 export const obtenerCuentas: Contrato<typeof Mock.obtenerCuentas> = noConectado("obtenerCuentas");
-export const obtenerDevoluciones: Contrato<typeof Mock.obtenerDevoluciones> =
-  noConectado("obtenerDevoluciones");
 export const obtenerEntradas: Contrato<typeof Mock.obtenerEntradas> =
   noConectado("obtenerEntradas");
 export const obtenerHistorial: Contrato<typeof Mock.obtenerHistorial> =
@@ -120,8 +123,6 @@ export const obtenerTramitesAdmin: Contrato<typeof Mock.obtenerTramitesAdmin> =
   noConectado("obtenerTramitesAdmin");
 export const pagarCargos: Contrato<typeof Mock.pagarCargos> = noConectado("pagarCargos");
 export const registrarAbono: Contrato<typeof Mock.registrarAbono> = noConectado("registrarAbono");
-export const registrarDevolucion: Contrato<typeof Mock.registrarDevolucion> =
-  noConectado("registrarDevolucion");
 export const renombrarModuloTramite: Contrato<typeof Mock.renombrarModuloTramite> =
   noConectado("renombrarModuloTramite");
 export const vaciarHistorial: Contrato<typeof Mock.vaciarHistorial> =
