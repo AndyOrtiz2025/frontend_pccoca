@@ -15,7 +15,10 @@ test.describe("Clientes frecuentes (Paola)", () => {
 
     // Al regresar a la lista, el formulario de nuevo cliente ya no está abierto.
     await page.goBack();
-    await expect(page.getByRole("link", { name: "Lucía Méndez" })).toBeVisible();
+    await page.waitForURL(/\/paola\/clientes$/);
+    await expect(
+      page.getByRole("button", { name: "Nuevo cliente" }).filter({ visible: true }),
+    ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.goForward();
     await expect(page.getByRole("heading", { name: "Lucía Méndez" })).toBeVisible();
