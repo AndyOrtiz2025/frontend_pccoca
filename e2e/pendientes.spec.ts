@@ -105,15 +105,17 @@ test.describe("Pendientes (fiados) del empleado", () => {
     await expect(d.getByText("Ya pagó Q 20.00")).toBeVisible();
     await d.getByRole("button", { name: "Cancelar" }).click();
 
-    // Producto del inventario: la cantidad ajusta el precio (mayoreo).
+    // Producto del inventario: la cantidad ajusta el stock; el precio es el del día que se lo llevó.
     await page.getByRole("button", { name: "Editar Folder tamaño carta" }).click();
     d = page.getByRole("dialog", { name: "Editar cargo" });
-    await expect(d.getByText("el stock se ajusta solo")).toBeVisible();
+    await expect(
+      d.getByText(/el stock se ajusta solo\. El precio se queda en Q 1\.50/),
+    ).toBeVisible();
     await d.getByLabel("Cantidad").fill("5");
-    await expect(d.getByText("Q 10.00")).toBeVisible(); // 5 × Q 2.00 (ya sin mayoreo)
+    await expect(d.getByText("Q 7.50")).toBeVisible(); // 5 × Q 1.50
     await d.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByRole("row").filter({ hasText: "Folder tamaño carta" })).toContainText(
-      "Q 10.00",
+      "Q 7.50",
     );
 
     // El comprobante de pago ya no dice quién atendió.
