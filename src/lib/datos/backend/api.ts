@@ -65,6 +65,21 @@ export {
   registrarAbono,
 } from "./pendientes";
 
+// Catálogos de trámites y servicios (PR 8 del backend).
+export {
+  cambiarActivoTramite,
+  crearModuloTramite,
+  crearTramite,
+  editarTramite,
+  eliminarModuloTramite,
+  moverModuloTramite,
+  obtenerModulosTramite,
+  obtenerServicios,
+  obtenerTramites,
+  obtenerTramitesAdmin,
+  renombrarModuloTramite,
+} from "./catalogos";
+
 /**
  * Ventas, productos e inventario, proveedores, compras, pedidos, devoluciones, pendientes, catálogo de trámites, entradas y trabajos en proceso, contra el backend.
  *
@@ -73,8 +88,6 @@ export {
  */
 export const agregarNotaProceso: Contrato<typeof Mock.agregarNotaProceso> =
   noConectado("agregarNotaProceso");
-export const cambiarActivoTramite: Contrato<typeof Mock.cambiarActivoTramite> =
-  noConectado("cambiarActivoTramite");
 export const cambiarEstadoProceso: Contrato<typeof Mock.cambiarEstadoProceso> =
   noConectado("cambiarEstadoProceso");
 export const convertirEntrada: Contrato<typeof Mock.convertirEntrada> =
@@ -83,21 +96,13 @@ export const crearEntradaServicio: Contrato<typeof Mock.crearEntradaServicio> =
   noConectado("crearEntradaServicio");
 export const crearEntradaTramite: Contrato<typeof Mock.crearEntradaTramite> =
   noConectado("crearEntradaTramite");
-export const crearModuloTramite: Contrato<typeof Mock.crearModuloTramite> =
-  noConectado("crearModuloTramite");
-export const crearTramite: Contrato<typeof Mock.crearTramite> = noConectado("crearTramite");
 export const definirCobro: Contrato<typeof Mock.definirCobro> = noConectado("definirCobro");
 export const descartarEntrada: Contrato<typeof Mock.descartarEntrada> =
   noConectado("descartarEntrada");
-export const editarTramite: Contrato<typeof Mock.editarTramite> = noConectado("editarTramite");
-export const eliminarModuloTramite: Contrato<typeof Mock.eliminarModuloTramite> =
-  noConectado("eliminarModuloTramite");
 export const marcarEntradaLeida: Contrato<typeof Mock.marcarEntradaLeida> =
   noConectado("marcarEntradaLeida");
 export const marcarEntregado: Contrato<typeof Mock.marcarEntregado> =
   noConectado("marcarEntregado");
-export const moverModuloTramite: Contrato<typeof Mock.moverModuloTramite> =
-  noConectado("moverModuloTramite");
 export const subirArchivosProceso: Contrato<typeof Mock.subirArchivosProceso> =
   noConectado("subirArchivosProceso");
 export const quitarArchivoProceso: Contrato<typeof Mock.quitarArchivoProceso> =
@@ -113,19 +118,9 @@ export const obtenerEntradas: Contrato<typeof Mock.obtenerEntradas> =
   noConectado("obtenerEntradas");
 export const obtenerHistorial: Contrato<typeof Mock.obtenerHistorial> =
   noConectado("obtenerHistorial");
-export const obtenerModulosTramite: Contrato<typeof Mock.obtenerModulosTramite> =
-  noConectado("obtenerModulosTramite");
 export const obtenerProcesos: Contrato<typeof Mock.obtenerProcesos> =
   noConectado("obtenerProcesos");
 export const obtenerResumenEmpleado: Contrato<typeof Mock.obtenerResumenEmpleado> =
   noConectado("obtenerResumenEmpleado");
-export const obtenerServicios: Contrato<typeof Mock.obtenerServicios> =
-  noConectado("obtenerServicios");
-export const obtenerTramites: Contrato<typeof Mock.obtenerTramites> =
-  noConectado("obtenerTramites");
-export const obtenerTramitesAdmin: Contrato<typeof Mock.obtenerTramitesAdmin> =
-  noConectado("obtenerTramitesAdmin");
-export const renombrarModuloTramite: Contrato<typeof Mock.renombrarModuloTramite> =
-  noConectado("renombrarModuloTramite");
 export const vaciarHistorial: Contrato<typeof Mock.vaciarHistorial> =
   noConectado("vaciarHistorial");
