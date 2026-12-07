@@ -36,9 +36,20 @@ import { ErrorApi, pedirApi } from "@/lib/http";
 import { esperadoEnCaja } from "@/lib/reglas/caja";
 import { centavos } from "@/lib/reglas/dinero";
 import { cuadreSchema, externoSchema } from "@/schemas/caja.schema";
-import type { DiaCaja } from "@/types/caja";
+import type { DiaCaja, SalidaCaja } from "@/types/caja";
 
 const CONCEPTOS = ["Impresiones", "Copias", "Escaneos", "Internet", "Trámites del mostrador"];
+
+/** Clave estable para salidas iguales del mismo día (no traen id). */
+function conClave(salidas: SalidaCaja[]) {
+  const vistas = new Map<string, number>();
+  return salidas.map((x) => {
+    const base = `${x.concepto}|${x.registradoPor}|${x.monto}`;
+    const n = (vistas.get(base) ?? 0) + 1;
+    vistas.set(base, n);
+    return { ...x, clave: `${base}|${n}` };
+  });
+}
 
 const soloDinero = (v: string) => v.replace(/[^0-9.]/g, "");
 
@@ -284,10 +295,10 @@ function ContarCaja({ dia: d }: { dia: DiaCaja }) {
             <span className="font-semibold tabular">{formatQ(esperado)}</span>
           </p>
           {diferencia !== undefined && (
-            <p role="status" className={`mt-1 font-semibold ${estado(diferencia).clase}`}>
+            <output className={`mt-1 block font-semibold ${estado(diferencia).clase}`}>
               {estado(diferencia).texto}
               {diferencia > 0 && ": anota abajo lo que entró por fuera (impresiones, copias…)"}
-            </p>
+            </output>
           )}
         </div>
         {d.cuadre && d.cuadre.diferencia !== 0 && (
@@ -373,8 +384,8 @@ function Externos({ dia: d }: { dia: DiaCaja }) {
             </Button>
           </li>
         ))}
-        {d.salidas.map((x, i) => (
-          <li key={`s-${i}`} className="flex items-center gap-3 px-5 py-2">
+        {conClave(d.salidas).map((x) => (
+          <li key={x.clave} className="flex items-center gap-3 px-5 py-2">
             <span className="min-w-0 flex-1 text-ink">
               {x.concepto}
               <span className="ml-2 text-small text-ink-muted">Salió de la caja</span>

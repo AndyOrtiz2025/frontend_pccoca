@@ -64,59 +64,86 @@ export function alRecibir(
   return 0;
 }
 
+type EnRango = (fecha: string) => string | undefined;
+
+function deVentas(d: DatosCaja, enRango: EnRango): MovimientoCaja[] {
+  const esDeOscar = new Map(d.productos.map((p) => [p.id, p.categoria === "tecnologia"]));
+  return d.comprobantes.flatMap((v) => {
+    const dia = enRango(v.fecha);
+    if (!dia) return [];
+    const oscar = v.lineas
+      .filter((l) => l.productoId && esDeOscar.get(l.productoId))
+      .reduce((t, l) => t + cobradoDeLinea(l), 0);
+    const paola = v.lineas.reduce((t, l) => t + cobradoDeLinea(l), 0) - oscar;
+    const movs: MovimientoCaja[] = [];
+    if (paola) movs.push({ dia, empleado: v.atendio, tipo: "ventasPaola", monto: centavos(paola) });
+    if (oscar) movs.push({ dia, empleado: v.atendio, tipo: "ventasOscar", monto: centavos(oscar) });
+    return movs;
+  });
+}
+
+function deDevoluciones(d: DatosCaja, enRango: EnRango): MovimientoCaja[] {
+  return d.devoluciones.flatMap((x) => {
+    const dia = enRango(x.fecha);
+    return dia && x.diferencia > 0
+      ? [{ dia, empleado: x.atendio, tipo: "devoluciones" as const, monto: x.diferencia }]
+      : [];
+  });
+}
+
+function deTramitesRecibidos(
+  d: DatosCaja,
+  enRango: EnRango,
+  precioFijo: Map<string, number>,
+): MovimientoCaja[] {
+  return d.entradas.flatMap((e) => {
+    if (e.tipo !== "tramite" || e.descartada) return [];
+    const dia = enRango(e.fecha);
+    const dejo = alRecibir(e.pago, precioFijo.get(e.tramiteId));
+    return dia && dejo > 0
+      ? [{ dia, empleado: e.enviadaPor, tipo: "tramites" as const, monto: dejo }]
+      : [];
+  });
+}
+
+function deEntregas(
+  d: DatosCaja,
+  enRango: EnRango,
+  precioFijo: Map<string, number>,
+): MovimientoCaja[] {
+  return d.procesos.flatMap((p): MovimientoCaja[] => {
+    const dia = p.entrega && p.cobro ? enRango(p.entrega.fecha) : undefined;
+    if (!dia || !p.entrega || !p.cobro) return [];
+    const empleado = p.entrega.entregadoPor;
+    if (p.tipo !== "tramite")
+      return [{ dia, empleado, tipo: "servicios" as const, monto: p.cobro.total }];
+    const resto = centavos(p.cobro.total - alRecibir(p.pagoEntrada, precioFijo.get(p.tramiteId)));
+    return resto > 0 ? [{ dia, empleado, tipo: "tramites" as const, monto: resto }] : [];
+  });
+}
+
 /** Todos los ingresos registrados entre dos días (AAAA-MM-DD, inclusive). */
 export function movimientosCaja(d: DatosCaja, desde: string, hasta: string): MovimientoCaja[] {
-  const enRango = (fecha: string) => {
+  const enRango: EnRango = (fecha) => {
     const dia = diaDeGuatemala(fecha);
     return dia >= desde && dia <= hasta ? dia : undefined;
   };
-  const movs: MovimientoCaja[] = [];
-  const duenoDe = new Map(d.productos.map((p) => [p.id, p.categoria === "tecnologia"]));
-  for (const v of d.comprobantes) {
-    const dia = enRango(v.fecha);
-    if (!dia) continue;
-    let paola = 0;
-    let oscar = 0;
-    for (const l of v.lineas) {
-      if (l.productoId && duenoDe.get(l.productoId)) oscar += cobradoDeLinea(l);
-      else paola += cobradoDeLinea(l);
-    }
-    if (paola) movs.push({ dia, empleado: v.atendio, tipo: "ventasPaola", monto: centavos(paola) });
-    if (oscar) movs.push({ dia, empleado: v.atendio, tipo: "ventasOscar", monto: centavos(oscar) });
-  }
-  for (const x of d.devoluciones) {
-    const dia = enRango(x.fecha);
-    if (dia && x.diferencia > 0)
-      movs.push({ dia, empleado: x.atendio, tipo: "devoluciones", monto: x.diferencia });
-  }
   const precioFijo = new Map(
     d.tramites
       .filter((t) => t.precio.monto !== null && t.precio.montoMax === undefined)
       .map((t) => [t.id, t.precio.monto as number]),
   );
-  for (const e of d.entradas) {
-    if (e.tipo !== "tramite" || e.descartada) continue;
-    const dia = enRango(e.fecha);
-    const dejo = alRecibir(e.pago, precioFijo.get(e.tramiteId));
-    if (dia && dejo > 0) movs.push({ dia, empleado: e.enviadaPor, tipo: "tramites", monto: dejo });
-  }
-  for (const p of d.procesos) {
-    if (!p.entrega || !p.cobro) continue;
-    const dia = enRango(p.entrega.fecha);
-    if (!dia) continue;
-    if (p.tipo === "tramite") {
-      const resto = centavos(p.cobro.total - alRecibir(p.pagoEntrada, precioFijo.get(p.tramiteId)));
-      if (resto > 0)
-        movs.push({ dia, empleado: p.entrega.entregadoPor, tipo: "tramites", monto: resto });
-    } else {
-      movs.push({ dia, empleado: p.entrega.entregadoPor, tipo: "servicios", monto: p.cobro.total });
-    }
-  }
-  for (const p of d.pagos) {
+  const abonos = d.pagos.flatMap((p) => {
     const dia = enRango(p.fecha);
-    if (dia) movs.push({ dia, empleado: p.registradoPor, tipo: "abonos", monto: p.monto });
-  }
-  return movs;
+    return dia ? [{ dia, empleado: p.registradoPor, tipo: "abonos" as const, monto: p.monto }] : [];
+  });
+  return [
+    ...deVentas(d, enRango),
+    ...deDevoluciones(d, enRango),
+    ...deTramitesRecibidos(d, enRango, precioFijo),
+    ...deEntregas(d, enRango, precioFijo),
+    ...abonos,
+  ];
 }
 
 const suma = (montos: number[]) => centavos(montos.reduce((t, m) => t + m, 0));
@@ -168,7 +195,7 @@ export function esperadoEnCaja(
 export function fondoSugerido(cuadres: Record<string, CuadreGuardado>, dia: string): number {
   const anteriores = Object.keys(cuadres)
     .filter((d) => d <= dia)
-    .sort();
+    .sort((x, y) => x.localeCompare(y));
   const ultimo = anteriores.at(-1);
   return ultimo ? cuadres[ultimo]!.fondo : 0;
 }
@@ -214,17 +241,19 @@ export function armarMes(d: DatosCaja, mes: string, hoy: string): MesCaja {
     ...salidas.map((x) => x.dia),
     ...cuadres.map(([dia]) => dia),
   ]);
-  const lista = [...dias].sort().map((dia) => {
-    const c = d.cuadres[dia];
-    return {
-      dia,
-      sistema: suma(movs.filter((m) => m.dia === dia).map((m) => m.monto)),
-      externos: suma(externos.filter((x) => x.dia === dia).map((x) => x.monto)),
-      salidas: suma(salidas.filter((x) => x.dia === dia).map((x) => x.monto)),
-      ...(c && { contado: c.contado, diferencia: c.diferencia }),
-      cuadrado: !!c,
-    };
-  });
+  const lista = [...dias]
+    .sort((x, y) => x.localeCompare(y))
+    .map((dia) => {
+      const c = d.cuadres[dia];
+      return {
+        dia,
+        sistema: suma(movs.filter((m) => m.dia === dia).map((m) => m.monto)),
+        externos: suma(externos.filter((x) => x.dia === dia).map((x) => x.monto)),
+        salidas: suma(salidas.filter((x) => x.dia === dia).map((x) => x.monto)),
+        ...(c && { contado: c.contado, diferencia: c.diferencia }),
+        cuadrado: !!c,
+      };
+    });
   const s = sistemaDe(movs);
   const totalExternos = suma(externos.map((x) => x.monto));
   const totalSalidas = suma(salidas.map((x) => x.monto));
