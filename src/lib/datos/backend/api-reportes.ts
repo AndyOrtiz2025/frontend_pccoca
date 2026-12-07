@@ -28,3 +28,27 @@ export const quitarGasto: Contrato<typeof Mock.quitarGasto> = async (_rol, id, m
     consulta: { mes },
   });
 };
+
+export const agregarAdelanto: Contrato<typeof Mock.agregarAdelanto> = async (
+  _rol,
+  _nombre,
+  id,
+  datos,
+) => {
+  await llamarBackend<void>(`/gastos/${encodeURIComponent(id)}/adelantos`, {
+    metodo: "POST",
+    cuerpo: datos,
+  });
+};
+
+export const quitarAdelanto: Contrato<typeof Mock.quitarAdelanto> = async (
+  _rol,
+  id,
+  adelantoId,
+  mes,
+) => {
+  await llamarBackend<void>(
+    `/gastos/${encodeURIComponent(id)}/adelantos/${encodeURIComponent(adelantoId)}`,
+    { metodo: "DELETE", consulta: { mes } },
+  );
+};

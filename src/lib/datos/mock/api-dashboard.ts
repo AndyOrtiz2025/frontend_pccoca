@@ -21,6 +21,34 @@ function exigirDueno(rol: Rol): Dueno {
   return rol;
 }
 
+/** Los 10 productos (suyos) más vendidos del mes de `dia`, por unidades. */
+export function topDelMes(dueno: Dueno, dia: string): DashboardAdmin["topMes"] {
+  const a = almacen();
+  const cats = new Set(CATEGORIAS_DE[dueno]);
+  const porId = new Map(a.productos.map((p) => [p.id, p]));
+  const mes = dia.slice(0, 7);
+  const top = new Map<string, { nombre: string; cantidad: number; total: number }>();
+  for (const v of a.comprobantes) {
+    const d = diaDeGuatemala(v.fecha);
+    if (!d.startsWith(mes) || d > dia) continue;
+    for (const l of v.lineas) {
+      const p = l.productoId ? porId.get(l.productoId) : undefined;
+      if (!p || !cats.has(p.categoria)) continue;
+      const u =
+        l.presentacion === "paquete"
+          ? l.cantidad * (p.fraccionable?.unidadesPorPaquete ?? 1)
+          : l.cantidad;
+      const fila = top.get(p.id) ?? { nombre: p.nombre, cantidad: 0, total: 0 };
+      fila.cantidad += u;
+      fila.total = centavos(fila.total + cobradoDeLinea(l));
+      top.set(p.id, fila);
+    }
+  }
+  return [...top.values()]
+    .sort((x, y) => y.cantidad - x.cantidad || y.total - x.total)
+    .slice(0, 10);
+}
+
 /** Resumen de un día (sección 15.6): solo las líneas de quien lo ve. */
 export function resumenDelDia(dueno: Dueno, dia: string): ResumenDia {
   const a = almacen();
@@ -141,6 +169,7 @@ export async function obtenerDashboard(
       (p) => p.admin === dueno && ["pendiente", "parcial"].includes(estadoPedido(p)),
     ).length,
     atrasados: enProceso.filter((p) => p.estado !== "listo" && p.fechaIngreso < hace7Dias).length,
+    topMes: topDelMes(dueno, hoy),
     ...(dueno === "paola" && {
       porCobrar: { total: centavos(saldos.reduce((t, s) => t + s, 0)), cuentas: saldos.length },
     }),

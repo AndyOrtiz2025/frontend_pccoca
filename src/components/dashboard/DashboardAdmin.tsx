@@ -215,6 +215,8 @@ export function DashboardAdmin({
         )}
       </section>
 
+      <TopDelMes productos={d.topMes} />
+
       {hayAvisos && (
         <div className="grid gap-4 lg:grid-cols-3">
           {d.stockBajo.length > 0 && (
@@ -466,5 +468,44 @@ export function DashboardAdmin({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Top 10 de lo más vendido del mes, en barras horizontales (unidades y cuánto dejó). */
+function TopDelMes({ productos }: { productos: Datos["topMes"] }) {
+  const max = Math.max(1, ...productos.map((p) => p.cantidad));
+  return (
+    <Card>
+      <div className={cn("px-5 pt-4 pb-3", ENCABEZADO_SECCION)}>
+        <h3 className="text-body font-semibold text-ink-strong">Lo más vendido del mes</h3>
+        <p className="text-small text-ink-muted">Top 10 por unidades vendidas</p>
+      </div>
+      {productos.length === 0 ? (
+        <p className="px-5 py-6 text-small text-ink-muted">Todavía no hay ventas este mes.</p>
+      ) : (
+        <ol aria-label="Lo más vendido del mes" className="flex flex-col gap-2.5 px-5 py-4">
+          {productos.map((p, i) => (
+            <li
+              key={p.nombre}
+              className="grid grid-cols-[1.5rem_minmax(0,11rem)_1fr_auto] items-center gap-3"
+            >
+              <span className="text-small text-ink-muted tabular">{i + 1}</span>
+              <span className="truncate text-small text-ink" title={p.nombre}>
+                {p.nombre}
+              </span>
+              <span className="h-3 rounded-full bg-gray-100">
+                <span
+                  className="bg-navy-500 block h-full rounded-full"
+                  style={{ width: `${Math.max(4, (p.cantidad / max) * 100)}%` }}
+                />
+              </span>
+              <span className="text-right text-small whitespace-nowrap text-ink tabular">
+                {p.cantidad} u. · {formatQ(p.total)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
   );
 }

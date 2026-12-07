@@ -1,7 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/cn";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -18,7 +17,6 @@ import {
 } from "lucide-react";
 import {
   Button,
-  Card,
   Checkbox,
   Confirmar,
   Field,
@@ -33,9 +31,10 @@ import {
   THead,
   Tr,
   useToast,
-  ENCABEZADO_SECCION,
 } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
+import { AdelantosGasto } from "./Adelantos";
+import { Fila, Seccion, Vacio } from "./Seccion";
 import { descargarArchivo } from "@/lib/compartir";
 import { formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
@@ -43,68 +42,6 @@ import { ErrorApi, pedirApi } from "@/lib/http";
 import { nombreMes } from "@/lib/reglas/reportes";
 import { gastoSchema } from "@/schemas/reporte.schema";
 import type { GastoItem, ReporteMensual } from "@/types/reporte";
-
-function Seccion({
-  titulo,
-  detalle,
-  accion,
-  children,
-}: {
-  titulo: string;
-  detalle?: string;
-  accion?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Card className="min-w-0">
-      <div
-        className={cn(
-          "flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3",
-          ENCABEZADO_SECCION,
-        )}
-      >
-        <div>
-          <h3 className="text-body font-semibold text-ink-strong">{titulo}</h3>
-          {detalle && <p className="text-small text-ink-muted">{detalle}</p>}
-        </div>
-        {accion}
-      </div>
-      {children}
-    </Card>
-  );
-}
-
-function Fila({
-  etiqueta,
-  valor,
-  fuerte,
-  nota,
-}: {
-  etiqueta: ReactNode;
-  valor: string;
-  fuerte?: boolean;
-  nota?: string;
-}) {
-  return (
-    <div
-      className={
-        fuerte
-          ? "flex items-baseline justify-between gap-3 border-t border-gray-200 px-5 py-2.5 font-semibold text-ink-strong"
-          : "flex items-baseline justify-between gap-3 px-5 py-2 text-ink"
-      }
-    >
-      <span>
-        {etiqueta}
-        {nota && <span className="block text-small font-normal text-ink-muted">{nota}</span>}
-      </span>
-      <span className="tabular">{valor}</span>
-    </div>
-  );
-}
-
-const Vacio = ({ children }: { children: ReactNode }) => (
-  <p className="px-5 pt-3 pb-5 text-body text-ink-muted">{children}</p>
-);
 
 /** Pantalla 23: reporte del mes (Paola u Oscar, cada quien el suyo). Informativo, sin presión. */
 export function ReporteVista({
@@ -218,6 +155,11 @@ export function ReporteVista({
               valor={formatQ(r.servicios.monto)}
             />
             <Fila fuerte etiqueta="Total de ingresos" valor={formatQ(r.ingresos)} />
+            <Fila
+              etiqueta="De esto, cobrado de Pendientes"
+              nota="Abonos y pagos de clientes que deben (ya van sumados arriba)"
+              valor={formatQ(r.cobradoPendientes)}
+            />
             <Fila etiqueta="Costo de lo vendido" valor={`− ${formatQ(r.costoVendido)}`} />
             <Fila etiqueta="Gastos del mes" valor={`− ${formatQ(r.gastos.total)}`} />
             <Fila fuerte etiqueta="Ganancia neta" valor={formatQ(r.gananciaNeta)} />
@@ -242,28 +184,31 @@ export function ReporteVista({
         >
           <ul aria-label="Gastos" className="divide-y divide-gray-200 border-t border-gray-200">
             {r.gastos.items.map((g) => (
-              <li key={g.id} className="flex items-center gap-3 px-5 py-2">
-                <span className="min-w-0 flex-1 text-ink">
-                  {g.nombre}
-                  {!g.fijo && <span className="ml-2 text-small text-ink-muted">Imprevisto</span>}
-                </span>
-                <span className="text-ink tabular">{formatQ(g.monto)}</span>
-                <Button
-                  variant="icon"
-                  size="sm"
-                  aria-label={`Editar ${g.nombre}`}
-                  onClick={() => setGasto(g)}
-                >
-                  <Pencil />
-                </Button>
-                <Button
-                  variant="icon"
-                  size="sm"
-                  aria-label={`Quitar ${g.nombre}`}
-                  onClick={() => setQuitar(g)}
-                >
-                  <X />
-                </Button>
+              <li key={g.id} className="flex flex-col gap-1 px-5 py-2">
+                <div className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1 text-ink">
+                    {g.nombre}
+                    {!g.fijo && <span className="ml-2 text-small text-ink-muted">Imprevisto</span>}
+                  </span>
+                  <span className="text-ink tabular">{formatQ(g.monto)}</span>
+                  <Button
+                    variant="icon"
+                    size="sm"
+                    aria-label={`Editar ${g.nombre}`}
+                    onClick={() => setGasto(g)}
+                  >
+                    <Pencil />
+                  </Button>
+                  <Button
+                    variant="icon"
+                    size="sm"
+                    aria-label={`Quitar ${g.nombre}`}
+                    onClick={() => setQuitar(g)}
+                  >
+                    <X />
+                  </Button>
+                </div>
+                <AdelantosGasto gasto={g} mes={r.mes} />
               </li>
             ))}
             <li className="flex items-center gap-3 px-5 py-2">
@@ -276,6 +221,13 @@ export function ReporteVista({
             </li>
           </ul>
           <Fila fuerte etiqueta="Total de gastos" valor={formatQ(r.gastos.total)} />
+          {r.gastos.adelantado > 0 && (
+            <Fila
+              etiqueta="Adelantado"
+              nota={`Quedan ${formatQ(r.gastos.pendiente)} por pagar`}
+              valor={formatQ(r.gastos.adelantado)}
+            />
+          )}
         </Seccion>
 
         <Seccion titulo="Más vendidos" detalle="Top 5 por cantidad">
@@ -307,6 +259,15 @@ export function ReporteVista({
         </Seccion>
 
         <VentasPorEmpleado r={r} />
+
+        {r.externos && (
+          <Seccion
+            titulo="Movimientos externos del negocio"
+            detalle="Impresiones, copias… anotadas en el cuadre de caja (no suman a tu ganancia)"
+          >
+            <Fila fuerte etiqueta="Total del mes" valor={formatQ(r.externos.total)} />
+          </Seccion>
+        )}
 
         <Seccion
           titulo="Sin movimiento"

@@ -1,4 +1,5 @@
 import "server-only";
+import { diaDeGuatemala } from "@/lib/fechas";
 import { DIAS_LEIDAS, DIAS_NO_LEIDAS } from "@/types/notificacion";
 import type { Rol } from "@/lib/auth/roles";
 import { almacen } from "@/lib/mocks/store";
@@ -255,7 +256,41 @@ function avisosDe(rol: Rol, usuario: string, ahora: Date): Omit<Notificacion, "l
     ...avisosCaja(rol, categorias),
     ...precios,
     ...recordatorios,
+    ...(rol === "paola" ? avisoCuadreMensual(ahora) : []),
   ];
+}
+
+/** Un día antes de fin de mes y el último día: le toca el cuadre mensual a Paola. */
+export function avisoCuadreMensual(ahora: Date): Omit<Notificacion, "leida">[] {
+  const hoy = diaDeGuatemala(ahora);
+  const [a, m] = hoy.split("-").map(Number) as [number, number];
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const dia = Number(hoy.slice(8));
+  const mes = hoy.slice(0, 7);
+  const fecha = new Date(`${hoy}T06:00:00.000Z`).toISOString();
+  if (dia === ultimo - 1)
+    return [
+      {
+        id: `cuadre-${mes}-manana`,
+        tipo: "recordatorio",
+        titulo: "Mañana toca el cuadre mensual",
+        detalle: "Mañana es el último día del mes: revisa que los cuadres de caja estén al día",
+        fecha,
+        href: "/paola/caja/mes",
+      },
+    ];
+  if (dia === ultimo)
+    return [
+      {
+        id: `cuadre-${mes}-hoy`,
+        tipo: "recordatorio",
+        titulo: "Hoy toca el cuadre mensual",
+        detalle: "Último día del mes: haz el cuadre de hoy y revisa el resumen del mes",
+        fecha,
+        href: "/paola/caja/mes",
+      },
+    ];
+  return [];
 }
 
 const haceDias = (ahora: Date, dias: number) =>

@@ -9,6 +9,25 @@ export interface GastoItem {
   monto: number;
   /** Se repite cada mes: el monto del mes anterior se copia solo. */
   fijo: boolean;
+  /** Abonos que se fueron dando a este gasto (no se copian al mes siguiente). */
+  adelantos?: AdelantoGasto[];
+}
+
+/** Un adelanto a un gasto. `deCaja`: el dinero salió de la caja ese día (el cuadre lo descuenta). */
+export interface AdelantoGasto {
+  id: string;
+  /** AAAA-MM-DD */
+  dia: string;
+  monto: number;
+  deCaja: boolean;
+  registradoPor: string;
+}
+
+/** Un gasto en el reporte, con lo que ya se adelantó y lo que falta pagar. */
+export interface GastoReporte extends GastoItem {
+  adelantos: AdelantoGasto[];
+  adelantado: number;
+  pendiente: number;
 }
 
 export interface GastosMes {
@@ -40,7 +59,17 @@ export interface ReporteMensual {
   gananciaProductos: number;
   /** Líneas vendidas sin costo configurado: la ganancia de esas no se puede calcular bien. */
   lineasSinCosto: number;
-  gastos: { items: GastoItem[]; insumos: number; total: number };
+  gastos: {
+    items: GastoReporte[];
+    insumos: number;
+    total: number;
+    adelantado: number;
+    pendiente: number;
+  };
+  /** Lo cobrado de Pendientes este mes (abonos y pagos); ya va sumado en las líneas. */
+  cobradoPendientes: number;
+  /** Solo Paola: lo que entró por fuera del sistema (impresiones…). Es del negocio, no suma a su ganancia. */
+  externos?: { total: number };
   gananciaNeta: number;
   anterior: { ingresos: number; gananciaNeta: number };
   top: FilaTop[];

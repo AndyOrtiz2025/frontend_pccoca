@@ -110,6 +110,7 @@ const CONECTADOS = new Set([
   "api-dashboard",
   "notificaciones",
   "api-reportes",
+  "api-caja",
 ]);
 /** Funciones de módulos a medio conectar que ya llaman al backend (PR 3: productos y proveedores). */
 const FUNCIONES_CONECTADAS = new Set([
@@ -192,9 +193,10 @@ const FUNCIONES_CONECTADAS = new Set([
   "vaciarHistorial",
 ]);
 
-describe("las 10 fachadas", () => {
+describe("las 11 fachadas", () => {
   const modulos = [
     "api",
+    "api-caja",
     "api-clientes",
     "api-comentarios",
     "api-dashboard",
@@ -1474,6 +1476,7 @@ describe("reportes y gastos contra el backend", () => {
   it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
     const r = await import("./api-reportes");
     const gasto = { mes: "2026-11", nombre: "Luz", monto: 250, fijo: true };
+    const adelanto = { mes: "2026-11", dia: "2026-11-10", monto: 100, deCaja: true };
     const casos: [() => Promise<unknown>, string, string, unknown][] = [
       [() => r.obtenerReporte("paola", "2026-11"), "GET", "/reportes/2026-11", undefined],
       [() => r.agregarGasto("paola", gasto), "POST", "/gastos", gasto],
@@ -1484,9 +1487,61 @@ describe("reportes y gastos contra el backend", () => {
         "/gastos/g1?mes=2026-11",
         undefined,
       ],
+      [
+        () => r.agregarAdelanto("paola", "Paola", "g1", adelanto),
+        "POST",
+        "/gastos/g1/adelantos",
+        adelanto,
+      ],
+      [
+        () => r.quitarAdelanto("paola", "g1", "a1", "2026-11"),
+        "DELETE",
+        "/gastos/g1/adelantos/a1?mes=2026-11",
+        undefined,
+      ],
     ];
     for (const [llamar, metodo, ruta, cuerpo] of casos) {
       fetchSimulado.mockResolvedValueOnce(json({ dueno: "paola" }));
+      await llamar();
+      const { url, init } = ultimaLlamada();
+      expect(url, ruta).toBe(`http://backend:8080/api/v1${ruta}`);
+      expect(init.method ?? "GET").toBe(metodo);
+      expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(cuerpo);
+    }
+  });
+});
+
+describe("cuadre de caja contra el backend", () => {
+  beforeEach(() => vi.stubEnv("USE_MOCKS", "false"));
+
+  it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
+    const c = await import("./api-caja");
+    const externo = { concepto: "Impresiones", monto: 25 };
+    const cuadre = { fondo: 100, contado: 500, transferencias: 0, nota: undefined };
+    const casos: [() => Promise<unknown>, string, string, unknown][] = [
+      [() => c.obtenerDiaCaja("paola", "2026-12-01"), "GET", "/caja/dias/2026-12-01", undefined],
+      [() => c.obtenerMesCaja("paola", "2026-12"), "GET", "/caja/meses/2026-12", undefined],
+      [
+        () => c.agregarExterno("paola", "Paola", "2026-12-01", externo),
+        "POST",
+        "/caja/dias/2026-12-01/externos",
+        externo,
+      ],
+      [
+        () => c.quitarExterno("paola", "2026-12-01", "e1"),
+        "DELETE",
+        "/caja/dias/2026-12-01/externos/e1",
+        undefined,
+      ],
+      [
+        () => c.cuadrarCaja("paola", "Paola", "2026-12-01", cuadre),
+        "POST",
+        "/caja/dias/2026-12-01/cuadre",
+        { fondo: 100, contado: 500, transferencias: 0 },
+      ],
+    ];
+    for (const [llamar, metodo, ruta, cuerpo] of casos) {
+      fetchSimulado.mockResolvedValueOnce(json({ dia: "2026-12-01" }));
       await llamar();
       const { url, init } = ultimaLlamada();
       expect(url, ruta).toBe(`http://backend:8080/api/v1${ruta}`);

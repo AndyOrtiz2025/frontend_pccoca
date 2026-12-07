@@ -72,4 +72,6 @@ export interface DashboardAdmin {
   atrasados: number;
   /** Solo Paola: lo que deben los clientes en Pendientes. */
   porCobrar?: { total: number; cuentas: number };
+  /** Los 10 más vendidos del mes (unidades y lo cobrado). */
+  topMes: { nombre: string; cantidad: number; total: number }[];
 }

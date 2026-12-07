@@ -15,3 +15,5 @@ export const agregarGasto = funcion("agregarGasto");
 export const editarGasto = funcion("editarGasto");
 export const obtenerReporte = funcion("obtenerReporte");
 export const quitarGasto = funcion("quitarGasto");
+export const agregarAdelanto = funcion("agregarAdelanto");
+export const quitarAdelanto = funcion("quitarAdelanto");
