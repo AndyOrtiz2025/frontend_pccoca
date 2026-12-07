@@ -427,11 +427,11 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
 
 /** El día con más ventas y el más flojo (entre los días que sí hubo ventas). */
 function mejorYFlojo(dias: DiaVentas[]): ReporteMensual["dias"] {
-  if (dias.length === 0) return {};
-  const orden = [...dias].sort((x, y) => x.dia.localeCompare(y.dia));
+  const [primero, ...resto] = [...dias].sort((x, y) => x.dia.localeCompare(y.dia));
+  if (!primero) return {};
   return {
-    mejor: orden.reduce((a, b) => (b.total > a.total ? b : a)),
-    flojo: orden.reduce((a, b) => (b.total < a.total ? b : a)),
+    mejor: resto.reduce((a, b) => (b.total > a.total ? b : a), primero),
+    flojo: resto.reduce((a, b) => (b.total < a.total ? b : a), primero),
   };
 }
 
