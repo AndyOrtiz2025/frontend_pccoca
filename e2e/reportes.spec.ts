@@ -36,6 +36,7 @@ test.describe("Reportes mensuales", () => {
     await expect(ventas).toContainText("Librería");
     await expect(ventas).toContainText("Trámites");
     await expect(ventas).not.toContainText("Tecnología");
+    await expect(page.getByRole("heading", { name: "Ventas por empleado" })).toBeVisible();
 
     const descarga = page.waitForEvent("download");
     await page.getByRole("button", { name: "Descargar PDF del mes" }).click();

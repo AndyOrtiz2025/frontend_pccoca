@@ -9,7 +9,14 @@ import type { Compra, Proveedor, Reclamo } from "@/types/proveedor";
 import { totalCargo } from "./cuentas";
 import { cobradoDeLinea } from "./descuento";
 import { centavos } from "./dinero";
-import type { Dueno, FilaTop, GastoItem, GastosMes, ReporteMensual } from "@/types/reporte";
+import type {
+  DiaVentas,
+  Dueno,
+  FilaTop,
+  GastoItem,
+  GastosMes,
+  ReporteMensual,
+} from "@/types/reporte";
 
 /** Qué maneja cada quien (sección 17): Paola, Librería y Varios con Trámites; Oscar, Tecnología. */
 export const CATEGORIAS_DE: Record<Dueno, Categoria[]> = {
@@ -182,19 +189,30 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
     porAutorizo: { Paola: 0, Oscar: 0 },
     lista: [],
   };
+  const empleados = new Map<string, { nombre: string; total: number; ventas: number }>();
+  const dias = new Map<string, DiaVentas>();
   for (const v of d.comprobantes) {
     if (!enMes(v.fecha)) continue;
     let descuentoMio = 0;
+    let deEsta = 0;
     v.lineas.forEach((l, i) => {
       const p = productoDe(l);
       if (!mio(p)) return;
       const cobrado = cobradoDeLinea(l);
+      deEsta += cobrado;
       descuentoMio += l.descuento ?? 0;
       sumarLinea(p!.categoria, cobrado);
       costoVendido += costoDe(p, l, d.costosVenta[v.id]?.[i]);
       contarTop(p!, l.presentacion, l.cantidad, cobrado);
       conMovimiento.add(p!.id);
     });
+    if (deEsta > 0) {
+      const e = empleados.get(v.usuario) ?? { nombre: v.atendio, total: 0, ventas: 0 };
+      empleados.set(v.usuario, { ...e, total: centavos(e.total + deEsta), ventas: e.ventas + 1 });
+      const dia = diaDeGuatemala(v.fecha);
+      const x = dias.get(dia) ?? { dia, total: 0, ventas: 0 };
+      dias.set(dia, { ...x, total: centavos(x.total + deEsta), ventas: x.ventas + 1 });
+    }
     if (v.vale && descuentoMio > 0) {
       const monto = centavos(descuentoMio);
       descuentos.cantidad++;
@@ -402,6 +420,18 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
         .map(([id, total]) => ({ nombre: nombreProveedor.get(id) ?? "Proveedor", total }))
         .sort((x, y) => y.total - x.total),
     },
+    porEmpleado: [...empleados.values()].sort((x, y) => y.total - x.total),
+    dias: mejorYFlojo([...dias.values()]),
+  };
+}
+
+/** El día con más ventas y el más flojo (entre los días que sí hubo ventas). */
+function mejorYFlojo(dias: DiaVentas[]): ReporteMensual["dias"] {
+  if (dias.length === 0) return {};
+  const orden = [...dias].sort((x, y) => x.dia.localeCompare(y.dia));
+  return {
+    mejor: orden.reduce((a, b) => (b.total > a.total ? b : a)),
+    flojo: orden.reduce((a, b) => (b.total < a.total ? b : a)),
   };
 }
 

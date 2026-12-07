@@ -307,6 +307,50 @@ export function ReporteVista({
         </Seccion>
 
         <Seccion
+          titulo="Ventas por empleado"
+          detalle="Ventas de mostrador del mes (solo tus productos)"
+        >
+          {r.porEmpleado.length === 0 ? (
+            <Vacio>Sin ventas este mes.</Vacio>
+          ) : (
+            <>
+              <Table aria-label="Ventas por empleado">
+                <THead>
+                  <tr>
+                    <Th>Empleado</Th>
+                    <Th numeric>Ventas</Th>
+                    <Th numeric>Vendido</Th>
+                  </tr>
+                </THead>
+                <TBody>
+                  {r.porEmpleado.map((e) => (
+                    <Tr key={e.nombre}>
+                      <Td>{e.nombre}</Td>
+                      <Td numeric>{e.ventas}</Td>
+                      <Td numeric>{formatQ(e.total)}</Td>
+                    </Tr>
+                  ))}
+                </TBody>
+              </Table>
+              {r.dias.mejor && (
+                <Fila
+                  etiqueta={`Mejor día: ${formatFecha(r.dias.mejor.dia)}`}
+                  valor={formatQ(r.dias.mejor.total)}
+                  nota={`${r.dias.mejor.ventas} venta${r.dias.mejor.ventas === 1 ? "" : "s"}`}
+                />
+              )}
+              {r.dias.flojo && r.dias.flojo.dia !== r.dias.mejor?.dia && (
+                <Fila
+                  etiqueta={`Día más flojo: ${formatFecha(r.dias.flojo.dia)}`}
+                  valor={formatQ(r.dias.flojo.total)}
+                  nota={`${r.dias.flojo.ventas} venta${r.dias.flojo.ventas === 1 ? "" : "s"}`}
+                />
+              )}
+            </>
+          )}
+        </Seccion>
+
+        <Seccion
           titulo="Sin movimiento"
           detalle="No se vendieron ni se fiaron este mes: revísalos antes de volver a comprar"
         >

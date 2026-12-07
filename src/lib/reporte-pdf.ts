@@ -107,6 +107,14 @@ export async function crearPdfReporte(r: ReporteMensual): Promise<Blob> {
   if (r.top.length === 0) nota("Sin ventas este mes.");
   r.top.forEach((t, i) => fila(`${i + 1}. ${t.nombre} (${t.cantidad})`, formatQ(t.monto)));
 
+  titulo("Ventas por empleado");
+  if (r.porEmpleado.length === 0) nota("Sin ventas este mes.");
+  for (const e of r.porEmpleado) fila(`${e.nombre} (${e.ventas} ventas)`, formatQ(e.total));
+  if (r.dias.mejor)
+    fila(`Mejor día: ${formatFecha(r.dias.mejor.dia)}`, formatQ(r.dias.mejor.total));
+  if (r.dias.flojo && r.dias.flojo.dia !== r.dias.mejor?.dia)
+    fila(`Día más flojo: ${formatFecha(r.dias.flojo.dia)}`, formatQ(r.dias.flojo.total));
+
   titulo("Sin movimiento");
   nota(
     r.sinMovimiento.length === 0

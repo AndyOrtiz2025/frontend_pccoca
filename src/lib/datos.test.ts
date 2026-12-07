@@ -14,9 +14,8 @@ vi.mock("next/headers", () => ({
 
 import { respuestaDeError } from "./auth/respuestas";
 import { ErrorBackend, errorDeRespuesta, llamarBackend } from "./datos/backend/cliente";
-import { siNoEstaConectado } from "./datos/backend/no-conectado";
+import { noConectado, siNoEstaConectado } from "./datos/backend/no-conectado";
 import { conectar, rutasDePruebaActivas, usarMocks } from "./datos/fuente";
-import { obtenerReporte } from "./api-reportes";
 
 const fetchSimulado = vi.fn<typeof fetch>();
 const json = (cuerpo: unknown, status = 200) =>
@@ -45,6 +44,14 @@ describe("USE_MOCKS: datos de prueba o backend", () => {
   const mock = { sumar: (a: number, b: number) => a + b };
   const backend = { sumar: async (a: number, b: number) => -(a + b) };
   const sumar = conectar(mock, backend)("sumar");
+  // Una parte que el backend todavía no tuviera (hoy ya están todas conectadas).
+  const delMock: (rol: string, mes: string) => Promise<{ dueno: string }> = async () => ({
+    dueno: "paola",
+  });
+  const reporte = conectar(
+    { obtenerReporte: delMock },
+    { obtenerReporte: noConectado("obtenerReporte") },
+  )("obtenerReporte");
 
   it("sin la variable usa los datos de prueba (lo seguro)", async () => {
     vi.stubEnv("USE_MOCKS", undefined);
@@ -64,7 +71,7 @@ describe("USE_MOCKS: datos de prueba o backend", () => {
 
   it("una función que el backend todavía no tiene responde 503 con mensaje claro", async () => {
     vi.stubEnv("USE_MOCKS", "false");
-    const error = await obtenerReporte("paola", "2026-11").catch((e: unknown) => e);
+    const error = await reporte("paola", "2026-11").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ErrorBackend);
     expect(error).toMatchObject({
       status: 503,
@@ -76,7 +83,7 @@ describe("USE_MOCKS: datos de prueba o backend", () => {
 
   it("con datos de prueba la misma función responde normal", async () => {
     vi.stubEnv("USE_MOCKS", undefined);
-    expect(await obtenerReporte("paola", "2026-11")).toHaveProperty("dueno", "paola");
+    expect(await reporte("paola", "2026-11")).toHaveProperty("dueno", "paola");
   });
 });
 
@@ -102,6 +109,7 @@ const CONECTADOS = new Set([
   "api-recordatorios",
   "api-dashboard",
   "notificaciones",
+  "api-reportes",
 ]);
 /** Funciones de módulos a medio conectar que ya llaman al backend (PR 3: productos y proveedores). */
 const FUNCIONES_CONECTADAS = new Set([
@@ -478,7 +486,7 @@ describe("usuarios y sesión contra el backend", () => {
 describe("lo que comparten todas las pantallas mientras su módulo no está conectado", () => {
   it("usa el valor vacío si la parte no está conectada", async () => {
     vi.stubEnv("USE_MOCKS", "false");
-    expect(await siNoEstaConectado(obtenerReporte("paola", "2026-11"), null)).toBeNull();
+    expect(await siNoEstaConectado(noConectado("obtenerReporte")(), null)).toBeNull();
   });
 
   it("cualquier otro error sí se avisa", async () => {
@@ -1457,5 +1465,33 @@ describe("notificaciones, contadores y dashboards contra el backend", () => {
       sinLeer: 0,
       total: 0,
     });
+  });
+});
+
+describe("reportes y gastos contra el backend", () => {
+  beforeEach(() => vi.stubEnv("USE_MOCKS", "false"));
+
+  it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
+    const r = await import("./api-reportes");
+    const gasto = { mes: "2026-11", nombre: "Luz", monto: 250, fijo: true };
+    const casos: [() => Promise<unknown>, string, string, unknown][] = [
+      [() => r.obtenerReporte("paola", "2026-11"), "GET", "/reportes/2026-11", undefined],
+      [() => r.agregarGasto("paola", gasto), "POST", "/gastos", gasto],
+      [() => r.editarGasto("oscar", "fijo-luz", gasto), "PATCH", "/gastos/fijo-luz", gasto],
+      [
+        () => r.quitarGasto("oscar", "g1", "2026-11"),
+        "DELETE",
+        "/gastos/g1?mes=2026-11",
+        undefined,
+      ],
+    ];
+    for (const [llamar, metodo, ruta, cuerpo] of casos) {
+      fetchSimulado.mockResolvedValueOnce(json({ dueno: "paola" }));
+      await llamar();
+      const { url, init } = ultimaLlamada();
+      expect(url, ruta).toBe(`http://backend:8080/api/v1${ruta}`);
+      expect(init.method ?? "GET").toBe(metodo);
+      expect(init.body === undefined ? undefined : JSON.parse(String(init.body))).toEqual(cuerpo);
+    }
   });
 });
