@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CheckCircle2, DoorOpen, LoaderCircle, Save, Wallet, X } from "lucide-react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  DoorOpen,
+  LoaderCircle,
+  Pencil,
+  Save,
+  Wallet,
+  X,
+} from "lucide-react";
 import {
   Button,
   buttonClasses,
@@ -193,6 +202,20 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
   const [nota, setNota] = useState(c?.nota ?? "");
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
+  // Ya guardado: queda bloqueado hasta que toque "Editar cuadre".
+  const [editando, setEditando] = useState(!c);
+
+  function cancelar() {
+    if (!c) return;
+    setFondo(String(c.fondo));
+    setContado(String(c.contado));
+    setHubo(!!c.transferencias);
+    setTransferencias(c.transferencias ? String(c.transferencias) : "");
+    setManana(c.aperturaManana === undefined ? "" : String(c.aperturaManana));
+    setNota(c.nota ?? "");
+    setErrores({});
+    setEditando(false);
+  }
 
   const abrio = Number(fondo) || 0;
   const t = hubo ? Number(transferencias) || 0 : 0;
@@ -226,6 +249,7 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
     try {
       await pedirApi("POST", `/api/caja/dias/${d.dia}/cuadre`, r.data);
       toast("Cuadre guardado", "success");
+      setEditando(false);
       router.refresh();
     } catch (err) {
       if (err instanceof ErrorApi && (err.status === 400 || err.status === 409))
@@ -250,6 +274,7 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
           aria-describedby={desc}
           inputMode="decimal"
           placeholder="0.00"
+          disabled={!editando}
           value={valor}
           onChange={(e) => {
             cambiar(soloDinero(e.target.value));
@@ -266,7 +291,7 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
         titulo="Cerrar la caja"
         detalle={
           c
-            ? `Cuadrado por ${c.por} el ${formatFechaHora(c.fecha)}: puedes corregirlo`
+            ? `Cuadrado por ${c.por} el ${formatFechaHora(c.fecha)}`
             : "Escribe con cuánto abriste y cuánto recaudaron"
         }
       >
@@ -275,7 +300,12 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
             {campo("¿Con cuánto abriste caja hoy? (Q)", "fondo", fondo, setFondo)}
             {campo("¿Cuánto recaudaron en caja hoy? (Q)", "contado", contado, setContado)}
           </div>
-          <Switch label="¿Hubo pagos por transferencia hoy?" checked={hubo} onChange={setHubo} />
+          <Switch
+            label="¿Hubo pagos por transferencia hoy?"
+            checked={hubo}
+            onChange={setHubo}
+            disabled={!editando}
+          />
           {hubo &&
             campo(
               "Total que entró por transferencia (Q)",
@@ -296,18 +326,47 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
                 id={id}
                 aria-describedby={desc}
                 maxLength={300}
+                disabled={!editando}
                 placeholder="Ej. faltó cambio de un billete de Q 100"
                 value={nota}
                 onChange={(e) => setNota(e.target.value)}
               />
             )}
           </Field>
-          <div className="flex justify-end">
-            <Button type="submit" disabled={guardando}>
-              {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
-              Guardar cuadre
-            </Button>
-          </div>
+          {editando ? (
+            <div key="editando" className="flex justify-end gap-2">
+              {c && (
+                <Button type="button" variant="secondary" onClick={cancelar} disabled={guardando}>
+                  Cancelar
+                </Button>
+              )}
+              <Button type="submit" disabled={guardando}>
+                {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
+                Guardar cuadre
+              </Button>
+            </div>
+          ) : (
+            <div
+              key="guardado"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-stock-ok-bg px-3 py-2"
+            >
+              <span className="flex items-center gap-2 text-small font-medium text-stock-ok-text">
+                <CheckCircle2 className="size-4" /> Cuadre guardado
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  // Que el clic no envíe el formulario cuando aparece "Guardar cuadre".
+                  e.preventDefault();
+                  setEditando(true);
+                }}
+              >
+                <Pencil /> Editar cuadre
+              </Button>
+            </div>
+          )}
         </div>
       </Seccion>
 

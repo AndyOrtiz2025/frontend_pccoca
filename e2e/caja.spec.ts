@@ -45,12 +45,24 @@ test.describe("Cuadre de caja", () => {
     await expect(page.getByText("Puedes retirar")).toBeVisible();
     await page.getByRole("button", { name: "Guardar cuadre" }).click();
     await expect(page.getByText(/Cuadrado por Paola/)).toBeVisible();
+    // Guardado: queda bloqueado hasta tocar "Editar cuadre".
+    const recaudo = page.getByLabel("¿Cuánto recaudaron en caja hoy? (Q)");
+    await expect(recaudo).toBeDisabled();
+    await page.getByRole("button", { name: "Editar cuadre" }).click();
+    await expect(recaudo).toBeEnabled();
+    await recaudo.fill("1");
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(recaudo).toBeDisabled();
+    await expect(recaudo).toHaveValue(String(registradoHoy + 125));
     await expect(page.getByText("Saldo a favor Q 25.00").first()).toBeVisible();
 
     // El resumen del mes muestra el día cuadrado y los ingresos fuera del sistema.
     await page.getByRole("link", { name: "Resumen del mes" }).click();
     await page.waitForURL(/\/paola\/caja\/mes/);
-    await expect(page.getByRole("table", { name: "Días del mes" })).toContainText("+ Q 25.00");
+    const dias = page.getByRole("table", { name: "Días del mes" });
+    await expect(dias).toContainText("+ Q 25.00");
+    await expect(dias).toContainText("Entró en el día");
+    await expect(dias).toContainText(`Q ${(registradoHoy + 25).toFixed(2)}`);
     await expect(page.getByRole("group", { name: "Totales del mes" })).toContainText(
       "Ingresos fuera del sistema",
     );

@@ -79,7 +79,7 @@ export function ResumenMesCaja({ mes: m, meses }: Readonly<{ mes: MesCaja; meses
                 <tr>
                   <Th>Día</Th>
                   <Th numeric>Sistema</Th>
-                  <Th numeric>Recaudado</Th>
+                  <Th numeric>Entró en el día</Th>
                   <Th numeric>Cuadre</Th>
                 </tr>
               </THead>
@@ -95,7 +95,7 @@ export function ResumenMesCaja({ mes: m, meses }: Readonly<{ mes: MesCaja; meses
                       </Link>
                     </Td>
                     <Td numeric>{formatQ(x.sistema)}</Td>
-                    <Td numeric>{x.contado === undefined ? "—" : formatQ(x.contado)}</Td>
+                    <Td numeric>{x.entro === undefined ? "—" : formatQ(x.entro)}</Td>
                     <Td numeric>
                       <EstadoDia cuadrado={x.cuadrado} diferencia={x.diferencia} />
                     </Td>
@@ -108,11 +108,7 @@ export function ResumenMesCaja({ mes: m, meses }: Readonly<{ mes: MesCaja; meses
 
         <Seccion titulo="De dónde vino el dinero" detalle={nombreMes(m.mes)}>
           <div role="group" aria-label="Totales del mes" className="pb-2">
-            <Fila
-              etiqueta="Ventas de Librería y Varios"
-              nota="Paola"
-              valor={formatQ(t.ventasPaola)}
-            />
+            <Fila etiqueta="Ventas de Librería y Varios" valor={formatQ(t.ventasPaola)} />
             <Fila etiqueta="Ventas de Tecnología" valor={formatQ(t.ventasOscar)} />
             <Fila etiqueta="Trámites" valor={formatQ(t.tramites)} />
             <Fila etiqueta="Servicios técnicos" valor={formatQ(t.servicios)} />

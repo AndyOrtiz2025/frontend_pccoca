@@ -251,11 +251,15 @@ export function armarMes(d: DatosCaja, mes: string, hoy: string): MesCaja {
     .sort((x, y) => x.localeCompare(y))
     .map((dia) => {
       const c = d.cuadres[dia];
+      const sale = suma(salidas.filter((x) => x.dia === dia).map((x) => x.monto));
       return {
         dia,
         sistema: suma(movs.filter((m) => m.dia === dia).map((m) => m.monto)),
-        salidas: suma(salidas.filter((x) => x.dia === dia).map((x) => x.monto)),
-        ...(c && { contado: c.contado, diferencia: c.diferencia }),
+        salidas: sale,
+        ...(c && {
+          entro: centavos(c.contado - c.fondo + c.transferencias + sale),
+          diferencia: c.diferencia,
+        }),
         cuadrado: !!c,
       };
     });

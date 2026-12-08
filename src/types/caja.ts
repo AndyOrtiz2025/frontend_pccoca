@@ -63,7 +63,8 @@ export interface ResumenDiaCaja {
   dia: string;
   sistema: number;
   salidas: number;
-  contado?: number;
+  /** Lo que entró ese día: recaudado − apertura + transferencias + salidas de caja. */
+  entro?: number;
   diferencia?: number;
   cuadrado: boolean;
 }
