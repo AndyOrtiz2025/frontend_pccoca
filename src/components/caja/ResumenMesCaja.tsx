@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarCheck, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { buttonClasses, KpiCard, Select, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { FilaTotal } from "@/components/caja/CuadreCaja";
 import { Fila, Seccion, Vacio } from "@/components/reportes/Seccion";
 import { formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
@@ -158,6 +159,7 @@ export function ResumenMesCaja({ mes: m, meses }: Readonly<{ mes: MesCaja; meses
                     </Td>
                   </Tr>
                 ))}
+                <FilaTotal empleados={m.porEmpleado} />
               </TBody>
             </Table>
           )}

@@ -14,12 +14,16 @@ test.describe("Cuadre de caja", () => {
     // Sin los subtítulos de quién es cada venta.
     await expect(registrado).not.toContainText("Paola");
     await expect(page.getByRole("heading", { name: "Por empleado" })).toBeVisible();
+    // La fila Total de los empleados es igual al total registrado.
+    const filaTotal = page.getByRole("table", { name: "Por empleado" }).getByRole("row").last();
+    await expect(filaTotal).toContainText("Total");
 
     const total = await registrado
       .getByText(/^Q [\d,]+\.\d{2}$/)
       .last()
       .innerText();
     const registradoHoy = Number(total.replace(/[Q ,]/g, ""));
+    await expect(filaTotal).toContainText(total);
 
     // Abrió con Q 100 y recaudó lo registrado + Q 100 + Q 25 de impresiones.
     await page.getByLabel("¿Con cuánto abriste caja hoy? (Q)").fill("100");
@@ -84,10 +88,11 @@ test.describe("Cuadre de caja", () => {
     await expect(adelantos).toContainText("salió de la caja");
     await expect(page.getByText("quedan Q 1,000.00").first()).toBeVisible();
 
+    // En el cuadre, lo que salió para el adelanto se suma a lo que entró en el día.
     await page.goto("/paola/caja");
-    await expect(page.getByRole("group", { name: "Movimiento del día" })).toContainText(
-      "Adelanto: Alquiler",
-    );
+    const cuenta = page.getByRole("group", { name: "Movimiento del día" });
+    await expect(cuenta).toContainText("+ Adelanto: Alquiler");
+    await expect(cuenta).toContainText("Total que entró en el día");
 
     // Quitar pide confirmación; cancelar no borra nada.
     await page.goto("/paola/reportes");

@@ -27,7 +27,7 @@ import { ErrorApi, pedirApi } from "@/lib/http";
 import { estadoCuadre } from "@/lib/reglas/caja";
 import { centavos } from "@/lib/reglas/dinero";
 import { cuadreSchema } from "@/schemas/caja.schema";
-import type { DiaCaja, SalidaCaja } from "@/types/caja";
+import type { DiaCaja, EmpleadoCaja, SalidaCaja } from "@/types/caja";
 
 const soloDinero = (v: string) => v.replace(/[^0-9.]/g, "");
 
@@ -148,6 +148,7 @@ export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string
                     </Td>
                   </Tr>
                 ))}
+                <FilaTotal empleados={d.porEmpleado} />
               </TBody>
             </Table>
           )}
@@ -156,6 +157,21 @@ export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string
 
       <CerrarCaja key={d.dia} dia={d} />
     </div>
+  );
+}
+
+/** Suma de todos los empleados (igual al total registrado en el sistema). */
+export function FilaTotal({ empleados }: Readonly<{ empleados: EmpleadoCaja[] }>) {
+  const suma = (f: (e: EmpleadoCaja) => number) =>
+    formatQ(centavos(empleados.reduce((t, e) => t + f(e), 0)));
+  return (
+    <Tr className="bg-gray-100 font-semibold">
+      <Td>Total</Td>
+      <Td numeric>{suma((e) => e.ventas)}</Td>
+      <Td numeric>{suma((e) => e.tramites)}</Td>
+      <Td numeric>{suma((e) => e.abonos)}</Td>
+      <Td numeric>{suma((e) => e.total)}</Td>
+    </Tr>
   );
 }
 
@@ -182,9 +198,9 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
   const t = hubo ? Number(transferencias) || 0 : 0;
   const recaudado = contado === "" ? undefined : Number(contado) || 0;
   const movimiento = recaudado === undefined ? undefined : centavos(recaudado - abrio);
-  const esperadoMovimiento = centavos(d.sistema.total - d.totalSalidas - t);
-  const diferencia =
-    movimiento === undefined ? undefined : centavos(movimiento - esperadoMovimiento);
+  // Lo que entró = lo que quedó de más en la caja + lo que salió para adelantos + transferencias.
+  const entro = movimiento === undefined ? undefined : centavos(movimiento + d.totalSalidas + t);
+  const diferencia = entro === undefined ? undefined : centavos(entro - d.sistema.total);
   const estado = diferencia === undefined ? undefined : estadoCuadre(diferencia);
   const retirar =
     recaudado === undefined || manana === ""
@@ -307,11 +323,29 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
             etiqueta="Movimiento del día"
             valor={movimiento === undefined ? "—" : formatQ(movimiento)}
           />
-          <Fila etiqueta="Registrado en el sistema" valor={formatQ(d.sistema.total)} />
           {conClave(d.salidas).map((x) => (
-            <Fila key={x.clave} etiqueta={`− ${x.concepto}`} valor={formatQ(x.monto)} />
+            <Fila
+              key={x.clave}
+              etiqueta={`+ ${x.concepto}`}
+              nota="Salió de la caja"
+              valor={formatQ(x.monto)}
+            />
           ))}
-          {t > 0 && <Fila etiqueta="− Pagos por transferencia" valor={formatQ(t)} />}
+          {t > 0 && (
+            <Fila
+              etiqueta="+ Pagos por transferencia"
+              nota="No entraron a la caja"
+              valor={formatQ(t)}
+            />
+          )}
+          {(d.salidas.length > 0 || t > 0) && (
+            <Fila
+              fuerte
+              etiqueta="Total que entró en el día"
+              valor={entro === undefined ? "—" : formatQ(entro)}
+            />
+          )}
+          <Fila etiqueta="− Registrado en el sistema" valor={formatQ(d.sistema.total)} />
         </div>
         <div className="mx-5 mb-4 rounded-sm border border-gray-200 px-4 py-3">
           {estado ? (
