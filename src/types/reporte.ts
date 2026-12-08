@@ -87,4 +87,14 @@ export interface ReporteMensual {
     perdida: number;
   };
   compras: { total: number; cantidad: number; porProveedor: { nombre: string; total: number }[] };
+  /** Ventas de mostrador de cada empleado (solo las líneas de quien ve el reporte). */
+  porEmpleado: { nombre: string; total: number; ventas: number }[];
+  /** El día que más se vendió y el más flojo, entre los días con ventas (AAAA-MM-DD). */
+  dias: { mejor?: DiaVentas; flojo?: DiaVentas };
+}
+
+export interface DiaVentas {
+  dia: string;
+  total: number;
+  ventas: number;
 }

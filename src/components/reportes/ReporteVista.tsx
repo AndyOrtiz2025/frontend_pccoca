@@ -306,6 +306,8 @@ export function ReporteVista({
           )}
         </Seccion>
 
+        <VentasPorEmpleado r={r} />
+
         <Seccion
           titulo="Sin movimiento"
           detalle="No se vendieron ni se fiaron este mes: revísalos antes de volver a comprar"
@@ -586,5 +588,56 @@ function ListaDetalle({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Ventas de mostrador de cada empleado en el mes, con el mejor y el más flojo día. */
+function VentasPorEmpleado({ r }: { r: ReporteMensual }) {
+  const { mejor, flojo } = r.dias;
+  const ventas = (n: number) => `${n} venta${n === 1 ? "" : "s"}`;
+  return (
+    <Seccion
+      titulo="Ventas por empleado"
+      detalle="Ventas de mostrador del mes (solo tus productos)"
+    >
+      {r.porEmpleado.length === 0 ? (
+        <Vacio>Sin ventas este mes.</Vacio>
+      ) : (
+        <>
+          <Table aria-label="Ventas por empleado">
+            <THead>
+              <tr>
+                <Th>Empleado</Th>
+                <Th numeric>Ventas</Th>
+                <Th numeric>Vendido</Th>
+              </tr>
+            </THead>
+            <TBody>
+              {r.porEmpleado.map((e) => (
+                <Tr key={e.nombre}>
+                  <Td>{e.nombre}</Td>
+                  <Td numeric>{e.ventas}</Td>
+                  <Td numeric>{formatQ(e.total)}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+          {mejor && (
+            <Fila
+              etiqueta={`Mejor día: ${formatFecha(mejor.dia)}`}
+              valor={formatQ(mejor.total)}
+              nota={ventas(mejor.ventas)}
+            />
+          )}
+          {flojo && flojo.dia !== mejor?.dia && (
+            <Fila
+              etiqueta={`Día más flojo: ${formatFecha(flojo.dia)}`}
+              valor={formatQ(flojo.total)}
+              nota={ventas(flojo.ventas)}
+            />
+          )}
+        </>
+      )}
+    </Seccion>
   );
 }

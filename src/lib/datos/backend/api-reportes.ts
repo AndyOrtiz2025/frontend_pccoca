@@ -1,15 +1,30 @@
 import "server-only";
 import type { Contrato } from "@/lib/datos/fuente";
 import type * as Mock from "@/lib/datos/mock/api-reportes";
-import { noConectado } from "./no-conectado";
+import type { ReporteMensual } from "@/types/reporte";
+import { llamarBackend } from "./cliente";
 
 /**
- * Reportes mensuales y gastos, contra el backend.
- *
- * TODO(backend): cada función se reemplaza por su llamada real con `llamarBackend` (./cliente.ts)
- * cuando el backend tenga ese módulo. Mientras, responden 503 "todavía no está conectada".
+ * Reporte mensual y gastos contra el backend. De quién es el reporte (Paola u Oscar) lo pone el
+ * backend con la sesión.
  */
-export const agregarGasto: Contrato<typeof Mock.agregarGasto> = noConectado("agregarGasto");
-export const editarGasto: Contrato<typeof Mock.editarGasto> = noConectado("editarGasto");
-export const obtenerReporte: Contrato<typeof Mock.obtenerReporte> = noConectado("obtenerReporte");
-export const quitarGasto: Contrato<typeof Mock.quitarGasto> = noConectado("quitarGasto");
+export const obtenerReporte: Contrato<typeof Mock.obtenerReporte> = (_rol, mes) =>
+  llamarBackend<ReporteMensual>(`/reportes/${encodeURIComponent(mes)}`);
+
+export const agregarGasto: Contrato<typeof Mock.agregarGasto> = async (_rol, datos) => {
+  await llamarBackend<void>("/gastos", { metodo: "POST", cuerpo: datos });
+};
+
+export const editarGasto: Contrato<typeof Mock.editarGasto> = async (_rol, id, datos) => {
+  await llamarBackend<void>(`/gastos/${encodeURIComponent(id)}`, {
+    metodo: "PATCH",
+    cuerpo: datos,
+  });
+};
+
+export const quitarGasto: Contrato<typeof Mock.quitarGasto> = async (_rol, id, mes) => {
+  await llamarBackend<void>(`/gastos/${encodeURIComponent(id)}`, {
+    metodo: "DELETE",
+    consulta: { mes },
+  });
+};

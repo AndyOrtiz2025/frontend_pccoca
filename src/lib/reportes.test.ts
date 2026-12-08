@@ -549,3 +549,48 @@ describe("reporte y gastos (datos)", () => {
     expect(gastoSchema.safeParse({ mes: NOV, nombre: "L", monto: 1 }).success).toBe(false);
   });
 });
+
+describe("ventas por empleado y mejor día", () => {
+  const venta = (
+    id: string,
+    fecha: string,
+    usuario: string,
+    atendio: string,
+    lineas: ReturnType<typeof linea>[],
+  ) => ({
+    id,
+    numero: id,
+    fecha,
+    atendio,
+    usuario,
+    lineas,
+    total: lineas.reduce((t, l) => t + l.subtotal, 0),
+  });
+
+  it("suma lo de cada empleado (solo sus productos) y elige el mejor y el más flojo día", () => {
+    const d = vacio({
+      comprobantes: [
+        venta("v1", "2026-11-03T16:00:00.000Z", "carlos", "Carlos", [linea("lib", 2, 10)]),
+        venta("v2", "2026-11-03T18:00:00.000Z", "ana", "Ana", [
+          linea("var", 1, 5),
+          linea("tec", 1, 100),
+        ]),
+        venta("v3", "2026-11-10T16:00:00.000Z", "carlos", "Carlos", [linea("lib", 5, 10)]),
+        // Solo Tecnología: a Paola no le cuenta.
+        venta("v4", "2026-11-12T16:00:00.000Z", "ana", "Ana", [linea("tec", 1, 100)]),
+      ],
+    });
+    const p = armarReporte(d, "paola", NOV);
+    expect(p.porEmpleado).toEqual([
+      { nombre: "Carlos", total: 70, ventas: 2 },
+      { nombre: "Ana", total: 5, ventas: 1 },
+    ]);
+    expect(p.dias).toEqual({
+      mejor: { dia: "2026-11-10", total: 50, ventas: 1 },
+      flojo: { dia: "2026-11-03", total: 25, ventas: 2 },
+    });
+    const o = armarReporte(d, "oscar", NOV);
+    expect(o.porEmpleado).toEqual([{ nombre: "Ana", total: 200, ventas: 2 }]);
+    expect(armarReporte(vacio(), "paola", NOV)).toMatchObject({ porEmpleado: [], dias: {} });
+  });
+});
