@@ -2,32 +2,34 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { HandCoins, LoaderCircle, Save, X } from "lucide-react";
-import { Button, Checkbox, Field, Input, Modal, useToast } from "@/components/ui";
+import { HandCoins, LoaderCircle, Save, Trash2 } from "lucide-react";
+import { Button, Checkbox, Confirmar, Field, Input, Modal, useToast } from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { diaDeGuatemala, formatFecha } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
 import { adelantoSchema } from "@/schemas/caja.schema";
-import type { GastoReporte } from "@/types/reporte";
+import type { AdelantoGasto, GastoReporte } from "@/types/reporte";
 
 /**
  * Adelantos de un gasto del mes: cuánto se ha dado y cuánto falta (ej. el local se paga en
  * partes). Si el dinero salió de la caja, el cuadre de ese día lo descuenta.
  */
-export function AdelantosGasto({ gasto, mes }: { gasto: GastoReporte; mes: string }) {
+export function AdelantosGasto({ gasto, mes }: Readonly<{ gasto: GastoReporte; mes: string }>) {
   const router = useRouter();
   const toast = useToast();
   const manejarError = useErrorApi();
   const [abierto, setAbierto] = useState(false);
+  const [quitando, setQuitando] = useState<AdelantoGasto>();
 
-  async function quitar(id: string) {
+  async function quitar(a: AdelantoGasto) {
     try {
       await pedirApi(
         "DELETE",
-        `/api/gastos/${encodeURIComponent(gasto.id)}/adelantos/${encodeURIComponent(id)}?mes=${encodeURIComponent(mes)}`,
+        `/api/gastos/${encodeURIComponent(gasto.id)}/adelantos/${encodeURIComponent(a.id)}?mes=${encodeURIComponent(mes)}`,
       );
       toast("Adelanto quitado", "success");
+      setQuitando(undefined);
       router.refresh();
     } catch (e) {
       manejarError(e);
@@ -62,26 +64,41 @@ export function AdelantosGasto({ gasto, mes }: { gasto: GastoReporte; mes: strin
         )}
       </div>
       {gasto.adelantos.length > 0 && (
-        <ul aria-label={`Adelantos de ${gasto.nombre}`} className="flex flex-col gap-0.5">
+        <ul aria-label={`Adelantos de ${gasto.nombre}`} className="flex flex-col">
           {gasto.adelantos.map((a) => (
-            <li key={a.id} className="flex items-center gap-2">
-              <span className="tabular">{formatFecha(a.dia)}</span>
-              <span className="text-ink tabular">{formatQ(a.monto)}</span>
-              {a.deCaja && <span>· salió de la caja</span>}
-              <span>· {a.registradoPor}</span>
+            <li key={a.id} className="flex min-h-8 items-center gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="tabular">{formatFecha(a.dia)}</span>
+                <span className="ml-2 text-ink tabular">{formatQ(a.monto)}</span>
+                {a.deCaja && <span> · salió de la caja</span>}
+                <span> · {a.registradoPor}</span>
+              </span>
               <Button
                 variant="icon"
                 size="sm"
                 aria-label={`Quitar adelanto de ${formatQ(a.monto)}`}
-                onClick={() => quitar(a.id)}
+                title="Quitar adelanto"
+                onClick={() => setQuitando(a)}
               >
-                <X />
+                <Trash2 />
               </Button>
             </li>
           ))}
         </ul>
       )}
       {abierto && <ModalAdelanto gasto={gasto} mes={mes} onClose={() => setAbierto(false)} />}
+      {quitando && (
+        <Confirmar
+          titulo="Quitar adelanto"
+          textoConfirmar="Quitar"
+          peligro
+          onCancelar={() => setQuitando(undefined)}
+          onConfirmar={() => quitar(quitando)}
+        >
+          ¿Quitar el adelanto de {formatQ(quitando.monto)} del {formatFecha(quitando.dia)} a{" "}
+          {gasto.nombre}?{quitando.deCaja && " El cuadre de ese día dejará de descontarlo."}
+        </Confirmar>
+      )}
     </div>
   );
 }
@@ -90,11 +107,11 @@ function ModalAdelanto({
   gasto,
   mes,
   onClose,
-}: {
+}: Readonly<{
   gasto: GastoReporte;
   mes: string;
   onClose: () => void;
-}) {
+}>) {
   const router = useRouter();
   const toast = useToast();
   const manejarError = useErrorApi();

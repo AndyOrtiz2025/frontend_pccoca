@@ -1,4 +1,4 @@
-/** Cuadre de caja (solo Paola): lo que registró el sistema, lo externo y lo que se contó. */
+/** Cuadre de caja (solo Paola): lo que registró el sistema, con cuánto se abrió y cuánto se recaudó. */
 
 /** Lo que el sistema registró ese día, separado por de dónde vino. */
 export interface SistemaCaja {
@@ -23,14 +23,6 @@ export interface EmpleadoCaja {
   total: number;
 }
 
-/** Dinero que entró y no se registró en el momento (impresiones, copias…): es del negocio. */
-export interface MovimientoExterno {
-  id: string;
-  concepto: string;
-  monto: number;
-  registradoPor: string;
-}
-
 /** Dinero que salió de la caja para un adelanto de gasto. */
 export interface SalidaCaja {
   concepto: string;
@@ -39,14 +31,16 @@ export interface SalidaCaja {
 }
 
 export interface CuadreGuardado {
-  /** Sencillo con el que empezó la caja. */
+  /** Con cuánto abrió caja ese día. */
   fondo: number;
-  /** Efectivo que se contó. */
+  /** Lo que se recaudó en caja al cerrar. */
   contado: number;
   transferencias: number;
-  /** fondo + sistema + externos − salidas − transferencias. */
+  /** Con cuánto dijo que abriría al día siguiente. */
+  aperturaManana?: number;
+  /** fondo + sistema − salidas − transferencias. */
   esperado: number;
-  /** Positiva: sobró; negativa: faltó. */
+  /** Positiva: ingresos fuera del sistema (impresiones, copias…); negativa: faltante. */
   diferencia: number;
   nota?: string;
   por: string;
@@ -58,11 +52,9 @@ export interface DiaCaja {
   dia: string;
   sistema: SistemaCaja;
   porEmpleado: EmpleadoCaja[];
-  externos: MovimientoExterno[];
-  totalExternos: number;
   salidas: SalidaCaja[];
   totalSalidas: number;
-  /** El sencillo del último cuadre, para no escribirlo cada día. */
+  /** Con cuánto dijo Paola que abriría hoy en el último cierre (si no dijo, con lo que abrió). */
   fondoSugerido: number;
   cuadre?: CuadreGuardado;
 }
@@ -70,7 +62,6 @@ export interface DiaCaja {
 export interface ResumenDiaCaja {
   dia: string;
   sistema: number;
-  externos: number;
   salidas: number;
   contado?: number;
   diferencia?: number;
@@ -88,12 +79,13 @@ export interface MesCaja {
     servicios: number;
     abonos: number;
     devoluciones: number;
-    externos: number;
+    /** Lo que sobró en los cuadres (impresiones, copias, internet…). */
+    fueraDelSistema: number;
+    faltantes: number;
     salidas: number;
+    /** sistema + fuera del sistema − faltantes − salidas. */
     total: number;
   };
-  sobrantes: number;
-  faltantes: number;
   diasSinCuadre: number;
   porEmpleado: EmpleadoCaja[];
 }

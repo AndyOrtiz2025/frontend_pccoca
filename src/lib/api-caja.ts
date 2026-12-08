@@ -11,8 +11,6 @@ import * as mock from "@/lib/datos/mock/api-caja";
  */
 const funcion = conectar(mock, backend);
 
-export const agregarExterno = funcion("agregarExterno");
 export const cuadrarCaja = funcion("cuadrarCaja");
 export const obtenerDiaCaja = funcion("obtenerDiaCaja");
 export const obtenerMesCaja = funcion("obtenerMesCaja");
-export const quitarExterno = funcion("quitarExterno");

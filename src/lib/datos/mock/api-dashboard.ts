@@ -22,17 +22,16 @@ function exigirDueno(rol: Rol): Dueno {
 }
 
 /** Los 10 productos (suyos) más vendidos del mes de `dia`, por unidades. */
-export function topDelMes(dueno: Dueno, dia: string): DashboardAdmin["topMes"] {
+/** Los 10 productos (suyos) más vendidos desde que se usa el sistema, por unidades. */
+export function topDeSiempre(dueno: Dueno): DashboardAdmin["topProductos"] {
   const a = almacen();
   const cats = new Set(CATEGORIAS_DE[dueno]);
   const porId = new Map(a.productos.map((p) => [p.id, p]));
-  const mes = dia.slice(0, 7);
+  const porCodigo = new Map(a.productos.map((p) => [p.codigo, p]));
   const top = new Map<string, { nombre: string; cantidad: number; total: number }>();
   for (const v of a.comprobantes) {
-    const d = diaDeGuatemala(v.fecha);
-    if (!d.startsWith(mes) || d > dia) continue;
     for (const l of v.lineas) {
-      const p = l.productoId ? porId.get(l.productoId) : undefined;
+      const p = l.productoId ? porId.get(l.productoId) : porCodigo.get(l.codigo);
       if (!p || !cats.has(p.categoria)) continue;
       const u =
         l.presentacion === "paquete"
@@ -47,6 +46,52 @@ export function topDelMes(dueno: Dueno, dia: string): DashboardAdmin["topMes"] {
   return [...top.values()]
     .sort((x, y) => y.cantidad - x.cantidad || y.total - x.total)
     .slice(0, 10);
+}
+
+const sumarDias = (dia: string, n: number) => {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Ventas (líneas propias) de los últimos 7 días y productos sin venderse en 30. */
+export function ultimos30(
+  dueno: Dueno,
+  hoy: string,
+): Pick<DashboardAdmin, "ventasSemana" | "sinMovimiento"> {
+  const a = almacen();
+  const cats = new Set(CATEGORIAS_DE[dueno]);
+  const porId = new Map(a.productos.map((p) => [p.id, p]));
+  const porCodigo = new Map(a.productos.map((p) => [p.codigo, p]));
+  const desde = sumarDias(hoy, -29);
+  const semana = new Map(Array.from({ length: 7 }, (_, i) => [sumarDias(hoy, i - 6), 0]));
+  const vendidos = new Set<string>();
+  for (const v of a.comprobantes) {
+    const dia = diaDeGuatemala(v.fecha);
+    if (dia < desde || dia > hoy) continue;
+    for (const l of v.lineas) {
+      const p = l.productoId ? porId.get(l.productoId) : porCodigo.get(l.codigo);
+      if (!p || !cats.has(p.categoria)) continue;
+      vendidos.add(p.id);
+      const antes = semana.get(dia);
+      if (antes !== undefined) semana.set(dia, centavos(antes + cobradoDeLinea(l)));
+    }
+  }
+  const quietos = a.productos
+    .filter((p) => p.activo && cats.has(p.categoria) && !vendidos.has(p.id))
+    .sort((x, y) => unidadesALaVenta(y) - unidadesALaVenta(x) || x.nombre.localeCompare(y.nombre));
+  return {
+    ventasSemana: [...semana].map(([dia, total]) => ({ dia, total })),
+    sinMovimiento: {
+      total: quietos.length,
+      productos: quietos.slice(0, 6).map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        codigo: p.codigo,
+        stock: unidadesALaVenta(p),
+      })),
+    },
+  };
 }
 
 /** Resumen de un día (sección 15.6): solo las líneas de quien lo ve. */
@@ -169,7 +214,8 @@ export async function obtenerDashboard(
       (p) => p.admin === dueno && ["pendiente", "parcial"].includes(estadoPedido(p)),
     ).length,
     atrasados: enProceso.filter((p) => p.estado !== "listo" && p.fechaIngreso < hace7Dias).length,
-    topMes: topDelMes(dueno, hoy),
+    topProductos: topDeSiempre(dueno),
+    ...ultimos30(dueno, hoy),
     ...(dueno === "paola" && {
       porCobrar: { total: centavos(saldos.reduce((t, s) => t + s, 0)), cuentas: saldos.length },
     }),

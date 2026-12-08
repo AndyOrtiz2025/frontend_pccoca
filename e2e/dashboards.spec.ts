@@ -16,7 +16,7 @@ test.describe("Dashboards y notificaciones", () => {
     await expect(porEmpleado).toContainText("Carlos");
     await expect(porEmpleado).toContainText("Ana");
 
-    await page.getByLabel("Día").selectOption({ label: "Ayer" });
+    await page.getByLabel("Día", { exact: true }).selectOption({ label: "Ayer" });
     await page.waitForURL(/\?dia=\d{4}-\d{2}-\d{2}/);
     await expect(page.getByRole("heading", { name: /Resumen del/ })).toBeVisible();
   });

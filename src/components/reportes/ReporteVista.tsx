@@ -262,8 +262,8 @@ export function ReporteVista({
 
         {r.externos && (
           <Seccion
-            titulo="Movimientos externos del negocio"
-            detalle="Impresiones, copias… anotadas en el cuadre de caja (no suman a tu ganancia)"
+            titulo="Ingresos fuera del sistema"
+            detalle="Impresiones, copias, internet… lo que sobró en los cuadres de caja (no suma a tu ganancia)"
           >
             <Fila fuerte etiqueta="Total del mes" valor={formatQ(r.externos.total)} />
           </Seccion>

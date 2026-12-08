@@ -215,7 +215,11 @@ export function DashboardAdmin({
         )}
       </section>
 
-      <TopDelMes productos={d.topMes} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <TopProductos productos={d.topProductos} />
+        <VentasSemana dias={d.ventasSemana} />
+        <SinMovimiento datos={d.sinMovimiento} href={`${base}/reportes`} />
+      </div>
 
       {hayAvisos && (
         <div className="grid gap-4 lg:grid-cols-3">
@@ -471,40 +475,120 @@ export function DashboardAdmin({
   );
 }
 
-/** Top 10 de lo más vendido del mes, en barras horizontales (unidades y cuánto dejó). */
-function TopDelMes({ productos }: { productos: Datos["topMes"] }) {
+function Encabezado({ titulo, detalle }: Readonly<{ titulo: string; detalle: string }>) {
+  return (
+    <div className={cn("px-5 pt-4 pb-3", ENCABEZADO_SECCION)}>
+      <h3 className="text-body font-semibold text-ink-strong">{titulo}</h3>
+      <p className="text-small text-ink-muted">{detalle}</p>
+    </div>
+  );
+}
+
+/** Barra horizontal: el ancho es la parte del máximo (mínimo 4% para que se vea). */
+function Barra({ valor, max }: Readonly<{ valor: number; max: number }>) {
+  const ancho = valor > 0 ? Math.max(4, (valor / Math.max(max, 1)) * 100) : 0;
+  return (
+    <span className="block h-2.5 rounded-full bg-gray-100">
+      <span className="block h-full rounded-full bg-gold-500" style={{ width: `${ancho}%` }} />
+    </span>
+  );
+}
+
+/** Top 10 de lo más vendido desde que se usa el sistema (unidades y cuánto dejó). */
+function TopProductos({ productos }: Readonly<{ productos: Datos["topProductos"] }>) {
   const max = Math.max(1, ...productos.map((p) => p.cantidad));
   return (
     <Card>
-      <div className={cn("px-5 pt-4 pb-3", ENCABEZADO_SECCION)}>
-        <h3 className="text-body font-semibold text-ink-strong">Lo más vendido del mes</h3>
-        <p className="text-small text-ink-muted">Top 10 por unidades vendidas</p>
-      </div>
+      <Encabezado titulo="Productos más vendidos" detalle="Top 10 desde que se usa el sistema" />
       {productos.length === 0 ? (
-        <p className="px-5 py-6 text-small text-ink-muted">Todavía no hay ventas este mes.</p>
+        <p className="px-5 py-6 text-small text-ink-muted">Todavía no hay ventas.</p>
       ) : (
-        <ol aria-label="Lo más vendido del mes" className="flex flex-col gap-2.5 px-5 py-4">
+        <ol aria-label="Productos más vendidos" className="flex flex-col gap-2.5 px-5 py-4">
           {productos.map((p, i) => (
-            <li
-              key={p.nombre}
-              className="grid grid-cols-[1.5rem_minmax(0,11rem)_1fr_auto] items-center gap-3"
-            >
-              <span className="text-small text-ink-muted tabular">{i + 1}</span>
-              <span className="truncate text-small text-ink" title={p.nombre}>
-                {p.nombre}
+            <li key={p.nombre} className="flex flex-col gap-1">
+              <span className="flex items-baseline justify-between gap-2 text-small">
+                <span className="min-w-0 truncate text-ink" title={p.nombre}>
+                  <span className="mr-1.5 text-ink-muted tabular">{i + 1}.</span>
+                  {p.nombre}
+                </span>
+                <span className="whitespace-nowrap text-ink-muted tabular">
+                  {p.cantidad} u. · {formatQ(p.total)}
+                </span>
               </span>
-              <span className="h-3 rounded-full bg-gray-100">
-                <span
-                  className="bg-navy-500 block h-full rounded-full"
-                  style={{ width: `${Math.max(4, (p.cantidad / max) * 100)}%` }}
-                />
-              </span>
-              <span className="text-right text-small whitespace-nowrap text-ink tabular">
-                {p.cantidad} u. · {formatQ(p.total)}
-              </span>
+              <Barra valor={p.cantidad} max={max} />
             </li>
           ))}
         </ol>
+      )}
+    </Card>
+  );
+}
+
+const DIA_CORTO = new Intl.DateTimeFormat("es-GT", {
+  weekday: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+/** Ventas (de sus productos) de los últimos 7 días, en barras. */
+function VentasSemana({ dias }: Readonly<{ dias: Datos["ventasSemana"] }>) {
+  const max = Math.max(1, ...dias.map((d) => d.total));
+  const total = dias.reduce((t, d) => t + d.total, 0);
+  return (
+    <Card>
+      <Encabezado titulo="Ventas de los últimos 7 días" detalle={`Total ${formatQ(total)}`} />
+      <ul aria-label="Ventas de los últimos 7 días" className="flex flex-col gap-2.5 px-5 py-4">
+        {dias.map((d) => (
+          <li
+            key={d.dia}
+            className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-small"
+          >
+            <span className="text-ink-muted capitalize">
+              {DIA_CORTO.format(new Date(`${d.dia}T12:00:00Z`))}
+            </span>
+            <Barra valor={d.total} max={max} />
+            <span className="w-20 text-right text-ink tabular">{formatQ(d.total)}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** Productos activos que llevan 30 días sin venderse. */
+function SinMovimiento({ datos, href }: Readonly<{ datos: Datos["sinMovimiento"]; href: string }>) {
+  return (
+    <Card>
+      <Encabezado
+        titulo="Sin movimiento en 30 días"
+        detalle={
+          datos.total === 0
+            ? "Todo se vendió en los últimos 30 días"
+            : `${datos.total} producto${datos.total === 1 ? "" : "s"} sin venderse`
+        }
+      />
+      {datos.total === 0 ? (
+        <p className="px-5 py-6 text-small text-ink-muted">
+          Nada quieto: todos tus productos se movieron.
+        </p>
+      ) : (
+        <ul aria-label="Sin movimiento en 30 días" className="divide-y divide-gray-200">
+          {datos.productos.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-2 text-small">
+              <span className="min-w-0 truncate text-ink" title={p.nombre}>
+                {p.nombre} <span className="text-ink-muted">{p.codigo}</span>
+              </span>
+              <span className="whitespace-nowrap text-ink-muted tabular">{p.stock} en stock</span>
+            </li>
+          ))}
+          {datos.total > datos.productos.length && (
+            <li className="px-5 py-2 text-small">
+              <Link href={href} className="font-medium text-ink underline-offset-2 hover:underline">
+                Y {datos.total - datos.productos.length} más…
+              </Link>
+            </li>
+          )}
+        </ul>
       )}
     </Card>
   );

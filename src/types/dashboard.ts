@@ -72,6 +72,13 @@ export interface DashboardAdmin {
   atrasados: number;
   /** Solo Paola: lo que deben los clientes en Pendientes. */
   porCobrar?: { total: number; cuentas: number };
-  /** Los 10 más vendidos del mes (unidades y lo cobrado). */
-  topMes: { nombre: string; cantidad: number; total: number }[];
+  /** Los 10 más vendidos desde que se usa el sistema (unidades y lo cobrado). */
+  topProductos: { nombre: string; cantidad: number; total: number }[];
+  /** Lo vendido (líneas propias) en cada uno de los últimos 7 días, del más viejo a hoy. */
+  ventasSemana: { dia: string; total: number }[];
+  /** Productos activos que no se han vendido en los últimos 30 días (los primeros 6). */
+  sinMovimiento: {
+    total: number;
+    productos: { id: string; nombre: string; codigo: string; stock: number }[];
+  };
 }

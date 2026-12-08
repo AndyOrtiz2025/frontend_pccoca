@@ -3,16 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  CalendarDays,
-  CheckCircle2,
-  LoaderCircle,
-  Plus,
-  Save,
-  Wallet,
-  X,
-} from "lucide-react";
+import { CalendarDays, CheckCircle2, DoorOpen, LoaderCircle, Save, Wallet, X } from "lucide-react";
 import {
   Button,
   buttonClasses,
@@ -33,12 +24,18 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, formatFechaHora } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
-import { esperadoEnCaja } from "@/lib/reglas/caja";
+import { estadoCuadre } from "@/lib/reglas/caja";
 import { centavos } from "@/lib/reglas/dinero";
-import { cuadreSchema, externoSchema } from "@/schemas/caja.schema";
+import { cuadreSchema } from "@/schemas/caja.schema";
 import type { DiaCaja, SalidaCaja } from "@/types/caja";
 
-const CONCEPTOS = ["Impresiones", "Copias", "Escaneos", "Internet", "Trámites del mostrador"];
+const soloDinero = (v: string) => v.replace(/[^0-9.]/g, "");
+
+const CLASE_ESTADO = {
+  exacto: "text-stock-ok-text",
+  favor: "text-stock-ok-text",
+  faltante: "text-stock-out",
+} as const;
 
 /** Clave estable para salidas iguales del mismo día (no traen id). */
 function conClave(salidas: SalidaCaja[]) {
@@ -51,23 +48,15 @@ function conClave(salidas: SalidaCaja[]) {
   });
 }
 
-const soloDinero = (v: string) => v.replace(/[^0-9.]/g, "");
-
-/** Texto de la diferencia: cuadra, sobra o falta. */
-function estado(diferencia: number) {
-  if (diferencia === 0) return { texto: "Cuadra", clase: "text-stock-ok-text" };
-  if (diferencia > 0)
-    return { texto: `Sobran ${formatQ(diferencia)}`, clase: "text-stock-low-text" };
-  return { texto: `Faltan ${formatQ(-diferencia)}`, clase: "text-stock-out" };
-}
-
 /**
- * Cuadre de caja del día (solo Paola). El sistema muestra lo que registró; Paola cuenta el
- * efectivo, anota lo que entró por fuera (impresiones, copias…) y si hubo transferencias.
+ * Cuadre de caja del día (solo Paola). El sistema muestra lo que registró; Paola dice con cuánto
+ * abrió, cuánto recaudó en caja y con cuánto abrirá mañana. Lo que sobra son ingresos fuera del
+ * sistema (impresiones, copias, internet…).
  */
-export function CuadreCaja({ dia: d, hoy }: { dia: DiaCaja; hoy: string }) {
+export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string }>) {
   const router = useRouter();
   const s = d.sistema;
+  const estado = d.cuadre ? estadoCuadre(d.cuadre.diferencia) : undefined;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -100,10 +89,10 @@ export function CuadreCaja({ dia: d, hoy }: { dia: DiaCaja; hoy: string }) {
           icon={<Wallet />}
         />
         <KpiCard
-          label="Movimientos externos"
-          value={formatQ(d.totalExternos)}
-          detail={`${d.externos.length} anotado${d.externos.length === 1 ? "" : "s"}`}
-          icon={<Plus />}
+          label="Abrió caja con"
+          value={formatQ(d.cuadre?.fondo ?? d.fondoSugerido)}
+          detail={d.cuadre ? "Lo que escribió Paola" : "Lo que dejó dicho ayer"}
+          icon={<DoorOpen />}
         />
         <KpiCard
           label="Salidas de caja"
@@ -113,34 +102,22 @@ export function CuadreCaja({ dia: d, hoy }: { dia: DiaCaja; hoy: string }) {
         />
         <KpiCard
           label="Cuadre"
-          value={d.cuadre ? estado(d.cuadre.diferencia).texto : "Sin cuadrar"}
-          detail={d.cuadre ? `Por ${d.cuadre.por}` : formatFecha(d.dia)}
+          value={estado ? estado.titulo : "Sin cuadrar"}
+          detail={estado ? estado.detalle : formatFecha(d.dia)}
           icon={<CheckCircle2 />}
-          danger={!!d.cuadre && d.cuadre.diferencia < 0}
+          danger={estado?.tipo === "faltante"}
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Seccion titulo="Lo que registró el sistema" detalle={formatFecha(d.dia)}>
           <div role="group" aria-label="Registrado en el sistema" className="pb-2">
-            <Fila
-              etiqueta="Ventas de Librería y Varios"
-              nota="Paola"
-              valor={formatQ(s.ventasPaola)}
-            />
-            <Fila etiqueta="Ventas de Tecnología" nota="Oscar" valor={formatQ(s.ventasOscar)} />
-            <Fila
-              etiqueta="Trámites"
-              nota="Lo que dejaron al recibir y lo cobrado al entregar"
-              valor={formatQ(s.tramites)}
-            />
+            <Fila etiqueta="Ventas de Librería y Varios" valor={formatQ(s.ventasPaola)} />
+            <Fila etiqueta="Ventas de Tecnología" valor={formatQ(s.ventasOscar)} />
+            <Fila etiqueta="Trámites" valor={formatQ(s.tramites)} />
             <Fila etiqueta="Servicios técnicos entregados" valor={formatQ(s.servicios)} />
             <Fila etiqueta="Abonos de Pendientes" valor={formatQ(s.abonos)} />
-            <Fila
-              etiqueta="Diferencias de devoluciones"
-              nota="Lo que pagaron de más al cambiar"
-              valor={formatQ(s.devoluciones)}
-            />
+            <Fila etiqueta="Diferencias de devoluciones" valor={formatQ(s.devoluciones)} />
             <Fila fuerte etiqueta="Total registrado" valor={formatQ(s.total)} />
           </div>
         </Seccion>
@@ -175,32 +152,44 @@ export function CuadreCaja({ dia: d, hoy }: { dia: DiaCaja; hoy: string }) {
             </Table>
           )}
         </Seccion>
-
-        <ContarCaja dia={d} />
-        <Externos dia={d} />
       </div>
+
+      <CerrarCaja key={d.dia} dia={d} />
     </div>
   );
 }
 
-/** Contar el efectivo y guardar el cuadre. */
-function ContarCaja({ dia: d }: { dia: DiaCaja }) {
+/** El cierre: con cuánto abrió, cuánto recaudó, la diferencia y con cuánto abrirá mañana. */
+function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
   const router = useRouter();
   const toast = useToast();
   const manejarError = useErrorApi();
-  const [fondo, setFondo] = useState(String(d.cuadre?.fondo ?? d.fondoSugerido));
-  const [contado, setContado] = useState(d.cuadre ? String(d.cuadre.contado) : "");
-  const [hubo, setHubo] = useState(!!d.cuadre?.transferencias);
+  const c = d.cuadre;
+  const [fondo, setFondo] = useState(String(c?.fondo ?? d.fondoSugerido));
+  const [contado, setContado] = useState(c ? String(c.contado) : "");
+  const [hubo, setHubo] = useState(!!c?.transferencias);
   const [transferencias, setTransferencias] = useState(
-    d.cuadre?.transferencias ? String(d.cuadre.transferencias) : "",
+    c?.transferencias ? String(c.transferencias) : "",
   );
-  const [nota, setNota] = useState(d.cuadre?.nota ?? "");
-  const [error, setError] = useState<string>();
+  const [manana, setManana] = useState(
+    c?.aperturaManana === undefined ? "" : String(c.aperturaManana),
+  );
+  const [nota, setNota] = useState(c?.nota ?? "");
+  const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
 
+  const abrio = Number(fondo) || 0;
   const t = hubo ? Number(transferencias) || 0 : 0;
-  const esperado = esperadoEnCaja(Number(fondo) || 0, d, t);
-  const diferencia = contado === "" ? undefined : centavos(Number(contado) - esperado);
+  const recaudado = contado === "" ? undefined : Number(contado) || 0;
+  const movimiento = recaudado === undefined ? undefined : centavos(recaudado - abrio);
+  const esperadoMovimiento = centavos(d.sistema.total - d.totalSalidas - t);
+  const diferencia =
+    movimiento === undefined ? undefined : centavos(movimiento - esperadoMovimiento);
+  const estado = diferencia === undefined ? undefined : estadoCuadre(diferencia);
+  const retirar =
+    recaudado === undefined || manana === ""
+      ? undefined
+      : centavos(recaudado - (Number(manana) || 0));
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -208,9 +197,15 @@ function ContarCaja({ dia: d }: { dia: DiaCaja }) {
       fondo: fondo || 0,
       contado,
       transferencias: hubo ? transferencias || 0 : 0,
+      aperturaManana: manana === "" ? undefined : manana,
       nota: nota || undefined,
     });
-    if (!r.success) return setError(r.error.issues[0]?.message);
+    if (!r.success) {
+      setErrores(
+        Object.fromEntries(r.error.issues.map((i) => [String(i.path[0] ?? "contado"), i.message])),
+      );
+      return;
+    }
     setGuardando(true);
     try {
       await pedirApi("POST", `/api/caja/dias/${d.dia}/cuadre`, r.data);
@@ -218,236 +213,125 @@ function ContarCaja({ dia: d }: { dia: DiaCaja }) {
       router.refresh();
     } catch (err) {
       if (err instanceof ErrorApi && (err.status === 400 || err.status === 409))
-        setError(err.message);
+        setErrores({ contado: err.message });
       else manejarError(err);
     } finally {
       setGuardando(false);
     }
   }
 
-  return (
-    <Seccion
-      titulo="Contar la caja"
-      detalle={
-        d.cuadre
-          ? `Cuadrado por ${d.cuadre.por} el ${formatFechaHora(d.cuadre.fecha)}: puedes corregirlo`
-          : "Cuenta el efectivo al cerrar"
-      }
-    >
-      <form onSubmit={guardar} noValidate className="flex flex-col gap-4 px-5 pt-1 pb-5">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Sencillo del fondo (Q)">
-            {(id, desc) => (
-              <Input
-                id={id}
-                aria-describedby={desc}
-                inputMode="decimal"
-                value={fondo}
-                onChange={(e) => setFondo(soloDinero(e.target.value))}
-              />
-            )}
-          </Field>
-          <Field label="Efectivo contado (Q)" error={error}>
-            {(id, desc) => (
-              <Input
-                id={id}
-                aria-describedby={desc}
-                inputMode="decimal"
-                placeholder="0.00"
-                value={contado}
-                onChange={(e) => {
-                  setContado(soloDinero(e.target.value));
-                  setError(undefined);
-                }}
-              />
-            )}
-          </Field>
-        </div>
-        <Switch label="¿Hubo pagos por transferencia hoy?" checked={hubo} onChange={setHubo} />
-        {hubo && (
-          <Field label="Total que entró por transferencia (Q)">
-            {(id, desc) => (
-              <Input
-                id={id}
-                aria-describedby={desc}
-                inputMode="decimal"
-                placeholder="0.00"
-                value={transferencias}
-                onChange={(e) => setTransferencias(soloDinero(e.target.value))}
-              />
-            )}
-          </Field>
-        )}
-        <Field label="Nota (opcional)">
-          {(id, desc) => (
-            <Input
-              id={id}
-              aria-describedby={desc}
-              maxLength={300}
-              value={nota}
-              onChange={(e) => setNota(e.target.value)}
-            />
-          )}
-        </Field>
-        <div className="rounded-sm border border-gray-200 px-4 py-3 text-body">
-          <p className="flex justify-between">
-            <span>Debería haber en efectivo</span>
-            <span className="font-semibold tabular">{formatQ(esperado)}</span>
-          </p>
-          {diferencia !== undefined && (
-            <output className={`mt-1 block font-semibold ${estado(diferencia).clase}`}>
-              {estado(diferencia).texto}
-              {diferencia > 0 && ": anota abajo lo que entró por fuera (impresiones, copias…)"}
-            </output>
-          )}
-        </div>
-        {d.cuadre && d.cuadre.diferencia !== 0 && (
-          <p className="flex items-start gap-2 rounded-sm bg-stock-low-bg px-3 py-2 text-small text-stock-low-text">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            Quedó guardado con {estado(d.cuadre.diferencia).texto.toLowerCase()}.
-          </p>
-        )}
-        <div className="flex justify-end">
-          <Button type="submit" disabled={guardando}>
-            {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
-            Guardar cuadre
-          </Button>
-        </div>
-      </form>
-    </Seccion>
+  const campo = (
+    etiqueta: string,
+    nombre: string,
+    valor: string,
+    cambiar: (v: string) => void,
+    ayuda?: string,
+  ) => (
+    <Field label={etiqueta} error={errores[nombre]} hint={ayuda}>
+      {(id, desc) => (
+        <Input
+          id={id}
+          aria-describedby={desc}
+          inputMode="decimal"
+          placeholder="0.00"
+          value={valor}
+          onChange={(e) => {
+            cambiar(soloDinero(e.target.value));
+            setErrores({});
+          }}
+        />
+      )}
+    </Field>
   );
-}
-
-/** Lo que entró por fuera del sistema (es del negocio) y lo que salió para adelantos. */
-function Externos({ dia: d }: { dia: DiaCaja }) {
-  const router = useRouter();
-  const toast = useToast();
-  const manejarError = useErrorApi();
-  const [concepto, setConcepto] = useState("");
-  const [monto, setMonto] = useState("");
-  const [error, setError] = useState<string>();
-  const [guardando, setGuardando] = useState(false);
-
-  async function agregar(e: FormEvent) {
-    e.preventDefault();
-    const r = externoSchema.safeParse({ concepto, monto });
-    if (!r.success) return setError(r.error.issues[0]?.message);
-    setGuardando(true);
-    try {
-      await pedirApi("POST", `/api/caja/dias/${d.dia}/externos`, r.data);
-      toast(`${r.data.concepto} anotado`, "success");
-      setConcepto("");
-      setMonto("");
-      router.refresh();
-    } catch (err) {
-      if (err instanceof ErrorApi && (err.status === 400 || err.status === 409))
-        setError(err.message);
-      else manejarError(err);
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  async function quitar(id: string) {
-    try {
-      await pedirApi("DELETE", `/api/caja/dias/${d.dia}/externos/${encodeURIComponent(id)}`);
-      toast("Movimiento quitado", "success");
-      router.refresh();
-    } catch (err) {
-      manejarError(err);
-    }
-  }
 
   return (
-    <Seccion
-      titulo="Movimientos externos"
-      detalle="Lo que entró y no se registró en el momento (es del negocio)"
-    >
-      <ul
-        aria-label="Movimientos externos"
-        className="divide-y divide-gray-200 border-t border-gray-200"
+    <form onSubmit={guardar} noValidate className="grid gap-4 lg:grid-cols-2">
+      <Seccion
+        titulo="Cerrar la caja"
+        detalle={
+          c
+            ? `Cuadrado por ${c.por} el ${formatFechaHora(c.fecha)}: puedes corregirlo`
+            : "Escribe con cuánto abriste y cuánto recaudaron"
+        }
       >
-        {d.externos.map((x) => (
-          <li key={x.id} className="flex items-center gap-3 px-5 py-2">
-            <span className="min-w-0 flex-1 text-ink">
-              {x.concepto}
-              <span className="ml-2 text-small text-ink-muted">{x.registradoPor}</span>
-            </span>
-            <span className="text-ink tabular">{formatQ(x.monto)}</span>
-            <Button
-              variant="icon"
-              size="sm"
-              aria-label={`Quitar ${x.concepto}`}
-              onClick={() => quitar(x.id)}
-            >
-              <X />
-            </Button>
-          </li>
-        ))}
-        {conClave(d.salidas).map((x) => (
-          <li key={x.clave} className="flex items-center gap-3 px-5 py-2">
-            <span className="min-w-0 flex-1 text-ink">
-              {x.concepto}
-              <span className="ml-2 text-small text-ink-muted">Salió de la caja</span>
-            </span>
-            <span className="text-stock-out tabular">− {formatQ(x.monto)}</span>
-            <span className="w-8" />
-          </li>
-        ))}
-      </ul>
-      {d.externos.length === 0 && d.salidas.length === 0 && <Vacio>Nada anotado este día.</Vacio>}
-      <form
-        onSubmit={agregar}
-        noValidate
-        className="flex flex-col gap-3 border-t border-gray-200 px-5 pt-3 pb-5"
-      >
-        <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
-          <Field label="¿De qué fue?" error={error}>
-            {(id, desc) => (
-              <>
-                <Input
-                  id={id}
-                  aria-describedby={desc}
-                  list="conceptos-caja"
-                  maxLength={80}
-                  placeholder="Ej. Impresiones"
-                  value={concepto}
-                  onChange={(e) => {
-                    setConcepto(e.target.value);
-                    setError(undefined);
-                  }}
-                />
-                <datalist id="conceptos-caja">
-                  {CONCEPTOS.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
-              </>
+        <div className="flex flex-col gap-4 px-5 pt-1 pb-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {campo("¿Con cuánto abriste caja hoy? (Q)", "fondo", fondo, setFondo)}
+            {campo("¿Cuánto recaudaron en caja hoy? (Q)", "contado", contado, setContado)}
+          </div>
+          <Switch label="¿Hubo pagos por transferencia hoy?" checked={hubo} onChange={setHubo} />
+          {hubo &&
+            campo(
+              "Total que entró por transferencia (Q)",
+              "transferencias",
+              transferencias,
+              setTransferencias,
             )}
-          </Field>
-          <Field label="Monto (Q)">
+          {campo(
+            "¿Con cuánto abrirás caja mañana? (Q)",
+            "aperturaManana",
+            manana,
+            setManana,
+            "Mañana ya saldrá escrito",
+          )}
+          <Field label="Nota (opcional)" error={errores.nota}>
             {(id, desc) => (
               <Input
                 id={id}
                 aria-describedby={desc}
-                inputMode="decimal"
-                placeholder="0.00"
-                value={monto}
-                onChange={(e) => {
-                  setMonto(soloDinero(e.target.value));
-                  setError(undefined);
-                }}
+                maxLength={300}
+                placeholder="Ej. faltó cambio de un billete de Q 100"
+                value={nota}
+                onChange={(e) => setNota(e.target.value)}
               />
             )}
           </Field>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={guardando}>
+              {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
+              Guardar cuadre
+            </Button>
+          </div>
         </div>
-        <div className="flex justify-end">
-          <Button type="submit" variant="outline" disabled={guardando}>
-            {guardando ? <LoaderCircle className="animate-spin" /> : <Plus />}
-            Anotar movimiento
-          </Button>
+      </Seccion>
+
+      <Seccion titulo="Movimiento del día" detalle="El sistema hace la cuenta">
+        <div role="group" aria-label="Movimiento del día" className="pb-2">
+          <Fila
+            etiqueta="Recaudado en caja"
+            valor={recaudado === undefined ? "—" : formatQ(recaudado)}
+          />
+          <Fila etiqueta="− Con lo que abrió" valor={formatQ(abrio)} />
+          <Fila
+            fuerte
+            etiqueta="Movimiento del día"
+            valor={movimiento === undefined ? "—" : formatQ(movimiento)}
+          />
+          <Fila etiqueta="Registrado en el sistema" valor={formatQ(d.sistema.total)} />
+          {conClave(d.salidas).map((x) => (
+            <Fila key={x.clave} etiqueta={`− ${x.concepto}`} valor={formatQ(x.monto)} />
+          ))}
+          {t > 0 && <Fila etiqueta="− Pagos por transferencia" valor={formatQ(t)} />}
         </div>
-      </form>
-    </Seccion>
+        <div className="mx-5 mb-4 rounded-sm border border-gray-200 px-4 py-3">
+          {estado ? (
+            <output className={`block text-body font-semibold ${CLASE_ESTADO[estado.tipo]}`}>
+              {estado.titulo}
+              <span className="block text-small font-normal text-ink-muted">{estado.detalle}</span>
+            </output>
+          ) : (
+            <p className="text-small text-ink-muted">
+              Escribe cuánto recaudaron para ver la diferencia.
+            </p>
+          )}
+          {retirar !== undefined && retirar >= 0 && (
+            <p className="mt-2 flex justify-between border-t border-gray-200 pt-2 text-body">
+              <span>Puedes retirar</span>
+              <span className="font-semibold tabular">{formatQ(retirar)}</span>
+            </p>
+          )}
+        </div>
+      </Seccion>
+    </form>
   );
 }

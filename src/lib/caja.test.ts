@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  agregarExterno,
-  cuadrarCaja,
-  obtenerDiaCaja,
-  obtenerMesCaja,
-  quitarExterno,
-} from "@/lib/datos/mock/api-caja";
+import { cuadrarCaja, obtenerDiaCaja, obtenerMesCaja } from "@/lib/datos/mock/api-caja";
 import {
   agregarAdelanto,
   editarGasto,
@@ -13,17 +7,18 @@ import {
   quitarAdelanto,
 } from "@/lib/datos/mock/api-reportes";
 import { avisoCuadreMensual } from "@/lib/datos/mock/notificaciones";
-import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
+import { SinPermisoError } from "@/lib/errores";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
   alRecibir,
   armarDia,
   armarMes,
   esperadoEnCaja,
+  estadoCuadre,
   fondoSugerido,
   type DatosCaja,
 } from "./reglas/caja";
-import { adelantoSchema, cuadreSchema, externoSchema } from "@/schemas/caja.schema";
+import { adelantoSchema, cuadreSchema } from "@/schemas/caja.schema";
 import type { Comprobante } from "@/types/movimiento";
 import type { PagoCuenta } from "@/types/pendiente";
 import type { Producto } from "@/types/producto";
@@ -60,7 +55,6 @@ function datos(extra: Partial<DatosCaja> = {}): DatosCaja {
     procesos: [],
     pagos: [],
     tramites: [],
-    externos: [],
     salidas: [],
     cuadres: {},
     ...extra,
@@ -148,33 +142,41 @@ describe("cuadre de caja (reglas)", () => {
     expect(r.cuadre).toBeUndefined();
   });
 
-  it("lo esperado: fondo + sistema + externos − salidas − transferencias", () => {
+  it("lo esperado: con lo que abrió + sistema − salidas − transferencias", () => {
     const d = datos({
       comprobantes: [venta(enDia(DIA), "Ana", [["lib", 200]])],
-      externos: [{ id: "e", dia: DIA, concepto: "Copias", monto: 30, registradoPor: "Paola" }],
       salidas: [{ dia: DIA, concepto: "Adelanto: Luz", monto: 50, registradoPor: "Paola" }],
     });
     const r = armarDia(d, DIA);
-    expect(r.totalExternos).toBe(30);
     expect(r.totalSalidas).toBe(50);
-    expect(esperadoEnCaja(100, r, 20)).toBe(100 + 200 + 30 - 50 - 20);
+    expect(esperadoEnCaja(100, r, 20)).toBe(100 + 200 - 50 - 20);
   });
 
-  it("el fondo sugerido es el del último cuadre hasta ese día", () => {
-    const c = (fondo: number) =>
-      ({
-        fondo,
-        contado: 0,
-        transferencias: 0,
-        esperado: 0,
-        diferencia: 0,
-        por: "P",
-        fecha: "",
-      }) as const;
+  it("saldo a favor, faltante o cuadre exacto", () => {
+    expect(estadoCuadre(0)).toMatchObject({ tipo: "exacto", titulo: "Cuadre exacto" });
+    expect(estadoCuadre(384)).toMatchObject({ tipo: "favor", titulo: "Saldo a favor Q 384.00" });
+    expect(estadoCuadre(-16)).toMatchObject({ tipo: "faltante", titulo: "Faltante Q 16.00" });
+  });
+
+  it("la apertura de hoy es la que se dijo en el último cierre anterior", () => {
+    const c = (fondo: number, aperturaManana?: number) => ({
+      fondo,
+      contado: 500,
+      transferencias: 0,
+      ...(aperturaManana !== undefined && { aperturaManana }),
+      esperado: 0,
+      diferencia: 0,
+      por: "P",
+      fecha: "",
+    });
     expect(fondoSugerido({}, DIA)).toBe(0);
     expect(
-      fondoSugerido({ "2026-11-18": c(100), "2026-11-19": c(150), "2026-11-25": c(9) }, DIA),
-    ).toBe(150);
+      fondoSugerido(
+        { "2026-11-18": c(100), "2026-11-19": c(150, 250), [DIA]: c(9), "2026-11-25": c(9) },
+        DIA,
+      ),
+    ).toBe(250);
+    expect(fondoSugerido({ "2026-11-19": c(150) }, DIA)).toBe(150);
   });
 
   it("el mes: días con movimientos, cuadres, sobrantes y faltantes", () => {
@@ -193,23 +195,25 @@ describe("cuadre de caja (reglas)", () => {
         venta(enDia("2026-11-03"), "Ana", [["tec", 20]]),
         venta(enDia("2026-10-30"), "Ana", [["tec", 999]]),
       ],
-      externos: [
-        { id: "e", dia: "2026-11-04", concepto: "Copias", monto: 5, registradoPor: "Paola" },
-      ],
+      salidas: [{ dia: "2026-11-04", concepto: "Adelanto: Luz", monto: 5, registradoPor: "P" }],
       cuadres: { "2026-11-02": c(3), "2026-11-03": c(-2) },
     });
     const m = armarMes(d, "2026-11", "2026-11-20");
     expect(m.dias.map((x) => x.dia)).toEqual(["2026-11-02", "2026-11-03", "2026-11-04"]);
     expect(m.diasSinCuadre).toBe(1);
-    expect(m.sobrantes).toBe(3);
-    expect(m.faltantes).toBe(2);
-    expect(m.totales.total).toBe(35);
+    expect(m.totales.fueraDelSistema).toBe(3);
+    expect(m.totales.faltantes).toBe(2);
+    expect(m.totales.total).toBe(10 + 20 + 3 - 2 - 5);
     expect(m.totales.ventasOscar).toBe(20);
   });
 
   it("valida lo que escribe Paola", () => {
-    expect(externoSchema.safeParse({ concepto: "", monto: 5 }).success).toBe(false);
-    expect(externoSchema.safeParse({ concepto: "Copias", monto: 0 }).success).toBe(false);
+    expect(cuadreSchema.safeParse({ fondo: 100, contado: 50, aperturaManana: 60 }).success).toBe(
+      false,
+    );
+    expect(cuadreSchema.parse({ fondo: 100, contado: 50, aperturaManana: "" }).aperturaManana).toBe(
+      undefined,
+    );
     expect(cuadreSchema.safeParse({ fondo: 100, contado: "" }).success).toBe(false);
     expect(cuadreSchema.parse({ fondo: "100", contado: "250.5" }).transferencias).toBe(0);
     expect(adelantoSchema.parse({ mes: "2026-11", monto: "50" }).deCaja).toBe(false);
@@ -228,15 +232,8 @@ describe("cuadre de caja (datos)", () => {
     await expect(obtenerMesCaja("paola", "2026-12", ahora)).rejects.toThrow(/todavía no llega/);
   });
 
-  it("anotar y quitar externos, y guardar el cuadre con su diferencia", async () => {
-    let d = await agregarExterno(
-      "paola",
-      "Paola",
-      DIA,
-      { concepto: "Impresiones", monto: 25 },
-      ahora,
-    );
-    expect(d.externos).toMatchObject([{ concepto: "Impresiones", registradoPor: "Paola" }]);
+  it("guardar el cuadre con su diferencia y la apertura de mañana", async () => {
+    let d = await obtenerDiaCaja("paola", DIA, ahora);
     const esperado = esperadoEnCaja(100, d, 0);
     d = await cuadrarCaja(
       "paola",
@@ -246,26 +243,31 @@ describe("cuadre de caja (datos)", () => {
       ahora,
     );
     expect(d.cuadre).toMatchObject({ diferencia: -10, por: "Paola", nota: "Faltó cambio" });
-    // Corregir el cuadre lo reemplaza.
+    // Corregir el cuadre lo reemplaza: Q 25 de impresiones quedan como saldo a favor.
     d = await cuadrarCaja(
       "paola",
       "Paola",
       DIA,
-      { fondo: 100, contado: esperado + 5, transferencias: 0 },
+      { fondo: 100, contado: esperado + 25, transferencias: 0, aperturaManana: 80 },
       ahora,
     );
-    expect(d.cuadre?.diferencia).toBe(5);
+    expect(d.cuadre).toMatchObject({ diferencia: 25, aperturaManana: 80 });
     expect(d.cuadre?.nota).toBeUndefined();
-    d = await quitarExterno("paola", DIA, d.externos[0]!.id, ahora);
-    expect(d.externos).toEqual([]);
-    await expect(quitarExterno("paola", DIA, "no", ahora)).rejects.toBeInstanceOf(
-      ReglaNegocioError,
-    );
+    await expect(
+      cuadrarCaja(
+        "paola",
+        "Paola",
+        DIA,
+        { fondo: 0, contado: 10, transferencias: 0, aperturaManana: 11 },
+        ahora,
+      ),
+    ).rejects.toThrow(/más de lo que hay en caja/);
     const mes = await obtenerMesCaja("paola", "2026-11", ahora);
     expect(mes.dias.find((x) => x.dia === DIA)?.cuadrado).toBe(true);
+    expect(mes.totales.fueraDelSistema).toBe(25);
     expect(
       (await obtenerDiaCaja("paola", "2026-11-21", new Date(enDia("2026-11-21")))).fondoSugerido,
-    ).toBe(100);
+    ).toBe(80);
   });
 
   it("adelantos de gastos: quedan pendientes, no pasan del total y salen de la caja si se marca", async () => {
@@ -327,7 +329,7 @@ describe("cuadre de caja (datos)", () => {
     ).rejects.toThrow(/todavía no llega/);
   });
 
-  it("el reporte muestra lo cobrado de Pendientes y los externos (solo a Paola)", async () => {
+  it("el reporte muestra lo cobrado de Pendientes y lo que sobró en los cuadres (solo a Paola)", async () => {
     almacen().pagos.push({
       id: "p1",
       cuentaId: "c1",
@@ -335,7 +337,14 @@ describe("cuadre de caja (datos)", () => {
       monto: 50,
       registradoPor: "Ana",
     } as unknown as PagoCuenta);
-    await agregarExterno("paola", "Paola", DIA, { concepto: "Copias", monto: 12 }, ahora);
+    const d = await obtenerDiaCaja("paola", DIA, ahora);
+    await cuadrarCaja(
+      "paola",
+      "Paola",
+      DIA,
+      { fondo: 0, contado: esperadoEnCaja(0, d, 0) + 12, transferencias: 0 },
+      ahora,
+    );
     const r = await obtenerReporte("paola", "2026-11", ahora);
     expect(r.cobradoPendientes).toBeGreaterThanOrEqual(0);
     expect(r.externos?.total).toBe(12);

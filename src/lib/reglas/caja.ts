@@ -4,7 +4,6 @@ import type {
   DiaCaja,
   EmpleadoCaja,
   MesCaja,
-  MovimientoExterno,
   SalidaCaja,
   SistemaCaja,
 } from "@/types/caja";
@@ -16,12 +15,14 @@ import type { Producto } from "@/types/producto";
 import type { Tramite } from "@/types/tramite";
 import type { Comprobante } from "@/types/movimiento";
 import { cobradoDeLinea } from "./descuento";
+import { formatQ } from "@/lib/format";
 import { centavos } from "./dinero";
 
 /**
  * Cuadre de caja (igual que CajaService del backend). El empleado no registra nada extra: se
  * suma lo que el sistema ya tiene (ventas, trámites y servicios cobrados, abonos de Pendientes y
- * lo que pagaron de más en devoluciones). Paola anota lo que entró por fuera y lo que contó.
+ * lo que pagaron de más en devoluciones). Paola dice con cuánto abrió y cuánto recaudó; lo que
+ * sobra son ingresos fuera del sistema (impresiones, copias, internet…).
  */
 export type TipoCaja =
   "ventasPaola" | "ventasOscar" | "tramites" | "servicios" | "abonos" | "devoluciones";
@@ -31,10 +32,6 @@ export interface MovimientoCaja {
   empleado: string;
   tipo: TipoCaja;
   monto: number;
-}
-
-export interface ExternoDelDia extends MovimientoExterno {
-  dia: string;
 }
 
 export interface SalidaDelDia extends SalidaCaja {
@@ -49,7 +46,6 @@ export interface DatosCaja {
   procesos: EnProceso[];
   pagos: PagoCuenta[];
   tramites: Tramite[];
-  externos: ExternoDelDia[];
   salidas: SalidaDelDia[];
   cuadres: Record<string, CuadreGuardado>;
 }
@@ -68,11 +64,12 @@ type EnRango = (fecha: string) => string | undefined;
 
 function deVentas(d: DatosCaja, enRango: EnRango): MovimientoCaja[] {
   const esDeOscar = new Map(d.productos.map((p) => [p.id, p.categoria === "tecnologia"]));
+  const porCodigo = new Map(d.productos.map((p) => [p.codigo, p.categoria === "tecnologia"]));
   return d.comprobantes.flatMap((v) => {
     const dia = enRango(v.fecha);
     if (!dia) return [];
     const oscar = v.lineas
-      .filter((l) => l.productoId && esDeOscar.get(l.productoId))
+      .filter((l) => (l.productoId ? esDeOscar.get(l.productoId) : porCodigo.get(l.codigo)))
       .reduce((t, l) => t + cobradoDeLinea(l), 0);
     const paola = v.lineas.reduce((t, l) => t + cobradoDeLinea(l), 0) - oscar;
     const movs: MovimientoCaja[] = [];
@@ -180,36 +177,49 @@ export function porEmpleado(movs: MovimientoCaja[]): EmpleadoCaja[] {
     .sort((x, y) => y.total - x.total);
 }
 
-/** Lo que debería haber en efectivo: fondo + sistema + externos − salidas − transferencias. */
+/** Lo que debería haber en efectivo: con lo que abrió + lo registrado − salidas − transferencias. */
 export function esperadoEnCaja(
   fondo: number,
-  dia: Pick<DiaCaja, "sistema" | "totalExternos" | "totalSalidas">,
+  dia: Pick<DiaCaja, "sistema" | "totalSalidas">,
   transferencias: number,
 ): number {
-  return centavos(
-    fondo + dia.sistema.total + dia.totalExternos - dia.totalSalidas - transferencias,
-  );
+  return centavos(fondo + dia.sistema.total - dia.totalSalidas - transferencias);
 }
 
-/** El sencillo del último cuadre (si no hay, cero). */
+/** Cómo se nombra el resultado del cuadre (positivo: ingresos fuera del sistema). */
+export function estadoCuadre(diferencia: number) {
+  if (diferencia === 0)
+    return {
+      tipo: "exacto" as const,
+      titulo: "Cuadre exacto",
+      detalle: "Todo lo recaudado está registrado",
+    };
+  if (diferencia > 0)
+    return {
+      tipo: "favor" as const,
+      titulo: `Saldo a favor ${formatQ(diferencia)}`,
+      detalle: "Ingresos fuera del sistema (impresiones, copias, internet…)",
+    };
+  return {
+    tipo: "faltante" as const,
+    titulo: `Faltante ${formatQ(-diferencia)}`,
+    detalle: "Revisa qué pasó y deja una nota",
+  };
+}
+
+/** Con cuánto dijo Paola que abriría en el último cierre antes de este día (si no, con lo que abrió). */
 export function fondoSugerido(cuadres: Record<string, CuadreGuardado>, dia: string): number {
-  const anteriores = Object.keys(cuadres)
-    .filter((d) => d <= dia)
-    .sort((x, y) => x.localeCompare(y));
-  const ultimo = anteriores.at(-1);
-  return ultimo ? cuadres[ultimo]!.fondo : 0;
+  const ultimo = Object.keys(cuadres)
+    .filter((d) => d < dia)
+    .sort((x, y) => x.localeCompare(y))
+    .at(-1);
+  if (!ultimo) return 0;
+  const c = cuadres[ultimo]!;
+  return c.aperturaManana ?? c.fondo;
 }
 
 export function armarDia(d: DatosCaja, dia: string): DiaCaja {
   const movs = movimientosCaja(d, dia, dia);
-  const externos = d.externos
-    .filter((x) => x.dia === dia)
-    .map((x) => ({
-      id: x.id,
-      concepto: x.concepto,
-      monto: x.monto,
-      registradoPor: x.registradoPor,
-    }));
   const salidas = d.salidas
     .filter((x) => x.dia === dia)
     .map((x) => ({ concepto: x.concepto, monto: x.monto, registradoPor: x.registradoPor }));
@@ -217,8 +227,6 @@ export function armarDia(d: DatosCaja, dia: string): DiaCaja {
     dia,
     sistema: sistemaDe(movs),
     porEmpleado: porEmpleado(movs),
-    externos,
-    totalExternos: suma(externos.map((x) => x.monto)),
     salidas,
     totalSalidas: suma(salidas.map((x) => x.monto)),
     fondoSugerido: fondoSugerido(d.cuadres, dia),
@@ -232,12 +240,10 @@ export function armarMes(d: DatosCaja, mes: string, hoy: string): MesCaja {
   const finMes = `${mes}-31`;
   const hasta = finMes < hoy ? finMes : hoy;
   const movs = movimientosCaja(d, desde, hasta);
-  const externos = d.externos.filter((x) => x.dia >= desde && x.dia <= hasta);
   const salidas = d.salidas.filter((x) => x.dia >= desde && x.dia <= hasta);
   const cuadres = Object.entries(d.cuadres).filter(([dia]) => dia >= desde && dia <= hasta);
   const dias = new Set<string>([
     ...movs.map((m) => m.dia),
-    ...externos.map((x) => x.dia),
     ...salidas.map((x) => x.dia),
     ...cuadres.map(([dia]) => dia),
   ]);
@@ -248,27 +254,31 @@ export function armarMes(d: DatosCaja, mes: string, hoy: string): MesCaja {
       return {
         dia,
         sistema: suma(movs.filter((m) => m.dia === dia).map((m) => m.monto)),
-        externos: suma(externos.filter((x) => x.dia === dia).map((x) => x.monto)),
         salidas: suma(salidas.filter((x) => x.dia === dia).map((x) => x.monto)),
         ...(c && { contado: c.contado, diferencia: c.diferencia }),
         cuadrado: !!c,
       };
     });
   const s = sistemaDe(movs);
-  const totalExternos = suma(externos.map((x) => x.monto));
   const totalSalidas = suma(salidas.map((x) => x.monto));
   const diferencias = cuadres.map(([, c]) => c.diferencia);
+  const fuera = suma(diferencias.filter((x) => x > 0));
+  const faltantes = suma(diferencias.filter((x) => x < 0).map((x) => -x));
   return {
     mes,
     dias: lista,
     totales: {
-      ...Object.fromEntries(Object.entries(s).filter(([k]) => k !== "total")),
-      externos: totalExternos,
+      ventasPaola: s.ventasPaola,
+      ventasOscar: s.ventasOscar,
+      tramites: s.tramites,
+      servicios: s.servicios,
+      abonos: s.abonos,
+      devoluciones: s.devoluciones,
+      fueraDelSistema: fuera,
+      faltantes,
       salidas: totalSalidas,
-      total: centavos(s.total + totalExternos - totalSalidas),
-    } as MesCaja["totales"],
-    sobrantes: suma(diferencias.filter((x) => x > 0)),
-    faltantes: suma(diferencias.filter((x) => x < 0).map((x) => -x)),
+      total: centavos(s.total + fuera - faltantes - totalSalidas),
+    },
     diasSinCuadre: lista.filter((x) => !x.cuadrado).length,
     porEmpleado: porEmpleado(movs),
   };

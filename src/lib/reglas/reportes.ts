@@ -79,6 +79,7 @@ export interface DatosReporte {
   proveedores: Proveedor[];
   gastos: GastosMes[];
   /** Lo que Paola anotó en el cuadre como entrado por fuera del sistema, por día (AAAA-MM-DD). */
+  /** Lo que sobró en cada cuadre de caja (ingresos fuera del sistema). */
   externos?: { dia: string; monto: number }[];
 }
 

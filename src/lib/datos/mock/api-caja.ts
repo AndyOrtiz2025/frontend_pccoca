@@ -4,7 +4,7 @@ import { diaDeGuatemala } from "@/lib/fechas";
 import { almacen } from "@/lib/mocks/store";
 import { armarDia, armarMes, esperadoEnCaja, type DatosCaja } from "@/lib/reglas/caja";
 import { centavos } from "@/lib/reglas/dinero";
-import type { CuadreInput, ExternoInput } from "@/schemas/caja.schema";
+import type { CuadreInput } from "@/schemas/caja.schema";
 import type { DiaCaja, MesCaja } from "@/types/caja";
 import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
@@ -40,7 +40,6 @@ function datos(): DatosCaja {
     procesos: a.procesos,
     pagos: a.pagos,
     tramites: a.tramites,
-    externos: a.caja.externos,
     salidas,
     cuadres: a.caja.cuadres,
   };
@@ -59,40 +58,6 @@ export async function obtenerMesCaja(rol: Rol, mes: string, ahora = new Date()):
   return armarMes(datos(), mes, hoy);
 }
 
-export async function agregarExterno(
-  rol: Rol,
-  nombre: string,
-  dia: string,
-  datosExterno: ExternoInput,
-  ahora = new Date(),
-): Promise<DiaCaja> {
-  exigirPaola(rol);
-  exigirDia(dia, ahora);
-  almacen().caja.externos.push({
-    id: `EX-${crypto.randomUUID()}`,
-    dia,
-    concepto: datosExterno.concepto,
-    monto: datosExterno.monto,
-    registradoPor: nombre,
-  });
-  return armarDia(datos(), dia);
-}
-
-export async function quitarExterno(
-  rol: Rol,
-  dia: string,
-  id: string,
-  ahora = new Date(),
-): Promise<DiaCaja> {
-  exigirPaola(rol);
-  exigirDia(dia, ahora);
-  const lista = almacen().caja.externos;
-  const i = lista.findIndex((x) => x.id === id && x.dia === dia);
-  if (i < 0) throw new ReglaNegocioError("Ese movimiento ya no existe");
-  lista.splice(i, 1);
-  return armarDia(datos(), dia);
-}
-
 /** Guarda (o corrige) el cuadre del día con lo que hay en este momento. */
 export async function cuadrarCaja(
   rol: Rol,
@@ -103,12 +68,15 @@ export async function cuadrarCaja(
 ): Promise<DiaCaja> {
   exigirPaola(rol);
   exigirDia(dia, ahora);
+  if (cuadre.aperturaManana !== undefined && cuadre.aperturaManana > cuadre.contado)
+    throw new ReglaNegocioError("No puedes dejar para mañana más de lo que hay en caja");
   const actual = armarDia(datos(), dia);
   const esperado = esperadoEnCaja(cuadre.fondo, actual, cuadre.transferencias);
   almacen().caja.cuadres[dia] = {
     fondo: cuadre.fondo,
     contado: cuadre.contado,
     transferencias: cuadre.transferencias,
+    ...(cuadre.aperturaManana !== undefined && { aperturaManana: cuadre.aperturaManana }),
     esperado,
     diferencia: centavos(cuadre.contado - esperado),
     ...(cuadre.nota && { nota: cuadre.nota }),

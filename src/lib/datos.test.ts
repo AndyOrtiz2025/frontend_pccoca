@@ -1516,28 +1516,15 @@ describe("cuadre de caja contra el backend", () => {
 
   it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
     const c = await import("./api-caja");
-    const externo = { concepto: "Impresiones", monto: 25 };
-    const cuadre = { fondo: 100, contado: 500, transferencias: 0, nota: undefined };
+    const cuadre = { fondo: 100, contado: 500, transferencias: 0, aperturaManana: 150 };
     const casos: [() => Promise<unknown>, string, string, unknown][] = [
       [() => c.obtenerDiaCaja("paola", "2026-12-01"), "GET", "/caja/dias/2026-12-01", undefined],
       [() => c.obtenerMesCaja("paola", "2026-12"), "GET", "/caja/meses/2026-12", undefined],
       [
-        () => c.agregarExterno("paola", "Paola", "2026-12-01", externo),
-        "POST",
-        "/caja/dias/2026-12-01/externos",
-        externo,
-      ],
-      [
-        () => c.quitarExterno("paola", "2026-12-01", "e1"),
-        "DELETE",
-        "/caja/dias/2026-12-01/externos/e1",
-        undefined,
-      ],
-      [
         () => c.cuadrarCaja("paola", "Paola", "2026-12-01", cuadre),
         "POST",
         "/caja/dias/2026-12-01/cuadre",
-        { fondo: 100, contado: 500, transferencias: 0 },
+        { fondo: 100, contado: 500, transferencias: 0, aperturaManana: 150 },
       ],
     ];
     for (const [llamar, metodo, ruta, cuerpo] of casos) {

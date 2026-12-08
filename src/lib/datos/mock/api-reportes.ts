@@ -45,7 +45,9 @@ export async function obtenerReporte(
         compras: a.compras,
         proveedores: a.proveedores,
         gastos: a.gastos,
-        externos: a.caja.externos,
+        externos: Object.entries(a.caja.cuadres)
+          .filter(([, c]) => c.diferencia > 0)
+          .map(([dia, c]) => ({ dia, monto: c.diferencia })),
       },
       dueno,
       mes,
