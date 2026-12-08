@@ -3,6 +3,9 @@ import type { Rol } from "@/lib/auth/roles";
 import { almacen } from "@/lib/mocks/store";
 import { gastosDelMes, mesDe, reporteConAnterior } from "@/lib/reglas/reportes";
 import type { GastoInput } from "@/schemas/reporte.schema";
+import type { AdelantoInput } from "@/schemas/caja.schema";
+import { diaDeGuatemala } from "@/lib/fechas";
+import { centavos } from "@/lib/reglas/dinero";
 import type { Dueno, GastoItem, ReporteMensual } from "@/types/reporte";
 import { ReglaNegocioError, SinPermisoError } from "@/lib/errores";
 
@@ -42,6 +45,9 @@ export async function obtenerReporte(
         compras: a.compras,
         proveedores: a.proveedores,
         gastos: a.gastos,
+        externos: Object.entries(a.caja.cuadres)
+          .filter(([, c]) => c.diferencia > 0)
+          .map(([dia, c]) => ({ dia, monto: c.diferencia })),
       },
       dueno,
       mes,
@@ -78,6 +84,11 @@ export async function editarGasto(rol: Rol, id: string, datos: GastoInput, ahora
   exigirMes(datos.mes, ahora);
   const item = gastosEditables(dueno, datos.mes).find((i) => i.id === id);
   if (!item) throw new ReglaNegocioError("Ese gasto ya no existe");
+  const adelantado = centavos((item.adelantos ?? []).reduce((t, x) => t + x.monto, 0));
+  if (datos.monto < adelantado)
+    throw new ReglaNegocioError(
+      `Ya se adelantaron Q ${adelantado.toFixed(2)}: el total no puede ser menor`,
+    );
   item.nombre = datos.nombre;
   item.monto = datos.monto;
   item.fijo = datos.fijo;
@@ -90,4 +101,52 @@ export async function quitarGasto(rol: Rol, id: string, mes: string, ahora = new
   const i = items.findIndex((x) => x.id === id);
   if (i < 0) throw new ReglaNegocioError("Ese gasto ya no existe");
   items.splice(i, 1);
+}
+
+// ─── Adelantos a un gasto del mes ─────
+
+/** Un adelanto no puede pasar de lo que falta pagar del gasto. */
+export async function agregarAdelanto(
+  rol: Rol,
+  nombre: string,
+  id: string,
+  datos: AdelantoInput,
+  ahora = new Date(),
+) {
+  const dueno = exigirDueno(rol);
+  exigirMes(datos.mes, ahora);
+  const dia = datos.dia ?? diaDeGuatemala(ahora);
+  if (dia > diaDeGuatemala(ahora)) throw new ReglaNegocioError("Ese día todavía no llega");
+  const item = gastosEditables(dueno, datos.mes).find((i) => i.id === id);
+  if (!item) throw new ReglaNegocioError("Ese gasto ya no existe");
+  if (item.monto === 0) throw new ReglaNegocioError("Primero escribe cuánto es el gasto del mes");
+  const queda = centavos(item.monto - (item.adelantos ?? []).reduce((t, x) => t + x.monto, 0));
+  if (datos.monto > queda)
+    throw new ReglaNegocioError(`Con este adelanto pasa del total: quedan Q ${queda.toFixed(2)}`);
+  item.adelantos = [
+    ...(item.adelantos ?? []),
+    {
+      id: `AD-${crypto.randomUUID()}`,
+      dia,
+      monto: datos.monto,
+      deCaja: datos.deCaja,
+      registradoPor: nombre,
+    },
+  ];
+}
+
+export async function quitarAdelanto(
+  rol: Rol,
+  id: string,
+  adelantoId: string,
+  mes: string,
+  ahora = new Date(),
+) {
+  const dueno = exigirDueno(rol);
+  exigirMes(mes, ahora);
+  const item = gastosEditables(dueno, mes).find((i) => i.id === id);
+  if (!item) throw new ReglaNegocioError("Ese gasto ya no existe");
+  const antes = item.adelantos?.length ?? 0;
+  item.adelantos = (item.adelantos ?? []).filter((x) => x.id !== adelantoId);
+  if (item.adelantos.length === antes) throw new ReglaNegocioError("Ese adelanto ya no existe");
 }

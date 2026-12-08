@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 const DIA = 86_400_000;
-const ahora = new Date("2026-11-29T16:00:00Z");
+const ahora = new Date("2026-11-20T16:00:00Z");
 const hace = (dias: number, desde = ahora) => new Date(desde.getTime() - dias * DIA);
 
 /** Comentarios para Paola: uno por cada "hace N días". */

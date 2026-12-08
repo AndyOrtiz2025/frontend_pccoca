@@ -56,7 +56,9 @@ export function gastosDelMes(registros: GastosMes[], dueno: Dueno, mes: string):
   const anterior = registros
     .filter((g) => g.dueno === dueno && g.mes < mes)
     .sort((x, y) => y.mes.localeCompare(x.mes))[0];
-  if (anterior) return anterior.items.filter((i) => i.fijo).map((i) => ({ ...i }));
+  // Los adelantos son de ese mes: no se copian.
+  if (anterior)
+    return anterior.items.filter((i) => i.fijo).map((i) => ({ ...i, adelantos: undefined }));
   return GASTOS_FIJOS.map((g) => ({ ...g, monto: 0, fijo: true }));
 }
 
@@ -76,6 +78,9 @@ export interface DatosReporte {
   compras: Compra[];
   proveedores: Proveedor[];
   gastos: GastosMes[];
+  /** Lo que Paola anotó en el cuadre como entrado por fuera del sistema, por día (AAAA-MM-DD). */
+  /** Lo que sobró en cada cuadre de caja (ingresos fuera del sistema). */
+  externos?: { dia: string; monto: number }[];
 }
 
 const unidades = (p: Producto | undefined, presentacion: Presentacion, cantidad: number) =>
@@ -278,6 +283,7 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
   // 3. Pendientes: cuentan cuando se pagan (lo que se cobró este mes).
   const cargoPorId = new Map(d.cargos.map((c) => [c.id, c]));
   let cobradoLibre = 0;
+  let cobradoPendientes = 0;
   for (const cobro of cobrosDeCargos(d.cargos, d.pagos)) {
     if (!enMes(cobro.fecha)) continue;
     const c = cargoPorId.get(cobro.cargoId)!;
@@ -288,6 +294,7 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
       continue;
     }
     if (!mio(p)) continue;
+    cobradoPendientes += cobro.monto;
     sumarLinea(p.categoria, cobro.monto);
     const proporcion = cobro.monto / totalCargo(c);
     const costo = d.costosCargo[c.id] ?? p.costo;
@@ -321,7 +328,11 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
   };
 
   // 5. Gastos: los anotados más los insumos de uso interno (automático, a costo).
-  const items = gastosDelMes(d.gastos, dueno, mes);
+  const items = gastosDelMes(d.gastos, dueno, mes).map((i) => {
+    const adelantos = i.adelantos ?? [];
+    const adelantado = centavos(adelantos.reduce((t, x) => t + x.monto, 0));
+    return { ...i, adelantos, adelantado, pendiente: centavos(i.monto - adelantado) };
+  });
   const insumos = centavos(
     d.movimientos
       .filter((m) => m.tipo === "consumo_interno" && enMes(m.fecha))
@@ -397,7 +408,21 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
     costoVendido,
     gananciaProductos,
     lineasSinCosto,
-    gastos: { items, insumos, total: totalGastos },
+    gastos: {
+      items,
+      insumos,
+      total: totalGastos,
+      adelantado: centavos(items.reduce((t, i) => t + i.adelantado, 0)),
+      pendiente: centavos(items.reduce((t, i) => t + i.pendiente, 0)),
+    },
+    cobradoPendientes: centavos(cobradoPendientes + cobradoLibre),
+    ...(dueno === "paola" && {
+      externos: {
+        total: centavos(
+          (d.externos ?? []).filter((x) => x.dia.startsWith(mes)).reduce((t, x) => t + x.monto, 0),
+        ),
+      },
+    }),
     gananciaNeta,
     anterior: { ingresos: 0, gananciaNeta: 0 },
     top: [...top.values()].sort((x, y) => y.cantidad - x.cantidad || y.monto - x.monto).slice(0, 5),

@@ -1,0 +1,430 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import {
+  CalendarDays,
+  CheckCircle2,
+  DoorOpen,
+  LoaderCircle,
+  Pencil,
+  Save,
+  Wallet,
+  X,
+} from "lucide-react";
+import {
+  Button,
+  buttonClasses,
+  Field,
+  Input,
+  KpiCard,
+  Switch,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+  useToast,
+} from "@/components/ui";
+import { Fila, Seccion, Vacio } from "@/components/reportes/Seccion";
+import { useErrorApi } from "@/hooks/useErrorApi";
+import { formatFecha, formatFechaHora } from "@/lib/fechas";
+import { formatQ } from "@/lib/format";
+import { ErrorApi, pedirApi } from "@/lib/http";
+import { estadoCuadre } from "@/lib/reglas/caja";
+import { centavos } from "@/lib/reglas/dinero";
+import { cuadreSchema } from "@/schemas/caja.schema";
+import type { DiaCaja, EmpleadoCaja, SalidaCaja } from "@/types/caja";
+
+const soloDinero = (v: string) => v.replace(/[^0-9.]/g, "");
+
+const CLASE_ESTADO = {
+  exacto: "text-stock-ok-text",
+  favor: "text-stock-ok-text",
+  faltante: "text-stock-out",
+} as const;
+
+/** Clave estable para salidas iguales del mismo día (no traen id). */
+function conClave(salidas: SalidaCaja[]) {
+  const vistas = new Map<string, number>();
+  return salidas.map((x) => {
+    const base = `${x.concepto}|${x.registradoPor}|${x.monto}`;
+    const n = (vistas.get(base) ?? 0) + 1;
+    vistas.set(base, n);
+    return { ...x, clave: `${base}|${n}` };
+  });
+}
+
+/**
+ * Cuadre de caja del día (solo Paola). El sistema muestra lo que registró; Paola dice con cuánto
+ * abrió, cuánto recaudó en caja y con cuánto abrirá mañana. Lo que sobra son ingresos fuera del
+ * sistema (impresiones, copias, internet…).
+ */
+export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string }>) {
+  const router = useRouter();
+  const s = d.sistema;
+  const estado = d.cuadre ? estadoCuadre(d.cuadre.diferencia) : undefined;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <label htmlFor="dia-caja" className="text-small font-medium text-ink">
+            Día
+          </label>
+          <Input
+            id="dia-caja"
+            type="date"
+            max={hoy}
+            value={d.dia}
+            onChange={(e) => e.target.value && router.push(`/paola/caja?dia=${e.target.value}`)}
+            className="w-44"
+          />
+        </div>
+        <Link
+          href={`/paola/caja/mes?mes=${d.dia.slice(0, 7)}`}
+          className={buttonClasses("outline")}
+        >
+          <CalendarDays /> Resumen del mes
+        </Link>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard
+          label="Registrado en el sistema"
+          value={formatQ(s.total)}
+          detail={`${d.porEmpleado.length} empleado${d.porEmpleado.length === 1 ? "" : "s"}`}
+          icon={<Wallet />}
+        />
+        <KpiCard
+          label="Abrió caja con"
+          value={formatQ(d.cuadre?.fondo ?? d.fondoSugerido)}
+          detail={d.cuadre ? "Lo que escribió Paola" : "Lo que dejó dicho ayer"}
+          icon={<DoorOpen />}
+        />
+        <KpiCard
+          label="Salidas de caja"
+          value={formatQ(d.totalSalidas)}
+          detail="Adelantos de gastos"
+          icon={<X />}
+        />
+        <KpiCard
+          label="Cuadre"
+          value={estado ? estado.titulo : "Sin cuadrar"}
+          detail={estado ? estado.detalle : formatFecha(d.dia)}
+          icon={<CheckCircle2 />}
+          danger={estado?.tipo === "faltante"}
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Seccion titulo="Lo que registró el sistema" detalle={formatFecha(d.dia)}>
+          <div role="group" aria-label="Registrado en el sistema" className="pb-2">
+            <Fila etiqueta="Ventas de Librería y Varios" valor={formatQ(s.ventasPaola)} />
+            <Fila etiqueta="Ventas de Tecnología" valor={formatQ(s.ventasOscar)} />
+            <Fila etiqueta="Trámites" valor={formatQ(s.tramites)} />
+            <Fila etiqueta="Servicios técnicos entregados" valor={formatQ(s.servicios)} />
+            <Fila etiqueta="Abonos de Pendientes" valor={formatQ(s.abonos)} />
+            <Fila etiqueta="Diferencias de devoluciones" valor={formatQ(s.devoluciones)} />
+            <Fila fuerte etiqueta="Total registrado" valor={formatQ(s.total)} />
+          </div>
+        </Seccion>
+
+        <Seccion titulo="Por empleado" detalle="Cuánto movió cada uno">
+          {d.porEmpleado.length === 0 ? (
+            <Vacio>Sin movimientos registrados este día.</Vacio>
+          ) : (
+            <Table aria-label="Por empleado">
+              <THead>
+                <tr>
+                  <Th>Empleado</Th>
+                  <Th numeric>Ventas</Th>
+                  <Th numeric>Trámites</Th>
+                  <Th numeric>Abonos</Th>
+                  <Th numeric>Total</Th>
+                </tr>
+              </THead>
+              <TBody>
+                {d.porEmpleado.map((e) => (
+                  <Tr key={e.nombre}>
+                    <Td>{e.nombre}</Td>
+                    <Td numeric>{formatQ(e.ventas)}</Td>
+                    <Td numeric>{formatQ(e.tramites)}</Td>
+                    <Td numeric>{formatQ(e.abonos)}</Td>
+                    <Td numeric className="font-semibold">
+                      {formatQ(e.total)}
+                    </Td>
+                  </Tr>
+                ))}
+                <FilaTotal empleados={d.porEmpleado} />
+              </TBody>
+            </Table>
+          )}
+        </Seccion>
+      </div>
+
+      <CerrarCaja key={d.dia} dia={d} />
+    </div>
+  );
+}
+
+/** Suma de todos los empleados (igual al total registrado en el sistema). */
+export function FilaTotal({ empleados }: Readonly<{ empleados: EmpleadoCaja[] }>) {
+  const suma = (f: (e: EmpleadoCaja) => number) =>
+    formatQ(centavos(empleados.reduce((t, e) => t + f(e), 0)));
+  return (
+    <Tr className="bg-gray-100 font-semibold">
+      <Td>Total</Td>
+      <Td numeric>{suma((e) => e.ventas)}</Td>
+      <Td numeric>{suma((e) => e.tramites)}</Td>
+      <Td numeric>{suma((e) => e.abonos)}</Td>
+      <Td numeric>{suma((e) => e.total)}</Td>
+    </Tr>
+  );
+}
+
+/** El cierre: con cuánto abrió, cuánto recaudó, la diferencia y con cuánto abrirá mañana. */
+function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
+  const router = useRouter();
+  const toast = useToast();
+  const manejarError = useErrorApi();
+  const c = d.cuadre;
+  const [fondo, setFondo] = useState(String(c?.fondo ?? d.fondoSugerido));
+  const [contado, setContado] = useState(c ? String(c.contado) : "");
+  const [hubo, setHubo] = useState(!!c?.transferencias);
+  const [transferencias, setTransferencias] = useState(
+    c?.transferencias ? String(c.transferencias) : "",
+  );
+  const [manana, setManana] = useState(
+    c?.aperturaManana === undefined ? "" : String(c.aperturaManana),
+  );
+  const [nota, setNota] = useState(c?.nota ?? "");
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [guardando, setGuardando] = useState(false);
+  // Ya guardado: queda bloqueado hasta que toque "Editar cuadre".
+  const [editando, setEditando] = useState(!c);
+
+  function cancelar() {
+    if (!c) return;
+    setFondo(String(c.fondo));
+    setContado(String(c.contado));
+    setHubo(!!c.transferencias);
+    setTransferencias(c.transferencias ? String(c.transferencias) : "");
+    setManana(c.aperturaManana === undefined ? "" : String(c.aperturaManana));
+    setNota(c.nota ?? "");
+    setErrores({});
+    setEditando(false);
+  }
+
+  const abrio = Number(fondo) || 0;
+  const t = hubo ? Number(transferencias) || 0 : 0;
+  const recaudado = contado === "" ? undefined : Number(contado) || 0;
+  const movimiento = recaudado === undefined ? undefined : centavos(recaudado - abrio);
+  // Lo que entró = lo que quedó de más en la caja + lo que salió para adelantos + transferencias.
+  const entro = movimiento === undefined ? undefined : centavos(movimiento + d.totalSalidas + t);
+  const diferencia = entro === undefined ? undefined : centavos(entro - d.sistema.total);
+  const estado = diferencia === undefined ? undefined : estadoCuadre(diferencia);
+  const retirar =
+    recaudado === undefined || manana === ""
+      ? undefined
+      : centavos(recaudado - (Number(manana) || 0));
+
+  async function guardar(e: FormEvent) {
+    e.preventDefault();
+    const r = cuadreSchema.safeParse({
+      fondo: fondo || 0,
+      contado,
+      transferencias: hubo ? transferencias || 0 : 0,
+      aperturaManana: manana === "" ? undefined : manana,
+      nota: nota || undefined,
+    });
+    if (!r.success) {
+      setErrores(
+        Object.fromEntries(r.error.issues.map((i) => [String(i.path[0] ?? "contado"), i.message])),
+      );
+      return;
+    }
+    setGuardando(true);
+    try {
+      await pedirApi("POST", `/api/caja/dias/${d.dia}/cuadre`, r.data);
+      toast("Cuadre guardado", "success");
+      setEditando(false);
+      router.refresh();
+    } catch (err) {
+      if (err instanceof ErrorApi && (err.status === 400 || err.status === 409))
+        setErrores({ contado: err.message });
+      else manejarError(err);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const campo = (
+    etiqueta: string,
+    nombre: string,
+    valor: string,
+    cambiar: (v: string) => void,
+    ayuda?: string,
+  ) => (
+    <Field label={etiqueta} error={errores[nombre]} hint={ayuda}>
+      {(id, desc) => (
+        <Input
+          id={id}
+          aria-describedby={desc}
+          inputMode="decimal"
+          placeholder="0.00"
+          disabled={!editando}
+          value={valor}
+          onChange={(e) => {
+            cambiar(soloDinero(e.target.value));
+            setErrores({});
+          }}
+        />
+      )}
+    </Field>
+  );
+
+  return (
+    <form onSubmit={guardar} noValidate className="grid gap-4 lg:grid-cols-2">
+      <Seccion
+        titulo="Cerrar la caja"
+        detalle={
+          c
+            ? `Cuadrado por ${c.por} el ${formatFechaHora(c.fecha)}`
+            : "Escribe con cuánto abriste y cuánto recaudaron"
+        }
+      >
+        <div className="flex flex-col gap-4 px-5 pt-1 pb-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {campo("¿Con cuánto abriste caja hoy? (Q)", "fondo", fondo, setFondo)}
+            {campo("¿Cuánto recaudaron en caja hoy? (Q)", "contado", contado, setContado)}
+          </div>
+          <Switch
+            label="¿Hubo pagos por transferencia hoy?"
+            checked={hubo}
+            onChange={setHubo}
+            disabled={!editando}
+          />
+          {hubo &&
+            campo(
+              "Total que entró por transferencia (Q)",
+              "transferencias",
+              transferencias,
+              setTransferencias,
+            )}
+          {campo(
+            "¿Con cuánto abrirás caja mañana? (Q)",
+            "aperturaManana",
+            manana,
+            setManana,
+            "Mañana ya saldrá escrito",
+          )}
+          <Field label="Nota (opcional)" error={errores.nota}>
+            {(id, desc) => (
+              <Input
+                id={id}
+                aria-describedby={desc}
+                maxLength={300}
+                disabled={!editando}
+                placeholder="Ej. faltó cambio de un billete de Q 100"
+                value={nota}
+                onChange={(e) => setNota(e.target.value)}
+              />
+            )}
+          </Field>
+          {editando ? (
+            <div key="editando" className="flex justify-end gap-2">
+              {c && (
+                <Button type="button" variant="secondary" onClick={cancelar} disabled={guardando}>
+                  Cancelar
+                </Button>
+              )}
+              <Button type="submit" disabled={guardando}>
+                {guardando ? <LoaderCircle className="animate-spin" /> : <Save />}
+                Guardar cuadre
+              </Button>
+            </div>
+          ) : (
+            <div
+              key="guardado"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-stock-ok-bg px-3 py-2"
+            >
+              <span className="flex items-center gap-2 text-small font-medium text-stock-ok-text">
+                <CheckCircle2 className="size-4" /> Cuadre guardado
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  // Que el clic no envíe el formulario cuando aparece "Guardar cuadre".
+                  e.preventDefault();
+                  setEditando(true);
+                }}
+              >
+                <Pencil /> Editar cuadre
+              </Button>
+            </div>
+          )}
+        </div>
+      </Seccion>
+
+      <Seccion titulo="Movimiento del día" detalle="El sistema hace la cuenta">
+        <div role="group" aria-label="Movimiento del día" className="pb-2">
+          <Fila
+            etiqueta="Recaudado en caja"
+            valor={recaudado === undefined ? "—" : formatQ(recaudado)}
+          />
+          <Fila etiqueta="− Con lo que abrió" valor={formatQ(abrio)} />
+          <Fila
+            fuerte
+            etiqueta="Movimiento del día"
+            valor={movimiento === undefined ? "—" : formatQ(movimiento)}
+          />
+          {conClave(d.salidas).map((x) => (
+            <Fila
+              key={x.clave}
+              etiqueta={`+ ${x.concepto}`}
+              nota="Salió de la caja"
+              valor={formatQ(x.monto)}
+            />
+          ))}
+          {t > 0 && (
+            <Fila
+              etiqueta="+ Pagos por transferencia"
+              nota="No entraron a la caja"
+              valor={formatQ(t)}
+            />
+          )}
+          {(d.salidas.length > 0 || t > 0) && (
+            <Fila
+              fuerte
+              etiqueta="Total que entró en el día"
+              valor={entro === undefined ? "—" : formatQ(entro)}
+            />
+          )}
+          <Fila etiqueta="− Registrado en el sistema" valor={formatQ(d.sistema.total)} />
+        </div>
+        <div className="mx-5 mb-4 rounded-sm border border-gray-200 px-4 py-3">
+          {estado ? (
+            <output className={`block text-body font-semibold ${CLASE_ESTADO[estado.tipo]}`}>
+              {estado.titulo}
+              <span className="block text-small font-normal text-ink-muted">{estado.detalle}</span>
+            </output>
+          ) : (
+            <p className="text-small text-ink-muted">
+              Escribe cuánto recaudaron para ver la diferencia.
+            </p>
+          )}
+          {retirar !== undefined && retirar >= 0 && (
+            <p className="mt-2 flex justify-between border-t border-gray-200 pt-2 text-body">
+              <span>Puedes retirar</span>
+              <span className="font-semibold tabular">{formatQ(retirar)}</span>
+            </p>
+          )}
+        </div>
+      </Seccion>
+    </form>
+  );
+}

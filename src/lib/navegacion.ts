@@ -1,5 +1,6 @@
 import {
   AlarmClock,
+  Calculator,
   BarChart3,
   Bell,
   BookOpen,
@@ -136,6 +137,7 @@ export const MENU: Record<Rol, GrupoMenu[]> = {
       titulo: "OTROS",
       items: [
         { label: "Pendientes", icon: Clock, href: "/paola/pendientes" },
+        { label: "Cuadre de caja", icon: Calculator, href: "/paola/caja" },
         { label: "Devoluciones", icon: Undo2, href: "/paola/devoluciones" },
         { label: "Clientes frecuentes", icon: Contact, href: "/paola/clientes" },
         { label: "Reportes mensuales", icon: BarChart3, href: "/paola/reportes" },

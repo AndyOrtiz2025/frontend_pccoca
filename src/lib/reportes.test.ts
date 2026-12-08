@@ -216,7 +216,17 @@ describe("ventas y ganancia", () => {
       ],
     });
     const r = armarReporte(d, "paola", NOV);
-    expect(r.gastos.items).toEqual([{ id: "fijo-luz", nombre: "Luz", monto: 300, fijo: true }]);
+    expect(r.gastos.items).toEqual([
+      {
+        id: "fijo-luz",
+        nombre: "Luz",
+        monto: 300,
+        fijo: true,
+        adelantos: [],
+        adelantado: 0,
+        pendiente: 300,
+      },
+    ]);
     expect(r.gastos.insumos).toBe(12);
     expect(r.gastos.total).toBe(312);
     expect(r.gananciaNeta).toBe(500 - 300 - 312);

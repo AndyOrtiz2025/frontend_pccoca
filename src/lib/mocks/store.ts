@@ -31,6 +31,7 @@ import { MODULOS_TRAMITE_DEMO, TRAMITES_DEMO } from "./tramites";
 import { formatoNumeroComprobante } from "@/lib/comprobante";
 import { ventasDemo, ventasHistorialDemo, type VentaDemo } from "./ventas";
 import type { GastosMes } from "@/types/reporte";
+import type { CuadreGuardado } from "@/types/caja";
 
 /** Movimiento que no es venta: consumo interno o merma (secciones 11.4 y 11.7). */
 export interface MovimientoRegistrado {
@@ -108,6 +109,8 @@ interface Almacen {
    * cerradas) o "pedir" (ya no hay cajas en bodega). Clave `${tipo}:${productoId}` → desde cuándo.
    */
   avisosCaja: Record<string, string>;
+  /** Cuadre de caja de Paola: lo que entró por fuera del sistema y lo que contó cada día. */
+  caja: { cuadres: Record<string, CuadreGuardado> };
   /** Precios programados que ya entraron solos (para avisar a Paola u Oscar). */
   preciosAplicados: {
     productoId: string;
@@ -188,6 +191,7 @@ export function almacen(): Almacen {
     notificacionesEliminadas: {},
     agotadoDesde: {},
     avisosCaja: {},
+    caja: { cuadres: {} },
     preciosAplicados: [],
     usuarios: structuredClone(USUARIOS_DEMO),
     usuariosEliminados: [],
