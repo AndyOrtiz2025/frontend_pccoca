@@ -52,7 +52,7 @@ test.describe("Cuadre de caja", () => {
     await page.getByLabel("¿Con cuánto abrirás caja mañana? (Q)").fill("150");
     await expect(page.getByText("Puedes retirar")).toBeVisible();
     await page.getByRole("button", { name: "Guardar cuadre" }).click();
-    await expect(page.getByText(/Cuadrado por Paola/)).toBeVisible();
+    await expect(page.getByText(/Lo cuadraste el/)).toBeVisible();
     // Guardado: queda bloqueado hasta tocar "Editar cuadre".
     const recaudo = page.getByLabel("¿Cuánto recaudaron en caja hoy? (Q)");
     await expect(recaudo).toBeDisabled();

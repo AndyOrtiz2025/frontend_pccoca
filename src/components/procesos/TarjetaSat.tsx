@@ -101,7 +101,7 @@ export function TarjetaSatAdmin({
       </h3>
       <p className="mb-3 text-small text-ink-muted">
         {t
-          ? `La llenó ${t.por} el ${formatFechaHora(t.fecha)}, y el mostrador la descarga al entregar.`
+          ? `La llenaste el ${formatFechaHora(t.fecha)}, y el mostrador la descarga al entregar.`
           : "Llénala al terminar el trámite: se descarga para imprimir y se le entrega al cliente."}
       </p>
       {!t && p.estado === "listo" && (

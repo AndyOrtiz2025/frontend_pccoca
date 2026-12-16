@@ -41,7 +41,7 @@ test.describe("Trámites que Paola hace por su cuenta", () => {
     );
     await pa.getByLabel("¿Cuánto recaudaron en caja hoy? (Q)").fill("1");
     await expect(pa.getByRole("group", { name: "Movimiento del día" })).toContainText(
-      "+ Trámites de Paola por transferencia",
+      "+ Tus trámites pagados por transferencia",
     );
     await pa.context().close();
   });
@@ -49,7 +49,7 @@ test.describe("Trámites que Paola hace por su cuenta", () => {
   test("en el cierre de caja anota los que hizo y los puede quitar", async ({ page }) => {
     await entrar(page, "paola");
     await page.goto("/paola/caja");
-    const form = page.getByRole("form", { name: "Anotar trámite de Paola" });
+    const form = page.getByRole("form", { name: "Anotar trámite" });
     await form.getByLabel("¿Qué trámite fue?").fill("Declaración mensual IVA");
     await form.getByLabel("Costó (Q)").fill("50");
     await form.getByRole("button", { name: "Anotar" }).click();
@@ -60,7 +60,7 @@ test.describe("Trámites que Paola hace por su cuenta", () => {
     await form.getByRole("radio", { name: "Transferencia" }).click();
     await form.getByRole("button", { name: "Anotar" }).click();
 
-    const lista = page.getByRole("list", { name: "Trámites que hizo Paola" });
+    const lista = page.getByRole("list", { name: "Trámites que hiciste por tu cuenta" });
     await expect(lista).toContainText("Declaración mensual IVA");
     await expect(lista).toContainText("Pagó en el local");
     await expect(lista).toContainText("Transferencia");

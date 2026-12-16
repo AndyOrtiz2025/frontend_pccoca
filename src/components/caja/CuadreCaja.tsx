@@ -108,9 +108,9 @@ export function CuadreCaja({
           icon={<Wallet />}
         />
         <KpiCard
-          label="Abrió caja con"
+          label={d.cuadre ? "Abriste caja con" : "Abres caja con"}
           value={formatQ(d.cuadre?.fondo ?? d.fondoSugerido)}
-          detail={d.cuadre ? "Lo que escribió Paola" : "Lo que dejó dicho ayer"}
+          detail={d.cuadre ? "Lo que escribiste" : "Lo que dejaste para hoy"}
           icon={<DoorOpen />}
         />
         <KpiCard
@@ -288,14 +288,14 @@ function TramitesDePaola({
 
   return (
     <Seccion
-      titulo="Trámites que hizo Paola"
+      titulo="Trámites que hiciste por tu cuenta"
       detalle="Los que hiciste por tu cuenta y no registraste en el momento"
     >
       {d.dePaola.length === 0 ? (
         <Vacio>Ninguno anotado este día.</Vacio>
       ) : (
         <ul
-          aria-label="Trámites que hizo Paola"
+          aria-label="Trámites que hiciste por tu cuenta"
           className="divide-y divide-gray-200 border-t border-gray-200"
         >
           {d.dePaola.map((x) => (
@@ -330,7 +330,7 @@ function TramitesDePaola({
       <form
         onSubmit={agregar}
         noValidate
-        aria-label="Anotar trámite de Paola"
+        aria-label="Anotar trámite"
         className="flex flex-col gap-3 border-t border-gray-200 px-5 pt-3 pb-5"
       >
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px]">
@@ -454,7 +454,8 @@ function DeDondeSale({
   if (diferencia < 0) filas.push(["− Faltante", -diferencia]);
   if (d.totalSalidas > 0) filas.push(["− Salidas de caja (adelantos)", d.totalSalidas]);
   if (transferencias > 0) filas.push(["− Pagos por transferencia", transferencias]);
-  if (s.transferencias > 0) filas.push(["− Trámites de Paola por transferencia", s.transferencias]);
+  if (s.transferencias > 0)
+    filas.push(["− Tus trámites pagados por transferencia", s.transferencias]);
   return (
     <div
       role="group"
@@ -601,7 +602,7 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
         titulo="Cerrar la caja"
         detalle={
           c
-            ? `Cuadrado por ${c.por} el ${formatFechaHora(c.fecha)}`
+            ? `Lo cuadraste el ${formatFechaHora(c.fecha)}`
             : "Escribe con cuánto abriste y cuánto recaudaron"
         }
       >
@@ -686,7 +687,7 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
             etiqueta="Recaudado en caja"
             valor={recaudado === undefined ? "—" : formatQ(recaudado)}
           />
-          <Fila etiqueta="− Con lo que abrió" valor={formatQ(abrio)} />
+          <Fila etiqueta="− Con lo que abriste" valor={formatQ(abrio)} />
           <Fila
             fuerte
             etiqueta="Movimiento del día"
@@ -709,7 +710,7 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
           )}
           {tSistema > 0 && (
             <Fila
-              etiqueta="+ Trámites de Paola por transferencia"
+              etiqueta="+ Tus trámites pagados por transferencia"
               nota="No entraron a la caja"
               valor={formatQ(tSistema)}
             />
