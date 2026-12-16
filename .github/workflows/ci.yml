@@ -48,7 +48,7 @@ jobs:
       - run: npm run test:e2e
 
       # Si algo falla, el reporte (con capturas y la grabación de cada paso) se descarga desde la corrida.
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: reporte-e2e
