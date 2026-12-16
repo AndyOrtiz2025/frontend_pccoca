@@ -6,13 +6,16 @@ import type {
   MesCaja,
   SalidaCaja,
   SistemaCaja,
+  TramiteDePaola,
 } from "@/types/caja";
 import type { Devolucion } from "@/types/devolucion";
 import type { PagoCuenta } from "@/types/pendiente";
 import type { EnProceso } from "@/types/proceso";
 import type { Producto } from "@/types/producto";
 import type { Comprobante } from "@/types/movimiento";
+import type { Precio } from "@/types/tramite";
 import { cobradoDeLinea } from "./descuento";
+import { precioFijo } from "./procesos";
 import { formatQ } from "@/lib/format";
 import { centavos } from "./dinero";
 
@@ -30,6 +33,8 @@ export interface MovimientoCaja {
   empleado: string;
   tipo: TipoCaja;
   monto: number;
+  /** Parte pagada por transferencia (no está en la caja). */
+  transferido?: number;
 }
 
 export interface SalidaDelDia extends SalidaCaja {
@@ -83,7 +88,15 @@ function deEntregas(d: DatosCaja, enRango: EnRango): MovimientoCaja[] {
     const dia = p.entrega && p.cobro ? enRango(p.entrega.fecha) : undefined;
     if (!dia || !p.entrega || !p.cobro) return [];
     const tipo = p.tipo === "tramite" ? "tramites" : "servicios";
-    return [{ dia, empleado: p.entrega.entregadoPor, tipo, monto: p.cobro.total }];
+    return [
+      {
+        dia,
+        empleado: p.entrega.entregadoPor,
+        tipo,
+        monto: p.cobro.total,
+        ...(p.transferido && { transferido: p.transferido }),
+      },
+    ];
   });
 }
 
@@ -118,6 +131,7 @@ export function sistemaDe(movs: MovimientoCaja[]): SistemaCaja {
     abonos: deTipo(movs, "abonos"),
     devoluciones: deTipo(movs, "devoluciones"),
     total: suma(movs.map((m) => m.monto)),
+    transferencias: suma(movs.map((m) => m.transferido ?? 0)),
     cantidades: {
       ventasPaola: cuantos(movs, "ventasPaola"),
       ventasOscar: cuantos(movs, "ventasOscar"),
@@ -150,13 +164,35 @@ export function porEmpleado(movs: MovimientoCaja[]): EmpleadoCaja[] {
     .sort((x, y) => y.total - x.total);
 }
 
-/** Lo que debería haber en efectivo: con lo que abrió + lo registrado − salidas − transferencias. */
+/**
+ * Lo que debería haber en efectivo: con lo que abrió + lo registrado − salidas − transferencias
+ * (las que dice Paola y las que el sistema ya sabe, de sus trámites).
+ */
 export function esperadoEnCaja(
   fondo: number,
   dia: Pick<DiaCaja, "sistema" | "totalSalidas">,
   transferencias: number,
 ): number {
-  return centavos(fondo + dia.sistema.total - dia.totalSalidas - transferencias);
+  return centavos(
+    fondo + dia.sistema.total - dia.totalSalidas - transferencias - dia.sistema.transferencias,
+  );
+}
+
+/** Los trámites que Paola anotó ya entregados ese día (los que hizo por su cuenta). */
+export function tramitesDePaola(d: DatosCaja, dia: string): TramiteDePaola[] {
+  return d.procesos.flatMap((p): TramiteDePaola[] => {
+    if (p.tipo !== "tramite" || p.origen !== "paola" || !p.entrega || !p.cobro) return [];
+    if (p.entrega.fecha !== p.fechaIngreso || diaDeGuatemala(p.entrega.fecha) !== dia) return [];
+    return [
+      {
+        id: p.id,
+        nombre: p.tramiteNombre,
+        cliente: p.cliente.nombre,
+        monto: p.cobro.total,
+        medio: p.transferido ? "transferencia" : "caja",
+      },
+    ];
+  });
 }
 
 /** Cómo se nombra el resultado del cuadre (positivo: ingresos fuera del sistema). */
@@ -203,6 +239,7 @@ export function armarDia(d: DatosCaja, dia: string): DiaCaja {
     salidas,
     totalSalidas: suma(salidas.map((x) => x.monto)),
     fondoSugerido: fondoSugerido(d.cuadres, dia),
+    dePaola: tramitesDePaola(d, dia),
     ...(d.cuadres[dia] && { cuadre: d.cuadres[dia] }),
   };
 }
@@ -225,12 +262,14 @@ export function armarMes(d: DatosCaja, mes: string, hoy: string): MesCaja {
     .map((dia) => {
       const c = d.cuadres[dia];
       const sale = suma(salidas.filter((x) => x.dia === dia).map((x) => x.monto));
+      const delDia = movs.filter((m) => m.dia === dia);
+      const porTransferencia = suma(delDia.map((m) => m.transferido ?? 0));
       return {
         dia,
-        sistema: suma(movs.filter((m) => m.dia === dia).map((m) => m.monto)),
+        sistema: suma(delDia.map((m) => m.monto)),
         salidas: sale,
         ...(c && {
-          entro: centavos(c.contado - c.fondo + c.transferencias + sale),
+          entro: centavos(c.contado - c.fondo + c.transferencias + porTransferencia + sale),
           diferencia: c.diferencia,
         }),
         cuadrado: !!c,
@@ -259,4 +298,36 @@ export function armarMes(d: DatosCaja, mes: string, hoy: string): MesCaja {
     diasSinCuadre: lista.filter((x) => !x.cuadrado).length,
     porEmpleado: porEmpleado(movs),
   };
+}
+
+/** Trámite del catálogo para elegir rápido ("SAT · NIT por primera vez") con su precio fijo. */
+export interface OpcionTramite {
+  id: string;
+  nombre: string;
+  precio?: number;
+}
+
+/** Los trámites activos del catálogo con el nombre que se guarda ("Módulo · Trámite"). */
+export function opcionesCatalogo(
+  modulos: { id: string; nombre: string }[],
+  tramites: { id: string; moduloId: string; nombre: string; precio: Precio; activo?: boolean }[],
+): OpcionTramite[] {
+  const modulo = new Map(modulos.map((m) => [m.id, m.nombre]));
+  return tramites
+    .filter((t) => t.activo !== false)
+    .map((t) => {
+      const precio = precioFijo(t.precio);
+      return {
+        id: t.id,
+        nombre: `${modulo.get(t.moduloId) ?? "Otros"} · ${t.nombre}`,
+        ...(precio !== undefined && { precio }),
+      };
+    })
+    .sort((x, y) => x.nombre.localeCompare(y.nombre));
+}
+
+/** El id del catálogo si el texto es justo el nombre de un trámite (sin importar mayúsculas). */
+export function delCatalogo(opciones: OpcionTramite[], texto: string): OpcionTramite | undefined {
+  const t = texto.trim().toLowerCase();
+  return opciones.find((o) => o.nombre.toLowerCase() === t);
 }

@@ -14,3 +14,5 @@ const funcion = conectar(mock, backend);
 export const cuadrarCaja = funcion("cuadrarCaja");
 export const obtenerDiaCaja = funcion("obtenerDiaCaja");
 export const obtenerMesCaja = funcion("obtenerMesCaja");
+export const crearTramitePaola = funcion("crearTramitePaola");
+export const quitarTramitePaola = funcion("quitarTramitePaola");

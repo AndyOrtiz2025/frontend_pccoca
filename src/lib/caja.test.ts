@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { cuadrarCaja, obtenerDiaCaja, obtenerMesCaja } from "@/lib/datos/mock/api-caja";
+import {
+  crearTramitePaola,
+  cuadrarCaja,
+  obtenerDiaCaja,
+  obtenerMesCaja,
+  quitarTramitePaola,
+} from "@/lib/datos/mock/api-caja";
+import { marcarEntregado, obtenerProcesos } from "@/lib/datos/mock/api";
 import {
   agregarAdelanto,
   editarGasto,
@@ -9,6 +16,7 @@ import {
 import { avisoCuadreMensual } from "@/lib/datos/mock/notificaciones";
 import { SinPermisoError } from "@/lib/errores";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
+import { centavos } from "./reglas/dinero";
 import {
   armarDia,
   armarMes,
@@ -17,7 +25,7 @@ import {
   fondoSugerido,
   type DatosCaja,
 } from "./reglas/caja";
-import { adelantoSchema, cuadreSchema } from "@/schemas/caja.schema";
+import { adelantoSchema, cuadreSchema, tramitePaolaSchema } from "@/schemas/caja.schema";
 import type { Comprobante } from "@/types/movimiento";
 import type { PagoCuenta } from "@/types/pendiente";
 import type { Producto } from "@/types/producto";
@@ -110,6 +118,7 @@ describe("cuadre de caja (reglas)", () => {
       abonos: 40,
       devoluciones: 5,
       total: 455,
+      transferencias: 0,
       cantidades: {
         ventasPaola: 2,
         ventasOscar: 1,
@@ -334,6 +343,91 @@ describe("cuadre de caja (datos)", () => {
     expect(r.cobradoPendientes).toBeGreaterThanOrEqual(0);
     expect(r.externos?.total).toBe(12);
     expect((await obtenerReporte("oscar", "2026-11", ahora)).externos).toBeUndefined();
+  });
+});
+
+describe("trámites que Paola hace por su cuenta", () => {
+  const ahora = new Date(enDia(DIA, "22:00"));
+
+  it("en el cierre: cuentan en la caja y lo de transferencia no se espera en efectivo", async () => {
+    await crearTramitePaola(
+      "paola",
+      "Paola",
+      { nombre: "Constancia de RTU", monto: 50, modo: "entregado", medio: "caja" },
+      ahora,
+    );
+    await crearTramitePaola(
+      "paola",
+      "Paola",
+      {
+        cliente: { nombre: "Rosa Pérez" },
+        nombre: "Declaración mensual",
+        monto: 30,
+        modo: "entregado",
+        medio: "transferencia",
+        dia: DIA,
+      },
+      ahora,
+    );
+    const d = await obtenerDiaCaja("paola", DIA, ahora);
+    expect(d.dePaola.map((x) => [x.cliente, x.medio])).toEqual([
+      ["Sin nombre", "caja"],
+      ["Rosa Pérez", "transferencia"],
+    ]);
+    expect(d.sistema.transferencias).toBe(30);
+    expect(d.sistema.cantidades.tramites).toBeGreaterThanOrEqual(2);
+    // Lo pagado por transferencia no está en la caja.
+    expect(esperadoEnCaja(0, d, 0)).toBe(centavos(d.sistema.total - 30 - d.totalSalidas));
+    // Quitar el que se anotó por error.
+    await quitarTramitePaola("paola", "Paola", d.dePaola[0]!.id);
+    expect((await obtenerDiaCaja("paola", DIA, ahora)).dePaola).toHaveLength(1);
+  });
+
+  it("para el mostrador: queda Listo con lo que falta cobrar y cuenta al entregarse", async () => {
+    const p = await crearTramitePaola(
+      "paola",
+      "Paola",
+      {
+        nombre: "Inscripción RTU",
+        monto: 100,
+        modo: "mostrador",
+        anticipo: 20,
+        medioAnticipo: "transferencia",
+      },
+      ahora,
+    );
+    expect(p).toMatchObject({ estado: "listo", cobro: { total: 100, anticipo: 20 } });
+    expect((await obtenerProcesos("empleado")).some((x) => x.id === p.id)).toBe(true);
+    await expect(quitarTramitePaola("paola", "Paola", p.id)).rejects.toThrow(/ya entregados/);
+    await marcarEntregado(p.id, "Carlos", new Date(ahora.getTime() + 60_000));
+    const d = await obtenerDiaCaja("paola", DIA, ahora);
+    expect(d.sistema.transferencias).toBe(20);
+    expect(d.dePaola).toEqual([]);
+  });
+
+  it("solo Paola, nunca un día futuro y valida lo que escribe", async () => {
+    const datos = { nombre: "RTU", monto: 5, modo: "entregado" as const, medio: "caja" as const };
+    await expect(crearTramitePaola("oscar", "Oscar", datos, ahora)).rejects.toBeInstanceOf(
+      SinPermisoError,
+    );
+    await expect(
+      crearTramitePaola("paola", "Paola", { ...datos, dia: "2026-11-21" }, ahora),
+    ).rejects.toThrow(/todavía no llega/);
+    const errores = (v: unknown) =>
+      tramitePaolaSchema.safeParse(v).error?.issues.map((i) => i.message) ?? [];
+    expect(errores({ monto: 5, modo: "entregado", medio: "caja" })).toContain(
+      "Escribe qué trámite fue",
+    );
+    expect(errores({ nombre: "RTU", monto: 5, modo: "entregado" })).toContain(
+      "Elige si pagó en el local o por transferencia",
+    );
+    expect(
+      errores({ nombre: "RTU", monto: 5, modo: "mostrador", anticipo: 6, medioAnticipo: "caja" }),
+    ).toContain("Lo que ya pagó no puede ser más que el total");
+    expect(errores({ nombre: "RTU", monto: 5, modo: "mostrador", anticipo: 2 })).toContain(
+      "Elige cómo pagó lo que ya dejó",
+    );
+    expect(errores({ nombre: "RTU", monto: 5, modo: "mostrador", anticipo: "" })).toEqual([]);
   });
 });
 
