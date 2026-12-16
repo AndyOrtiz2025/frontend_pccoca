@@ -48,7 +48,9 @@ export async function POST(request: NextRequest) {
   // Datos de prueba: no hay correo, el enlace se muestra en la terminal.
   const token = await solicitarRestablecer(datos.data.correo);
   if (token) {
-    const enlace = `${request.nextUrl.origin}/restablecer?token=${token}`;
+    // Sin saltos de línea: el origen viene de la petición y no debe poder inventar renglones en el log.
+    const origen = request.nextUrl.origin.replaceAll(/[\r\n]/g, "");
+    const enlace = `${origen}/restablecer?token=${encodeURIComponent(token)}`;
     // Sin backend no hay correo: el enlace se muestra en la terminal de `npm run dev`.
     if (process.env.NODE_ENV !== "production") {
       console.info(
