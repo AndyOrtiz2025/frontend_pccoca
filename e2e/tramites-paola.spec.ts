@@ -76,6 +76,52 @@ test.describe("Trámites que Paola hace por su cuenta", () => {
     await expect(lista).toContainText("Q 50.00");
   });
 
+  test("pagará después: el mostrador entrega y lo que falta queda en Pendientes", async ({
+    page,
+    browser,
+  }) => {
+    const pa = await (
+      await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    ).newPage();
+    await entrar(pa, "paola");
+    await pa.goto("/paola/tramites/en-proceso");
+    await pa.getByRole("button", { name: "Nuevo trámite" }).click();
+    const d = pa.getByRole("dialog");
+    await d.getByLabel("¿Qué trámite fue?").fill("Actualización de datos RTU");
+    await d.getByLabel("Total (Q)").fill("100");
+    await d.getByLabel("Cliente (opcional)").fill("Mario Gómez");
+    await d.getByLabel(/El cliente pagará después/).check();
+    await d.getByRole("button", { name: "Guardar" }).click();
+    await expect(pa.getByText("Listo para que el mostrador lo entregue")).toBeVisible();
+    await pa.context().close();
+
+    await entrar(page, "empleado");
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Mario Gómez" })
+      .getByRole("button", { name: "Entregar" })
+      .click();
+    const conf = page.getByRole("dialog");
+    await conf.getByRole("radio", { name: "Pagará después" }).click();
+    await expect(conf.getByLabel("Cliente en Pendientes")).toHaveValue("Mario Gómez");
+    await conf.getByLabel("¿Cuánto paga ahora? (Q)").fill("100");
+    await conf.getByRole("button", { name: "Sí, marcar entregado" }).click();
+    await expect(conf.getByRole("alert")).toContainText("elige Pagó todo");
+    await conf.getByLabel("¿Cuánto paga ahora? (Q)").fill("40");
+    await expect(conf).toContainText("Quedan Q 60.00 en Pendientes");
+    await conf.getByRole("button", { name: "Sí, marcar entregado" }).click();
+    await expect(page.getByText("Q 60.00 quedaron en Pendientes")).toBeVisible();
+
+    // Queda en su cuenta de Pendientes (nueva, con su nombre).
+    await page.goto("/empleado/pendientes");
+    await page
+      .getByRole("link", { name: /Mario Gómez/ })
+      .first()
+      .click();
+    await expect(page.getByText("Trámite: Actualización de datos RTU").first()).toBeVisible();
+    await expect(page.getByText("Q 60.00").first()).toBeVisible();
+  });
+
   test("solo Paola registra trámites por su cuenta", async ({ page }) => {
     await entrar(page, "empleado");
     const r = await pedir(page, "POST", "/api/tramites-de-paola", {

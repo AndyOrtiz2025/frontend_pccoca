@@ -93,7 +93,8 @@ function deEntregas(d: DatosCaja, enRango: EnRango): MovimientoCaja[] {
         dia,
         empleado: p.entrega.entregadoPor,
         tipo,
-        monto: p.cobro.total,
+        // Lo que quedó debiendo se cargó a Pendientes: entra como abono cuando lo pague.
+        monto: centavos(p.cobro.total - (p.fiado ?? 0)),
         ...(p.transferido && { transferido: p.transferido }),
       },
     ];

@@ -167,9 +167,10 @@ export function resumenDelDia(dueno: Dueno, dia: string): ResumenDia {
           p.tipo === "tramite"
             ? p.tramiteNombre
             : [p.equipo, p.marcaModelo].filter(Boolean).join(" ") || "Servicio técnico",
-        cobrado: p.cobro?.total ?? 0,
+        cobrado: centavos((p.cobro?.total ?? 0) - (p.fiado ?? 0)),
         entregadoPor: p.entrega!.entregadoPor,
         fecha: p.entrega!.fecha,
+        ...(p.fiado && { fiado: p.fiado }),
       })),
   };
 }

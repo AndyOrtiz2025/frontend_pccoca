@@ -86,8 +86,16 @@ export const editarNotaProceso: Contrato<typeof Mock.editarNotaProceso> = (
     cuerpo: { texto },
   });
 
-export const marcarEntregado: Contrato<typeof Mock.marcarEntregado> = async (procesoId) => {
-  await llamarBackend<void>(`${proceso(procesoId)}/entregar`, { metodo: "POST" });
+export const marcarEntregado: Contrato<typeof Mock.marcarEntregado> = async (
+  procesoId,
+  _usuario,
+  _ahora,
+  pago,
+) => {
+  await llamarBackend<void>(`${proceso(procesoId)}/entregar`, {
+    metodo: "POST",
+    ...(pago && { cuerpo: pago }),
+  });
 };
 
 export const subirArchivosProceso: Contrato<typeof Mock.subirArchivosProceso> = (

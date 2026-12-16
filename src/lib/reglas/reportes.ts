@@ -284,9 +284,16 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
   const cargoPorId = new Map(d.cargos.map((c) => [c.id, c]));
   let cobradoLibre = 0;
   let cobradoPendientes = 0;
+  let deProcesos = 0;
+  const responsableDe = new Map(d.procesos.map((p) => [p.id, p.responsable]));
   for (const cobro of cobrosDeCargos(d.cargos, d.pagos)) {
     if (!enMes(cobro.fecha)) continue;
     const c = cargoPorId.get(cobro.cargoId)!;
+    // Lo que quedó debiendo de un trámite o servicio: cuenta como trámite o servicio de su dueño.
+    if (c.procesoId) {
+      if (responsableDe.get(c.procesoId) === dueno) deProcesos = centavos(deProcesos + cobro.monto);
+      continue;
+    }
     const p = c.productoId ? porId.get(c.productoId) : undefined;
     // Lo que no es de inventario (impresiones, servicios de mostrador) es de Paola.
     if (!p) {
@@ -324,7 +331,10 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
   const servicios = {
     etiqueta: dueno === "paola" ? "Trámites" : "Servicios técnicos",
     cantidad: entregados.length,
-    monto: centavos(entregados.reduce((t, p) => t + p.cobro!.total, 0)),
+    // Lo cobrado al entregar, más lo que pagaron este mes de lo que quedó en Pendientes.
+    monto: centavos(
+      entregados.reduce((t, p) => t + p.cobro!.total - (p.fiado ?? 0), 0) + deProcesos,
+    ),
   };
 
   // 5. Gastos: los anotados más los insumos de uso interno (automático, a costo).
@@ -415,7 +425,7 @@ export function armarReporte(d: DatosReporte, dueno: Dueno, mes: string): Report
       adelantado: centavos(items.reduce((t, i) => t + i.adelantado, 0)),
       pendiente: centavos(items.reduce((t, i) => t + i.pendiente, 0)),
     },
-    cobradoPendientes: centavos(cobradoPendientes + cobradoLibre),
+    cobradoPendientes: centavos(cobradoPendientes + cobradoLibre + deProcesos),
     ...(dueno === "paola" && {
       externos: {
         total: centavos(

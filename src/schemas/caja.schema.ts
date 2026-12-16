@@ -75,6 +75,8 @@ export const tramitePaolaSchema = z
     anticipo: dineroOpcional("Escribe cuánto pagó"),
     medioAnticipo: z.preprocess(vacioComoNada, z.enum(["caja", "transferencia"]).optional()),
     dia: diaSchema.optional(),
+    /** "Lo entrega el mostrador": avisarle que el cliente pagará después. */
+    pagaraDespues: z.boolean().optional(),
   })
   .superRefine((t, ctx) => {
     if (!t.tramiteId && (!t.nombre || t.nombre.length < 2))
@@ -101,3 +103,26 @@ export const tramitePaolaSchema = z
     }
   });
 export type TramitePaolaInput = z.infer<typeof tramitePaolaSchema>;
+
+/**
+ * Al entregar: pagó todo (sin cuerpo) o pagará después. Paga una parte (o nada) y lo que falta se
+ * carga a su cuenta de Pendientes (la que ya tiene con ese nombre o una nueva).
+ */
+export const entregaSchema = z.object({
+  pagaraDespues: z.literal(true),
+  pagaAhora: dineroOpcional("Escribe cuánto paga ahora"),
+  nuevaCuenta: z
+    .string({ error: "Escribe el cliente de Pendientes" })
+    .trim()
+    .min(2, "Escribe el cliente de Pendientes")
+    .max(100, "Máximo 100 caracteres"),
+  telefono: z.preprocess(
+    vacioComoNada,
+    z
+      .string()
+      .trim()
+      .regex(/^\d{4}-?\d{4}$/, "Teléfono de 8 dígitos (ej. 5412-8890)")
+      .optional(),
+  ),
+});
+export type EntregaInput = z.infer<typeof entregaSchema>;
