@@ -1,5 +1,6 @@
 import { BookOpen, Cpu, Gift } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { imagenSegura } from "@/lib/imagen";
 import type { Categoria } from "@/types/producto";
 
 const ICONO: Record<Categoria, typeof BookOpen> = {
@@ -20,9 +21,10 @@ export function ImagenProducto({
   imagenUrl?: string;
   className?: string;
 }) {
-  if (imagenUrl) {
-    // eslint-disable-next-line @next/next/no-img-element -- las imágenes vendrán del backend
-    return <img src={imagenUrl} alt={nombre} className={cn("object-cover", className)} />;
+  const src = imagenSegura(imagenUrl);
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element -- las imágenes vienen del backend
+    return <img src={src} alt={nombre} className={cn("object-cover", className)} />;
   }
   const Icono = ICONO[categoria];
   return (
