@@ -1,0 +1,77 @@
+name: Imagen Docker
+
+# Arma la imagen del frontend y prueba que arranca.
+# - En cada PR: solo la arma y la prueba (no publica nada).
+# - Al llegar algo a main: además la publica en GitHub Packages (ghcr.io), y el servidor la
+#   descarga con deploy/actualizar.sh (en el repo del backend).
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGEN: ghcr.io/andyortiz2025/pccoca-frontend
+
+jobs:
+  imagen:
+    name: Imagen Docker
+    runs-on: ubuntu-latest
+    # Solo este trabajo puede publicar en GitHub Packages.
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Armar la imagen
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: pccoca-frontend:prueba
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Arranca la imagen con datos de prueba (sin backend) y revisa que responda el login.
+      - name: Probar que arranca
+        run: |
+          docker run -d --name web -p 3000:3000 -e USE_MOCKS=true \
+            -e SESSION_SECRET="$(openssl rand -hex 32)" pccoca-frontend:prueba
+          for i in $(seq 1 30); do
+            if curl -fs -o /dev/null http://localhost:3000/login/empleado; then break; fi
+            sleep 2
+          done
+          curl -fs -o /dev/null http://localhost:3000/login/empleado
+          curl -fsI http://localhost:3000/login/empleado | grep -qi "content-security-policy"
+          echo "El frontend arrancó con las cabeceras de seguridad."
+
+      - name: Registro del frontend si algo falló
+        if: failure()
+        run: docker logs web || true
+
+      - name: Entrar a GitHub Packages
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar la imagen
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGEN }}:latest
+            ${{ env.IMAGEN }}:${{ github.sha }}
+          cache-from: type=gha
