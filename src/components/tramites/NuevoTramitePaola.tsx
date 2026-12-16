@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle, Plus, Save } from "lucide-react";
 import {
   Button,
+  Checkbox,
   Field,
   Input,
   Modal,
@@ -74,6 +75,7 @@ function ModalTramitePaola({
   const [medio, setMedio] = useState<Medio>("caja");
   const [anticipo, setAnticipo] = useState("");
   const [medioAnticipo, setMedioAnticipo] = useState<Medio>("transferencia");
+  const [despues, setDespues] = useState(false);
   const [error, setError] = useState<string>();
   const [guardando, setGuardando] = useState(false);
 
@@ -253,6 +255,11 @@ function ModalTramitePaola({
                 />
               </div>
             )}
+            <Checkbox
+              label="El cliente pagará después (el mostrador lo carga a Pendientes al entregar)"
+              checked={despues}
+              onChange={setDespues}
+            />
             <p className="text-small text-ink-muted">
               Queda Listo para entregar y al mostrador le sale cobrar{" "}
               <strong className="text-ink">{formatQ(Math.max(falta, 0))}</strong>. Después de

@@ -405,6 +405,61 @@ describe("trámites que Paola hace por su cuenta", () => {
     expect(d.dePaola).toEqual([]);
   });
 
+  it("pagará después: lo que falta va a Pendientes y cuenta cuando lo paga", async () => {
+    const p = await crearTramitePaola(
+      "paola",
+      "Paola",
+      {
+        cliente: { nombre: "Juan Pérez" },
+        nombre: "Actualización de NIT",
+        monto: 100,
+        modo: "mostrador",
+        anticipo: 30,
+        medioAnticipo: "caja",
+        pagaraDespues: true,
+      },
+      ahora,
+    );
+    expect(p.notas[0]?.texto).toMatch(/pagará después/);
+    const antes = (await obtenerDiaCaja("paola", DIA, ahora)).sistema.tramites;
+    await expect(
+      marcarEntregado(p.id, "Carlos", ahora, {
+        pagaraDespues: true,
+        pagaAhora: 70,
+        nuevaCuenta: "Juan Pérez",
+      }),
+    ).rejects.toThrow(/Pagó todo/);
+    await marcarEntregado(p.id, "Carlos", new Date(ahora.getTime() + 60_000), {
+      pagaraDespues: true,
+      pagaAhora: 20,
+      nuevaCuenta: "juan perez",
+    });
+    const a = almacen();
+    const cargo = a.cargos.find((c) => c.procesoId === p.id)!;
+    expect(cargo).toMatchObject({
+      descripcion: "Trámite: Actualización de NIT",
+      precioUnitario: 50,
+    });
+    expect(a.cuentas.filter((c) => c.nombre.toLowerCase().includes("juan p"))).toHaveLength(1);
+    // La caja cuenta lo que entró al entregar (30 que dejó + 20 de hoy).
+    const d = await obtenerDiaCaja("paola", DIA, ahora);
+    expect(d.sistema.tramites).toBe(centavos(antes + 50));
+    const r = await obtenerReporte("paola", "2026-11", ahora);
+    const tramitesAntes = r.servicios.monto;
+    // Paga lo que falta: el reporte lo suma a trámites, una sola vez.
+    a.pagos.push({
+      id: "PG-1",
+      cuentaId: cargo.cuentaId,
+      fecha: enDia(DIA, "23:00"),
+      monto: 50,
+      tipo: "abono",
+      registradoPor: "Carlos",
+    } as unknown as PagoCuenta);
+    expect((await obtenerReporte("paola", "2026-11", ahora)).servicios.monto).toBe(
+      centavos(tramitesAntes + 50),
+    );
+  });
+
   it("solo Paola, nunca un día futuro y valida lo que escribe", async () => {
     const datos = { nombre: "RTU", monto: 5, modo: "entregado" as const, medio: "caja" as const };
     await expect(crearTramitePaola("oscar", "Oscar", datos, ahora)).rejects.toBeInstanceOf(

@@ -33,6 +33,8 @@ export interface Cargo {
   pagoId?: string;
   /** Última corrección: quién y cuándo (solo interno, no sale en comprobantes). */
   editado?: { por: string; fecha: string };
+  /** Lo que quedó debiendo de un trámite o servicio entregado. */
+  procesoId?: string;
 }
 
 /**

@@ -63,6 +63,8 @@ interface ProcesoBase {
   origen?: "mostrador" | "paola";
   /** Lo que el cliente pagó por transferencia: no está en la caja (el cuadre lo descuenta). */
   transferido?: number;
+  /** Lo que quedó debiendo al entregarlo: se cargó a su cuenta de Pendientes. */
+  fiado?: number;
 }
 
 export interface ArchivoEntrega extends ArchivoAdjunto {

@@ -19,6 +19,7 @@ import {
   cobroDeServicio,
   precioFijo,
   puedeCambiarEstado,
+  porCobrar,
 } from "@/lib/reglas/procesos";
 import { resumenVentasDelDia } from "@/lib/reglas/resumen";
 import { resumenDevolucionesHoy } from "@/lib/reglas/devoluciones";
@@ -106,6 +107,7 @@ import {
   totalCargo,
 } from "@/lib/reglas/cuentas";
 import { normalizar } from "@/lib/reglas/busqueda";
+import type { EntregaInput } from "@/schemas/caja.schema";
 import { costoActual } from "@/lib/reglas/reportes";
 import { notificacionesSinLeer } from "@/lib/datos/mock/notificaciones";
 import { toca as tocaRecordatorio } from "@/lib/reglas/recordatorios";
@@ -2072,14 +2074,55 @@ export async function marcarEntregado(
   procesoId: string,
   usuario: string,
   ahora = new Date(),
+  pago?: EntregaInput,
 ): Promise<void> {
   const proceso = almacen().procesos.find((p) => p.id === procesoId);
   if (!proceso) throw new ReglaNegocioError("Ese trámite o servicio ya no está en seguimiento");
   if (!puedeCambiarEstado("empleado", proceso, "entregado")) {
     throw new ReglaNegocioError("Solo se puede entregar cuando está Listo para entregar");
   }
+  if (pago?.pagaraDespues) fiarProceso(proceso, usuario, pago, ahora);
   proceso.estado = "entregado";
   proceso.entrega = { fecha: ahora.toISOString(), entregadoPor: usuario };
+}
+
+/**
+ * Pagará después (igual que ProcesoService.fiar del backend): paga una parte (o nada) y lo que
+ * falta se carga a su cuenta de Pendientes (la que ya tiene con ese nombre o una nueva).
+ */
+function fiarProceso(proceso: EnProceso, usuario: string, pago: EntregaInput, ahora: Date) {
+  if (!proceso.cobro)
+    throw new ReglaNegocioError("Todavía no tiene precio: primero hay que decir cuánto cobrar");
+  const falta = porCobrar(proceso.cobro);
+  if (falta <= 0) throw new ReglaNegocioError("Ya está pagado completo");
+  const paga = pago.pagaAhora ?? 0;
+  if (paga >= falta) throw new ReglaNegocioError("Si paga todo ahora, elige Pagó todo");
+  const a = almacen();
+  const nombre = pago.nuevaCuenta.trim();
+  const existente = a.cuentas.find((c) => normalizar(c.nombre) === normalizar(nombre));
+  const cuenta = existente ?? {
+    id: `CU-${crypto.randomUUID()}`,
+    nombre,
+    grupo: "individual" as const,
+    ...(pago.telefono && { telefono: pago.telefono }),
+    creada: ahora.toISOString(),
+  };
+  if (!existente) a.cuentas.push(cuenta);
+  const resto = centavos(falta - paga);
+  a.cargos.push({
+    id: `CG-${crypto.randomUUID()}`,
+    cuentaId: cuenta.id,
+    fecha: ahora.toISOString(),
+    descripcion: (proceso.tipo === "tramite"
+      ? `Trámite: ${proceso.tramiteNombre}`
+      : `Servicio: ${[proceso.equipo, proceso.marcaModelo].filter(Boolean).join(" ")}`
+    ).slice(0, 150),
+    cantidad: 1,
+    precioUnitario: resto,
+    registradoPor: usuario,
+    procesoId: proceso.id,
+  });
+  proceso.fiado = resto;
 }
 
 // ─── Bandeja de entradas y procesos (Paola: trámites, Oscar: servicios) ───

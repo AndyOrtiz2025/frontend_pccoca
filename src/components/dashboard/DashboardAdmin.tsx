@@ -522,7 +522,14 @@ function Entregados({
                   {x.entregadoPor}{" "}
                   <span className="text-small text-ink-muted">· {formatHora(x.fecha)}</span>
                 </Td>
-                <Td numeric>{formatQ(x.cobrado)}</Td>
+                <Td numeric>
+                  {formatQ(x.cobrado)}
+                  {x.fiado ? (
+                    <span className="block text-small text-stock-low-text">
+                      + {formatQ(x.fiado)} en Pendientes
+                    </span>
+                  ) : null}
+                </Td>
               </Tr>
             ))}
             <Tr className="bg-gray-100 font-semibold">

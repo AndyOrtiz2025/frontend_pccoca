@@ -45,6 +45,8 @@ export interface ResumenDia {
     cobrado: number;
     entregadoPor: string;
     fecha: string;
+    /** Lo que quedó debiendo: se cargó a su cuenta de Pendientes. */
+    fiado?: number;
   }[];
 }
 

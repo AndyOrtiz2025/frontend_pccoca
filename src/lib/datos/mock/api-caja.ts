@@ -171,6 +171,17 @@ export async function crearTramitePaola(
       pagoEntrada: pago,
       cobro: cobroConPago(monto, pago, detalle),
       ...(transferencia && { transferido: anticipo }),
+      ...(datos.pagaraDespues && {
+        notas: [
+          {
+            id: `NP-${crypto.randomUUID()}`,
+            autor: nombre,
+            usuario: "paola",
+            fecha: ahora.toISOString(),
+            texto: 'El cliente pagará después: al entregarlo, elige "Pagará después"',
+          },
+        ],
+      }),
     };
   }
   a.procesos.push(proceso);
