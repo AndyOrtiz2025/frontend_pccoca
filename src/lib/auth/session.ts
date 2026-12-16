@@ -1,3 +1,4 @@
+import { usarMocks } from "@/lib/datos/modo";
 import { decodeJwt, jwtVerify, SignJWT } from "jose";
 import { esRol, type Rol } from "./roles";
 
@@ -58,14 +59,14 @@ export async function leerSesion(token: string | undefined): Promise<Sesion | nu
  *   seguridad: el backend revisa la firma y la sesión en cada petición, y cada página pregunta
  *   la sesión al backend (`obtenerSesion`).
  *
- * No usa `usarMocks()` de datos/fuente.ts porque ese módulo es "server-only" y el proxy no lo admite.
+ * Usa `usarMocks()` de datos/modo.ts (sin "server-only", el proxy lo admite).
  */
 export async function rolDeLaCookie(
   token: string | undefined,
   ahora = Date.now(),
 ): Promise<Rol | null> {
   if (!token) return null;
-  if (process.env.USE_MOCKS !== "false") return (await leerSesion(token))?.rol ?? null;
+  if (usarMocks()) return (await leerSesion(token))?.rol ?? null;
   try {
     const { exp, rol } = decodeJwt(token);
     if (typeof exp !== "number" || exp * 1000 <= ahora) return null;

@@ -10,7 +10,6 @@ import { avisoCuadreMensual } from "@/lib/datos/mock/notificaciones";
 import { SinPermisoError } from "@/lib/errores";
 import { almacen, reiniciarAlmacen } from "./mocks/store";
 import {
-  alRecibir,
   armarDia,
   armarMes,
   esperadoEnCaja,
@@ -51,10 +50,8 @@ function datos(extra: Partial<DatosCaja> = {}): DatosCaja {
     productos: [prod("lib", "libreria"), prod("tec", "tecnologia")],
     comprobantes: [],
     devoluciones: [],
-    entradas: [],
     procesos: [],
     pagos: [],
-    tramites: [],
     salidas: [],
     cuadres: {},
     ...extra,
@@ -62,14 +59,6 @@ function datos(extra: Partial<DatosCaja> = {}): DatosCaja {
 }
 
 describe("cuadre de caja (reglas)", () => {
-  it("al recibir un trámite: el anticipo, o todo si pagó cancelado con precio fijo", () => {
-    expect(alRecibir({ estado: "anticipo", anticipo: 20 }, 50)).toBe(20);
-    expect(alRecibir({ estado: "cancelado" }, 50)).toBe(30 + 20);
-    expect(alRecibir({ estado: "cancelado" }, undefined)).toBe(0);
-    expect(alRecibir({ estado: "pendiente" }, 50)).toBe(0);
-    expect(alRecibir(undefined, 50)).toBe(0);
-  });
-
   it("suma lo registrado del día por tipo y por empleado", () => {
     const d = datos({
       comprobantes: [
@@ -84,28 +73,8 @@ describe("cuadre de caja (reglas)", () => {
         { fecha: enDia(DIA), atendio: "Ana", diferencia: 5 },
         { fecha: enDia(DIA), atendio: "Ana", diferencia: 0 },
       ] as unknown as DatosCaja["devoluciones"],
-      tramites: [
-        { id: "t1", precio: { monto: 50 } },
-        { id: "t2", precio: { monto: 50, montoMax: 80 } },
-      ] as unknown as DatosCaja["tramites"],
-      entradas: [
-        {
-          tipo: "tramite",
-          tramiteId: "t1",
-          fecha: enDia(DIA),
-          enviadaPor: "Carlos",
-          pago: { estado: "cancelado" },
-        },
-        {
-          tipo: "tramite",
-          tramiteId: "t2",
-          fecha: enDia(DIA),
-          enviadaPor: "Carlos",
-          pago: { estado: "anticipo", anticipo: 15 },
-          descartada: { fecha: enDia(DIA) },
-        },
-      ] as unknown as DatosCaja["entradas"],
       procesos: [
+        // Trámite entregado: cuenta todo lo cobrado, aunque haya dejado anticipo al recibirlo.
         {
           tipo: "tramite",
           tramiteId: "t2",
@@ -113,6 +82,14 @@ describe("cuadre de caja (reglas)", () => {
           entrega: { fecha: enDia(DIA), entregadoPor: "Ana" },
           cobro: { total: 70 },
         },
+        {
+          tipo: "tramite",
+          tramiteId: "t1",
+          entrega: { fecha: enDia(DIA), entregadoPor: "Carlos" },
+          cobro: { total: 50 },
+        },
+        // Trámite listo pero sin entregar: todavía no cuenta.
+        { tipo: "tramite", tramiteId: "t3", pagoEntrada: { estado: "cancelado" } },
         {
           tipo: "servicio",
           entrega: { fecha: enDia(DIA), entregadoPor: "Ana" },
@@ -128,15 +105,23 @@ describe("cuadre de caja (reglas)", () => {
     expect(r.sistema).toEqual({
       ventasPaola: 40,
       ventasOscar: 100,
-      tramites: 50 + 50,
+      tramites: 70 + 50,
       servicios: 150,
       abonos: 40,
       devoluciones: 5,
-      total: 435,
+      total: 455,
+      cantidades: {
+        ventasPaola: 2,
+        ventasOscar: 1,
+        tramites: 2,
+        servicios: 1,
+        abonos: 1,
+        devoluciones: 1,
+      },
     });
     const ana = r.porEmpleado.find((e) => e.nombre === "Ana")!;
     const carlos = r.porEmpleado.find((e) => e.nombre === "Carlos")!;
-    expect(ana.total).toBe(30 + 100 + 5 + 50 + 150);
+    expect(ana.total).toBe(30 + 100 + 5 + 70 + 150);
     expect(carlos).toMatchObject({ ventas: 10, tramites: 50, abonos: 40, total: 100 });
     expect(r.porEmpleado[0]!.nombre).toBe("Ana");
     expect(r.cuadre).toBeUndefined();

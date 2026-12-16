@@ -129,3 +129,14 @@ describe("rol de la cookie (revisión rápida del proxy)", () => {
     expect(opcionesCookieHasta("2020-01-01T00:00:00Z").maxAge).toBe(0);
   });
 });
+
+describe("IP para el límite de intentos", () => {
+  it("toma la última de X-Forwarded-For: las primeras se pueden inventar", async () => {
+    const { ipDeLaCabecera } = await import("./ip");
+    expect(ipDeLaCabecera("1.1.1.1, 200.1.2.3")).toBe("200.1.2.3");
+    expect(ipDeLaCabecera("200.1.2.3")).toBe("200.1.2.3");
+    expect(ipDeLaCabecera("2001:db8::1")).toBe("2001:db8::1");
+    expect(ipDeLaCabecera("1.1.1.1, <script>")).toBeNull();
+    expect(ipDeLaCabecera(null)).toBeNull();
+  });
+});

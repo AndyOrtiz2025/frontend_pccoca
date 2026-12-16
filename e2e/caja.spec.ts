@@ -11,8 +11,10 @@ test.describe("Cuadre de caja", () => {
       .click();
     const registrado = page.getByRole("group", { name: "Registrado en el sistema" });
     await expect(registrado).toContainText("Total registrado");
-    // Sin los subtítulos de quién es cada venta.
+    // Sin los subtítulos de quién es cada venta, pero con cuántas hubo.
     await expect(registrado).not.toContainText("Paola");
+    await expect(registrado).toContainText(/Trámites entregados\s*· \d+ trámites?/);
+    await expect(registrado).toContainText(/Ventas de Librería y Varios\s*· \d+ ventas?/);
     await expect(page.getByRole("heading", { name: "Por empleado" })).toBeVisible();
     // La fila Total de los empleados es igual al total registrado.
     const filaTotal = page.getByRole("table", { name: "Por empleado" }).getByRole("row").last();
@@ -39,6 +41,12 @@ test.describe("Cuadre de caja", () => {
     await page.getByLabel("Total que entró por transferencia (Q)").fill("10");
     await expect(resultado).toContainText("Saldo a favor Q 35.00");
     await page.getByRole("switch", { name: "¿Hubo pagos por transferencia hoy?" }).click();
+
+    // De dónde sale lo recaudado: apertura + conceptos + fuera del sistema = recaudado.
+    const deDonde = page.getByRole("group", { name: "De dónde sale lo recaudado" });
+    await expect(deDonde).toContainText("Apertura de caja");
+    await expect(deDonde).toContainText("Ingresos fuera del sistema");
+    await expect(deDonde).toContainText(`Q ${(registradoHoy + 125).toFixed(2)}`);
 
     // Mañana abre con Q 150: puede retirar el resto.
     await page.getByLabel("¿Con cuánto abrirás caja mañana? (Q)").fill("150");
@@ -137,6 +145,16 @@ test.describe("Cuadre de caja", () => {
         page.getByRole("list", { name: "Ventas de los últimos 7 días" }).locator("li"),
       ).toHaveCount(7);
       await expect(page.getByRole("heading", { name: "Sin movimiento en 30 días" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^Entregados · \d+/ })).toBeVisible();
     });
   }
+
+  test("las páginas llevan cabeceras de seguridad", async ({ page }) => {
+    const r = await page.goto("/");
+    const h = r!.headers();
+    expect(h["x-frame-options"]).toBe("DENY");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(h["x-powered-by"]).toBeUndefined();
+  });
 });

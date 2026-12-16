@@ -1,3 +1,4 @@
+import { ipDeLaCabecera } from "@/lib/auth/ip";
 import { NextResponse, type NextRequest } from "next/server";
 import { solicitarRestablecer } from "@/lib/api-usuarios";
 import { guardarUltimoEnlace } from "@/lib/auth/enlaces-prueba";
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const ip = ipDeLaCabecera(request.headers.get("x-forwarded-for")) ?? "local";
   const claves = [`olvido-ip:${ip}`, `olvido-correo:${datos.data.correo.toLowerCase()}`];
   const ahora = Date.now();
   if (

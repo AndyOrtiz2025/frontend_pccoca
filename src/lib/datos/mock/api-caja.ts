@@ -36,10 +36,8 @@ function datos(): DatosCaja {
     productos: a.productos,
     comprobantes: a.comprobantes,
     devoluciones: a.devoluciones,
-    entradas: a.entradas,
     procesos: a.procesos,
     pagos: a.pagos,
-    tramites: a.tramites,
     salidas,
     cuadres: a.caja.cuadres,
   };

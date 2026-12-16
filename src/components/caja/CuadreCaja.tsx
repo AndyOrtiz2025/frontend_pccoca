@@ -65,6 +65,7 @@ function conClave(salidas: SalidaCaja[]) {
 export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string }>) {
   const router = useRouter();
   const s = d.sistema;
+  const c = s.cantidades;
   const estado = d.cuadre ? estadoCuadre(d.cuadre.diferencia) : undefined;
   return (
     <div className="flex flex-col gap-4">
@@ -121,12 +122,52 @@ export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string
       <div className="grid gap-4 lg:grid-cols-2">
         <Seccion titulo="Lo que registró el sistema" detalle={formatFecha(d.dia)}>
           <div role="group" aria-label="Registrado en el sistema" className="pb-2">
-            <Fila etiqueta="Ventas de Librería y Varios" valor={formatQ(s.ventasPaola)} />
-            <Fila etiqueta="Ventas de Tecnología" valor={formatQ(s.ventasOscar)} />
-            <Fila etiqueta="Trámites" valor={formatQ(s.tramites)} />
-            <Fila etiqueta="Servicios técnicos entregados" valor={formatQ(s.servicios)} />
-            <Fila etiqueta="Abonos de Pendientes" valor={formatQ(s.abonos)} />
-            <Fila etiqueta="Diferencias de devoluciones" valor={formatQ(s.devoluciones)} />
+            <Fila
+              etiqueta={
+                <ConCantidad
+                  texto="Ventas de Librería y Varios"
+                  n={c.ventasPaola}
+                  palabra="venta"
+                />
+              }
+              valor={formatQ(s.ventasPaola)}
+            />
+            <Fila
+              etiqueta={
+                <ConCantidad texto="Ventas de Tecnología" n={c.ventasOscar} palabra="venta" />
+              }
+              valor={formatQ(s.ventasOscar)}
+            />
+            <Fila
+              etiqueta={
+                <ConCantidad texto="Trámites entregados" n={c.tramites} palabra="trámite" />
+              }
+              valor={formatQ(s.tramites)}
+            />
+            <Fila
+              etiqueta={
+                <ConCantidad
+                  texto="Servicios técnicos entregados"
+                  n={c.servicios}
+                  palabra="servicio"
+                />
+              }
+              valor={formatQ(s.servicios)}
+            />
+            <Fila
+              etiqueta={<ConCantidad texto="Abonos de Pendientes" n={c.abonos} palabra="abono" />}
+              valor={formatQ(s.abonos)}
+            />
+            <Fila
+              etiqueta={
+                <ConCantidad
+                  texto="Diferencias de devoluciones"
+                  n={c.devoluciones}
+                  palabra="cambio"
+                />
+              }
+              valor={formatQ(s.devoluciones)}
+            />
             <Fila fuerte etiqueta="Total registrado" valor={formatQ(s.total)} />
           </div>
         </Seccion>
@@ -165,6 +206,72 @@ export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string
       </div>
 
       <CerrarCaja key={d.dia} dia={d} />
+    </div>
+  );
+}
+
+/** Etiqueta con cuántos hubo al lado, en gris (ej. "Trámites entregados · 3 trámites"). */
+function ConCantidad({
+  texto,
+  n,
+  palabra,
+}: Readonly<{ texto: string; n: number; palabra: string }>) {
+  return (
+    <>
+      {texto}
+      <span className="ml-2 text-small text-ink-muted tabular">
+        · {n} {n === 1 ? palabra : `${palabra}s`}
+      </span>
+    </>
+  );
+}
+
+/**
+ * De dónde sale lo recaudado: con lo que se abrió, lo de cada concepto del sistema, lo que entró
+ * fuera del sistema (o lo que faltó), menos lo que salió y lo que entró por transferencia.
+ */
+function DeDondeSale({
+  dia: d,
+  abrio,
+  diferencia,
+  transferencias,
+  recaudado,
+}: Readonly<{
+  dia: DiaCaja;
+  abrio: number;
+  diferencia: number;
+  transferencias: number;
+  recaudado: number;
+}>) {
+  const s = d.sistema;
+  const filas: [string, number][] = [
+    ["Apertura de caja", abrio],
+    ["Ventas", centavos(s.ventasPaola + s.ventasOscar)],
+    ["Trámites entregados", s.tramites],
+    ["Servicios técnicos", s.servicios],
+    ["Abonos y diferencias de devoluciones", centavos(s.abonos + s.devoluciones)],
+  ];
+  if (diferencia > 0) filas.push(["Ingresos fuera del sistema", diferencia]);
+  if (diferencia < 0) filas.push(["− Faltante", -diferencia]);
+  if (d.totalSalidas > 0) filas.push(["− Salidas de caja (adelantos)", d.totalSalidas]);
+  if (transferencias > 0) filas.push(["− Pagos por transferencia", transferencias]);
+  return (
+    <div
+      role="group"
+      aria-label="De dónde sale lo recaudado"
+      className="mt-3 border-t border-gray-200 pt-2 text-small"
+    >
+      <p className="mb-1 font-semibold text-ink-strong">De dónde sale lo recaudado</p>
+      {filas.map(([etiqueta, monto]) => (
+        <p key={etiqueta} className="flex justify-between py-0.5 text-ink">
+          <span>{etiqueta}</span>
+          <span className="tabular">{formatQ(monto)}</span>
+        </p>
+      ))}
+      <p className="mt-1 flex justify-between border-t border-gray-200 pt-1 font-semibold text-ink-strong">
+        <span>Recaudado en caja</span>
+        <span className="tabular">{formatQ(recaudado)}</span>
+      </p>
     </div>
   );
 }
@@ -416,6 +523,15 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
             <p className="text-small text-ink-muted">
               Escribe cuánto recaudaron para ver la diferencia.
             </p>
+          )}
+          {recaudado !== undefined && diferencia !== undefined && (
+            <DeDondeSale
+              dia={d}
+              abrio={abrio}
+              diferencia={diferencia}
+              transferencias={t}
+              recaudado={recaudado}
+            />
           )}
           {retirar !== undefined && retirar >= 0 && (
             <p className="mt-2 flex justify-between border-t border-gray-200 pt-2 text-body">

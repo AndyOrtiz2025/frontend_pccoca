@@ -49,6 +49,8 @@ export default defineConfig({
     timeout: 240_000,
     env: {
       E2E: "1",
+      // `next start` es producción: sin esto usaría el backend.
+      USE_MOCKS: "true",
       // Solo para las pruebas: no es un secreto real.
       SESSION_SECRET: "e2e-solo-pruebas-no-es-un-secreto-real-0123456789",
     },

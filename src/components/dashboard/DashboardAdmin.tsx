@@ -22,8 +22,21 @@ import {
   Truck,
   Wrench,
 } from "lucide-react";
-import { buttonClasses, Card, Chip, KpiCard, Select, ENCABEZADO_SECCION } from "@/components/ui";
-import { formatFecha } from "@/lib/fechas";
+import {
+  buttonClasses,
+  Card,
+  Chip,
+  KpiCard,
+  Select,
+  ENCABEZADO_SECCION,
+  Table,
+  TBody,
+  Td,
+  Th,
+  THead,
+  Tr,
+} from "@/components/ui";
+import { formatFecha, formatHora } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import type { DashboardAdmin as Datos } from "@/types/dashboard";
 
@@ -461,6 +474,7 @@ export function DashboardAdmin({
             )}
           </div>
         </div>
+        <Entregados lista={r.entregados} esPaola={esPaola} />
       </Card>
 
       <div>
@@ -471,6 +485,55 @@ export function DashboardAdmin({
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Lo que se entregó ese día: trámites (Paola) o servicios técnicos (Oscar), con lo cobrado. */
+function Entregados({
+  lista,
+  esPaola,
+}: Readonly<{ lista: Datos["resumen"]["entregados"]; esPaola: boolean }>) {
+  const que = esPaola ? "trámite" : "servicio";
+  const total = lista.reduce((t, x) => t + x.cobrado, 0);
+  return (
+    <div className="border-t border-gray-200 px-5 py-4">
+      <h4 className="mb-2 text-small font-semibold text-ink-muted uppercase">
+        Entregados · {lista.length} {lista.length === 1 ? que : `${que}s`}
+      </h4>
+      {lista.length === 0 ? (
+        <p className="text-body text-ink-muted">Ningún {que} entregado este día.</p>
+      ) : (
+        <Table aria-label={esPaola ? "Trámites entregados" : "Servicios entregados"}>
+          <THead>
+            <tr>
+              <Th>Cliente</Th>
+              <Th>{esPaola ? "Trámite" : "Equipo"}</Th>
+              <Th>Entregó</Th>
+              <Th numeric>Cobrado</Th>
+            </tr>
+          </THead>
+          <TBody>
+            {lista.map((x) => (
+              <Tr key={x.id}>
+                <Td>{x.cliente}</Td>
+                <Td>{x.nombre}</Td>
+                <Td>
+                  {x.entregadoPor}{" "}
+                  <span className="text-small text-ink-muted">· {formatHora(x.fecha)}</span>
+                </Td>
+                <Td numeric>{formatQ(x.cobrado)}</Td>
+              </Tr>
+            ))}
+            <Tr className="bg-gray-100 font-semibold">
+              <Td>Total</Td>
+              <Td />
+              <Td />
+              <Td numeric>{formatQ(total)}</Td>
+            </Tr>
+          </TBody>
+        </Table>
+      )}
     </div>
   );
 }
