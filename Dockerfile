@@ -6,7 +6,8 @@
 FROM node:22-alpine AS dependencias
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci
+# --ignore-scripts: las librerías no corren scripts propios al instalarse (el build no los necesita).
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 
 # ─── 2. Compilar (versión standalone) ───
 FROM node:22-alpine AS compilar
