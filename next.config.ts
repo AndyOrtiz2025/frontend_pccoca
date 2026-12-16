@@ -37,6 +37,8 @@ const CABECERAS = [
 ];
 
 const nextConfig: NextConfig = {
+  // La imagen Docker (Dockerfile) arma la versión "standalone": solo lo necesario para correr.
+  output: process.env.STANDALONE === "1" ? "standalone" : undefined,
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: CABECERAS }];
