@@ -1,15 +1,7 @@
 import "server-only";
 
-/**
- * De dónde salen los datos: los de prueba (en memoria) o el backend.
- *
- * `USE_MOCKS=false` en el .env.local usa el backend; cualquier otro valor, o si no está, usa los
- * datos de prueba (es lo seguro: así funcionan `npm run dev`, las pruebas y las E2E).
- * Se lee en cada llamada, no al cargar el módulo, para que las pruebas puedan cambiarlo.
- */
-export function usarMocks(): boolean {
-  return process.env.USE_MOCKS !== "false";
-}
+export { usarMocks } from "./modo";
+import { usarMocks } from "./modo";
 
 /**
  * Rutas /api/e2e/* (reiniciar datos, último enlace de recuperar contraseña): solo existen con

@@ -110,7 +110,7 @@ export function ResumenMesCaja({ mes: m, meses }: Readonly<{ mes: MesCaja; meses
           <div role="group" aria-label="Totales del mes" className="pb-2">
             <Fila etiqueta="Ventas de Librería y Varios" valor={formatQ(t.ventasPaola)} />
             <Fila etiqueta="Ventas de Tecnología" valor={formatQ(t.ventasOscar)} />
-            <Fila etiqueta="Trámites" valor={formatQ(t.tramites)} />
+            <Fila etiqueta="Trámites entregados" valor={formatQ(t.tramites)} />
             <Fila etiqueta="Servicios técnicos" valor={formatQ(t.servicios)} />
             <Fila etiqueta="Abonos de Pendientes" valor={formatQ(t.abonos)} />
             <Fila etiqueta="Diferencias de devoluciones" valor={formatQ(t.devoluciones)} />

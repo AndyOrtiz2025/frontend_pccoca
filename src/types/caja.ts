@@ -10,6 +10,15 @@ export interface SistemaCaja {
   /** Lo que pagaron de más los clientes al cambiar en una devolución. */
   devoluciones: number;
   total: number;
+  /** Cuántas ventas, trámites y servicios entregados, abonos y diferencias hubo. */
+  cantidades: {
+    ventasPaola: number;
+    ventasOscar: number;
+    tramites: number;
+    servicios: number;
+    abonos: number;
+    devoluciones: number;
+  };
 }
 
 /** Cuánto movió cada empleado ese día (o ese mes). */

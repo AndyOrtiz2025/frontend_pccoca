@@ -8,11 +8,9 @@ import type {
   SistemaCaja,
 } from "@/types/caja";
 import type { Devolucion } from "@/types/devolucion";
-import type { Entrada } from "@/types/entrada";
 import type { PagoCuenta } from "@/types/pendiente";
 import type { EnProceso } from "@/types/proceso";
 import type { Producto } from "@/types/producto";
-import type { Tramite } from "@/types/tramite";
 import type { Comprobante } from "@/types/movimiento";
 import { cobradoDeLinea } from "./descuento";
 import { formatQ } from "@/lib/format";
@@ -42,22 +40,10 @@ export interface DatosCaja {
   productos: Producto[];
   comprobantes: Comprobante[];
   devoluciones: Devolucion[];
-  entradas: Entrada[];
   procesos: EnProceso[];
   pagos: PagoCuenta[];
-  tramites: Tramite[];
   salidas: SalidaDelDia[];
   cuadres: Record<string, CuadreGuardado>;
-}
-
-/** Lo que el cliente dejó al recibir el trámite: el anticipo, o todo si pagó "Cancelado" y el precio es fijo. */
-export function alRecibir(
-  pago: { estado: string; anticipo?: number } | undefined,
-  precioFijo: number | undefined,
-): number {
-  if (pago?.estado === "anticipo" && pago.anticipo !== undefined) return pago.anticipo;
-  if (pago?.estado === "cancelado" && precioFijo !== undefined) return precioFijo;
-  return 0;
 }
 
 type EnRango = (fecha: string) => string | undefined;
@@ -88,34 +74,16 @@ function deDevoluciones(d: DatosCaja, enRango: EnRango): MovimientoCaja[] {
   });
 }
 
-function deTramitesRecibidos(
-  d: DatosCaja,
-  enRango: EnRango,
-  precioFijo: Map<string, number>,
-): MovimientoCaja[] {
-  return d.entradas.flatMap((e) => {
-    if (e.tipo !== "tramite" || e.descartada) return [];
-    const dia = enRango(e.fecha);
-    const dejo = alRecibir(e.pago, precioFijo.get(e.tramiteId));
-    return dia && dejo > 0
-      ? [{ dia, empleado: e.enviadaPor, tipo: "tramites" as const, monto: dejo }]
-      : [];
-  });
-}
-
-function deEntregas(
-  d: DatosCaja,
-  enRango: EnRango,
-  precioFijo: Map<string, number>,
-): MovimientoCaja[] {
+/**
+ * Trámites y servicios cuentan el día que se entregan, con todo lo cobrado (decidido por Andy: lo
+ * que dejan al recibir un trámite se guarda aparte por si hay que devolverlo).
+ */
+function deEntregas(d: DatosCaja, enRango: EnRango): MovimientoCaja[] {
   return d.procesos.flatMap((p): MovimientoCaja[] => {
     const dia = p.entrega && p.cobro ? enRango(p.entrega.fecha) : undefined;
     if (!dia || !p.entrega || !p.cobro) return [];
-    const empleado = p.entrega.entregadoPor;
-    if (p.tipo !== "tramite")
-      return [{ dia, empleado, tipo: "servicios" as const, monto: p.cobro.total }];
-    const resto = centavos(p.cobro.total - alRecibir(p.pagoEntrada, precioFijo.get(p.tramiteId)));
-    return resto > 0 ? [{ dia, empleado, tipo: "tramites" as const, monto: resto }] : [];
+    const tipo = p.tipo === "tramite" ? "tramites" : "servicios";
+    return [{ dia, empleado: p.entrega.entregadoPor, tipo, monto: p.cobro.total }];
   });
 }
 
@@ -125,11 +93,6 @@ export function movimientosCaja(d: DatosCaja, desde: string, hasta: string): Mov
     const dia = diaDeGuatemala(fecha);
     return dia >= desde && dia <= hasta ? dia : undefined;
   };
-  const precioFijo = new Map(
-    d.tramites
-      .filter((t) => t.precio.monto !== null && t.precio.montoMax === undefined)
-      .map((t) => [t.id, t.precio.monto as number]),
-  );
   const abonos = d.pagos.flatMap((p) => {
     const dia = enRango(p.fecha);
     return dia ? [{ dia, empleado: p.registradoPor, tipo: "abonos" as const, monto: p.monto }] : [];
@@ -137,8 +100,7 @@ export function movimientosCaja(d: DatosCaja, desde: string, hasta: string): Mov
   return [
     ...deVentas(d, enRango),
     ...deDevoluciones(d, enRango),
-    ...deTramitesRecibidos(d, enRango, precioFijo),
-    ...deEntregas(d, enRango, precioFijo),
+    ...deEntregas(d, enRango),
     ...abonos,
   ];
 }
@@ -156,8 +118,19 @@ export function sistemaDe(movs: MovimientoCaja[]): SistemaCaja {
     abonos: deTipo(movs, "abonos"),
     devoluciones: deTipo(movs, "devoluciones"),
     total: suma(movs.map((m) => m.monto)),
+    cantidades: {
+      ventasPaola: cuantos(movs, "ventasPaola"),
+      ventasOscar: cuantos(movs, "ventasOscar"),
+      tramites: cuantos(movs, "tramites"),
+      servicios: cuantos(movs, "servicios"),
+      abonos: cuantos(movs, "abonos"),
+      devoluciones: cuantos(movs, "devoluciones"),
+    },
   };
 }
+
+const cuantos = (movs: MovimientoCaja[], tipo: TipoCaja) =>
+  movs.filter((m) => m.tipo === tipo).length;
 
 export function porEmpleado(movs: MovimientoCaja[]): EmpleadoCaja[] {
   const de = new Map<string, MovimientoCaja[]>();

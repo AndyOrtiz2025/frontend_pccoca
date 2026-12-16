@@ -1,5 +1,7 @@
 import "server-only";
+import { ipDeLaCabecera } from "@/lib/auth/ip";
 import { cookies, headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { COOKIE_SESION } from "@/lib/auth/session";
 import { claveEnCurso } from "@/lib/idempotencia";
 
@@ -64,15 +66,13 @@ function urlBase(): string | null {
   return url ? url.replace(/\/+$/, "") : null;
 }
 
-/** IPv4 o IPv6: solo hex, ":" y ".". Evita reenviar basura en la cabecera. */
-const PATRON_IP = /^[0-9a-fA-F:.]{1,45}$/;
-
-/** IP del usuario (primera de X-Forwarded-For), para el límite de intentos del backend. */
+/** IP del usuario (última de X-Forwarded-For), para el límite de intentos del backend. */
 async function ipDelUsuario(): Promise<string | null> {
   try {
-    const primera = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
-    return primera && PATRON_IP.test(primera) ? primera : null;
-  } catch {
+    return ipDeLaCabecera((await headers()).get("x-forwarded-for"));
+  } catch (e) {
+    // Next avisa así que la página depende de la petición: hay que dejarlo pasar.
+    unstable_rethrow(e);
     return null; // fuera de una petición (no debería pasar en producción)
   }
 }
@@ -80,7 +80,8 @@ async function ipDelUsuario(): Promise<string | null> {
 async function tokenDeSesion(): Promise<string | undefined> {
   try {
     return (await cookies()).get(COOKIE_SESION)?.value;
-  } catch {
+  } catch (e) {
+    unstable_rethrow(e);
     return undefined;
   }
 }
@@ -128,9 +129,8 @@ export async function errorDeRespuesta(res: Response): Promise<ErrorBackend> {
 
 /** Hace la petición al backend con el token, la IP y la clave de idempotencia. Lanza si falla. */
 async function pedirAlBackend(ruta: string, opciones: OpcionesBackend): Promise<Response> {
-  const base = urlBase();
-  if (!base) throw new ErrorBackend(503, MENSAJE_NO_DISPONIBLE, undefined, "SIN_BACKEND_URL");
-
+  // Primero lo de la petición (IP y cookie): así Next sabe que la página se arma en cada visita
+  // y nunca guarda datos del backend al compilar.
   const cabeceras: Record<string, string> = { Accept: "application/json" };
   const ip = await ipDelUsuario();
   if (ip) cabeceras["X-Forwarded-For"] = ip;
@@ -141,6 +141,8 @@ async function pedirAlBackend(ruta: string, opciones: OpcionesBackend): Promise<
     const token = await tokenDeSesion();
     if (token) cabeceras.Authorization = `Bearer ${token}`;
   }
+  const base = urlBase();
+  if (!base) throw new ErrorBackend(503, MENSAJE_NO_DISPONIBLE, undefined, "SIN_BACKEND_URL");
 
   let cuerpo: BodyInit | undefined;
   if (opciones.cuerpo instanceof FormData) cuerpo = opciones.cuerpo;

@@ -28,12 +28,17 @@ test.describe("Pestaña de notificaciones", () => {
     await expect(lista.getByText(titulo, { exact: true })).toHaveCount(0);
     await page.getByRole("tab", { name: /Todas/ }).click();
 
-    // Eliminar las leídas (con confirmación): la que marcó y las que ya abrió en su pantalla.
+    // Eliminar las leídas (con confirmación): la que marcó y las que ya abrió en su pantalla
+    // (las de ejemplo leídas caducan a los 15 días, así que pueden ser solo una).
     await page.getByRole("button", { name: "Eliminar leídas" }).click();
     const leidas = total - (await lista.getByLabel("Sin leer").count());
-    expect(leidas).toBeGreaterThan(1);
+    expect(leidas).toBeGreaterThanOrEqual(1);
     await page.getByRole("button", { name: "Sí, eliminar" }).click();
-    await expect(page.getByText(`Se eliminaron ${leidas} notificaciones`)).toBeVisible();
+    await expect(
+      page.getByText(
+        leidas === 1 ? "Se eliminó 1 notificación" : `Se eliminaron ${leidas} notificaciones`,
+      ),
+    ).toBeVisible();
     await expect(filas).toHaveCount(total - leidas);
     await expect(page.getByRole("button", { name: "Eliminar leídas" })).toBeDisabled();
 

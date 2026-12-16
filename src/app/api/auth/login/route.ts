@@ -1,3 +1,4 @@
+import { ipDeLaCabecera } from "@/lib/auth/ip";
 import { NextResponse, type NextRequest } from "next/server";
 import { autenticarMock } from "@/lib/auth/mock-users";
 import { estaBloqueado, limpiarIntentos, registrarFallo } from "@/lib/auth/rate-limit";
@@ -55,7 +56,7 @@ async function entrarConDatosDePrueba(
   request: NextRequest,
   { perfil, usuario, password }: LoginInput,
 ) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const ip = ipDeLaCabecera(request.headers.get("x-forwarded-for")) ?? "local";
   const claves = [`ip:${ip}`, `usuario:${usuario.toLowerCase()}`];
 
   if (estaBloqueado(claves)) {

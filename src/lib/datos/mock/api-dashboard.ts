@@ -157,6 +157,20 @@ export function resumenDelDia(dueno: Dueno, dia: string): ResumenDia {
     entradas: a.entradas.filter(
       (e) => e.tipo === (dueno === "paola" ? "tramite" : "servicio") && delDia(e.fecha),
     ).length,
+    entregados: a.procesos
+      .filter((p) => p.responsable === dueno && p.entrega && delDia(p.entrega.fecha))
+      .sort((x, y) => x.entrega!.fecha.localeCompare(y.entrega!.fecha))
+      .map((p) => ({
+        id: p.id,
+        cliente: p.cliente.nombre,
+        nombre:
+          p.tipo === "tramite"
+            ? p.tramiteNombre
+            : [p.equipo, p.marcaModelo].filter(Boolean).join(" ") || "Servicio técnico",
+        cobrado: p.cobro?.total ?? 0,
+        entregadoPor: p.entrega!.entregadoPor,
+        fecha: p.entrega!.fecha,
+      })),
   };
 }
 

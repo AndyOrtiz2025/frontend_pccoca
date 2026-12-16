@@ -1,5 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { cambiarEstadoProceso, obtenerContadores, registrarVenta } from "@/lib/datos/mock/api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cambiarEstadoProceso,
+  marcarEntregado,
+  obtenerContadores,
+  registrarVenta,
+} from "@/lib/datos/mock/api";
 import { marcarEntendido } from "@/lib/datos/mock/api-comentarios";
 import { obtenerDashboard, resumenDelDia } from "@/lib/datos/mock/api-dashboard";
 import { diaDeGuatemala } from "./fechas";
@@ -11,7 +16,14 @@ import {
 } from "@/lib/datos/mock/notificaciones";
 import { SinPermisoError } from "@/lib/errores";
 
-beforeEach(() => reiniciarAlmacen());
+// Las ventas de prueba son de "hace X minutos": a medianoche algunas caerían en ayer. Se fija el
+// reloj al mediodía de hoy en Guatemala para que la prueba dé lo mismo a cualquier hora.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+  vi.setSystemTime(new Date(`${diaDeGuatemala(new Date())}T18:00:00Z`));
+  reiniciarAlmacen();
+});
+afterEach(() => vi.useRealTimers());
 
 const id = (codigo: string) => almacen().productos.find((p) => p.codigo === codigo)!.id;
 
@@ -69,6 +81,24 @@ describe("dashboard de Paola y Oscar", () => {
     expect((await obtenerDashboard("paola", hace5)).resumen.dia).toBe(hace5);
     expect((await obtenerDashboard("paola", "2999-01-01")).resumen.dia).toBe(diaDeGuatemala(ahora));
     expect((await obtenerDashboard("paola", "basura")).resumen.dia).toBe(diaDeGuatemala(ahora));
+  });
+});
+
+describe("entregados del día", () => {
+  it("Paola ve sus trámites entregados y Oscar sus servicios", async () => {
+    const p = almacen().procesos.find((x) => x.estado === "en_proceso" && x.tipo === "tramite")!;
+    const antesPaola = (await obtenerDashboard("paola")).resumen.entregados.length;
+    const antesOscar = (await obtenerDashboard("oscar")).resumen.entregados.length;
+    await cambiarEstadoProceso("paola", p.id, "listo");
+    await marcarEntregado(p.id, "Carlos");
+    const paola = (await obtenerDashboard("paola")).resumen.entregados;
+    expect(paola).toHaveLength(antesPaola + 1);
+    expect(paola.at(-1)).toMatchObject({
+      id: p.id,
+      cliente: p.cliente.nombre,
+      entregadoPor: "Carlos",
+    });
+    expect((await obtenerDashboard("oscar")).resumen.entregados).toHaveLength(antesOscar);
   });
 });
 

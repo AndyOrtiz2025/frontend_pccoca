@@ -62,6 +62,16 @@ describe("USE_MOCKS: datos de prueba o backend", () => {
     expect(await r).toBe(5);
   });
 
+  it("en producción, sin la variable, usa el backend (nunca datos de prueba por olvido)", () => {
+    vi.stubEnv("USE_MOCKS", undefined);
+    vi.stubEnv("NODE_ENV", "production");
+    expect(usarMocks()).toBe(false);
+    vi.stubEnv("USE_MOCKS", "true");
+    expect(usarMocks()).toBe(true);
+    vi.stubEnv("USE_MOCKS", " FALSE ");
+    expect(usarMocks()).toBe(false);
+  });
+
   it("USE_MOCKS=false usa el backend; se decide en cada llamada", async () => {
     vi.stubEnv("USE_MOCKS", "false");
     expect(await sumar(2, 3)).toBe(-5);

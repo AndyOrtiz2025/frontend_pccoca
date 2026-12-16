@@ -37,6 +37,15 @@ export interface ResumenDia {
   consumos: { nombre: string; cantidad: number; motivo?: string; registradoPor: string }[];
   mermas: { nombre: string; cantidad: number; motivo?: string; registradoPor: string }[];
   entradas: number;
+  /** Lo que se entregó ese día: trámites para Paola, servicios técnicos para Oscar. */
+  entregados: {
+    id: string;
+    cliente: string;
+    nombre: string;
+    cobrado: number;
+    entregadoPor: string;
+    fecha: string;
+  }[];
 }
 
 export interface DashboardAdmin {
