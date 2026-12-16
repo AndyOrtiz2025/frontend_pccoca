@@ -41,3 +41,63 @@ export const adelantoSchema = z.object({
   deCaja: z.boolean().default(false),
 });
 export type AdelantoInput = z.infer<typeof adelantoSchema>;
+
+const textoOpcional = (max: number) =>
+  z.preprocess(vacioComoNada, z.string().trim().max(max, `Máximo ${max} caracteres`).optional());
+
+/**
+ * Trámite que Paola hizo por su cuenta: del catálogo (`tramiteId`) o con nombre libre. "entregado":
+ * el cliente ya pagó (en el local o por transferencia). "mostrador": queda Listo para que el
+ * mostrador lo entregue y cobre lo que falta.
+ */
+export const tramitePaolaSchema = z
+  .object({
+    cliente: z
+      .object({
+        nombre: textoOpcional(100),
+        telefono: z.preprocess(
+          vacioComoNada,
+          z
+            .string()
+            .trim()
+            .regex(/^\d{4}-?\d{4}$/, "Teléfono de 8 dígitos (ej. 5412-8890)")
+            .optional(),
+        ),
+      })
+      .optional(),
+    tramiteId: z.preprocess(vacioComoNada, z.string().optional()),
+    nombre: textoOpcional(140),
+    monto: dinero("Escribe cuánto costó").refine((n) => n > 0, "El monto debe ser mayor que cero"),
+    modo: z.enum(["entregado", "mostrador"], {
+      error: "Elige si ya lo entregaste o si lo entrega el mostrador",
+    }),
+    medio: z.preprocess(vacioComoNada, z.enum(["caja", "transferencia"]).optional()),
+    anticipo: dineroOpcional("Escribe cuánto pagó"),
+    medioAnticipo: z.preprocess(vacioComoNada, z.enum(["caja", "transferencia"]).optional()),
+    dia: diaSchema.optional(),
+  })
+  .superRefine((t, ctx) => {
+    if (!t.tramiteId && (!t.nombre || t.nombre.length < 2))
+      ctx.addIssue({ code: "custom", message: "Escribe qué trámite fue", path: ["nombre"] });
+    if (t.modo === "entregado" && !t.medio)
+      ctx.addIssue({
+        code: "custom",
+        message: "Elige si pagó en el local o por transferencia",
+        path: ["medio"],
+      });
+    if (t.modo === "mostrador" && t.anticipo) {
+      if (t.anticipo > t.monto)
+        ctx.addIssue({
+          code: "custom",
+          message: "Lo que ya pagó no puede ser más que el total",
+          path: ["anticipo"],
+        });
+      if (!t.medioAnticipo)
+        ctx.addIssue({
+          code: "custom",
+          message: "Elige cómo pagó lo que ya dejó",
+          path: ["medioAnticipo"],
+        });
+    }
+  });
+export type TramitePaolaInput = z.infer<typeof tramitePaolaSchema>;

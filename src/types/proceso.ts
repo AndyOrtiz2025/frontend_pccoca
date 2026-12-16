@@ -59,6 +59,10 @@ interface ProcesoBase {
   archivado?: string;
   /** Archivos trabajados que Paola u Oscar dejan para entregar al cliente (el mostrador los ve). */
   archivosEntrega?: ArchivoEntrega[];
+  /** "paola": lo registró ella (lo hizo por su cuenta, sin pasar por el mostrador). */
+  origen?: "mostrador" | "paola";
+  /** Lo que el cliente pagó por transferencia: no está en la caja (el cuadre lo descuenta). */
+  transferido?: number;
 }
 
 export interface ArchivoEntrega extends ArchivoAdjunto {
@@ -70,7 +74,8 @@ export interface ArchivoEntrega extends ArchivoAdjunto {
 export interface TramiteEnProceso extends ProcesoBase {
   tipo: "tramite";
   responsable: "paola";
-  tramiteId: string;
+  /** Sin id: Paola lo registró con un nombre que no está en el catálogo. */
+  tramiteId?: string;
   tramiteNombre: string;
   /** El trámite del catálogo lleva tarjeta SAT (lo pone el servidor al listar). */
   llevaTarjetaSat?: boolean;

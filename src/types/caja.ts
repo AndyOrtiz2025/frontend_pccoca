@@ -10,6 +10,8 @@ export interface SistemaCaja {
   /** Lo que pagaron de más los clientes al cambiar en una devolución. */
   devoluciones: number;
   total: number;
+  /** Parte pagada por transferencia (trámites de Paola): cuenta como ingreso, pero no está en la caja. */
+  transferencias: number;
   /** Cuántas ventas, trámites y servicios entregados, abonos y diferencias hubo. */
   cantidades: {
     ventasPaola: number;
@@ -56,6 +58,15 @@ export interface CuadreGuardado {
   fecha: string;
 }
 
+/** Trámite que Paola hizo por su cuenta y anotó como ya entregado ese día. */
+export interface TramiteDePaola {
+  id: string;
+  nombre: string;
+  cliente: string;
+  monto: number;
+  medio: "caja" | "transferencia";
+}
+
 export interface DiaCaja {
   /** AAAA-MM-DD */
   dia: string;
@@ -66,6 +77,8 @@ export interface DiaCaja {
   /** Con cuánto dijo Paola que abriría hoy en el último cierre (si no dijo, con lo que abrió). */
   fondoSugerido: number;
   cuadre?: CuadreGuardado;
+  /** Trámites que Paola hizo por su cuenta y anotó ya entregados ese día. */
+  dePaola: TramiteDePaola[];
 }
 
 export interface ResumenDiaCaja {

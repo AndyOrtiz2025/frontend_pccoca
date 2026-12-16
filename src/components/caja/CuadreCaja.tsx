@@ -9,16 +9,20 @@ import {
   DoorOpen,
   LoaderCircle,
   Pencil,
+  Plus,
   Save,
+  Trash2,
   Wallet,
   X,
 } from "lucide-react";
 import {
   Button,
   buttonClasses,
+  Confirmar,
   Field,
   Input,
   KpiCard,
+  SegmentedControl,
   Switch,
   Table,
   TBody,
@@ -33,10 +37,11 @@ import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatFecha, formatFechaHora } from "@/lib/fechas";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
-import { estadoCuadre } from "@/lib/reglas/caja";
+import { delCatalogo, estadoCuadre, type OpcionTramite } from "@/lib/reglas/caja";
+import { ListaCatalogo } from "@/components/tramites/NuevoTramitePaola";
 import { centavos } from "@/lib/reglas/dinero";
-import { cuadreSchema } from "@/schemas/caja.schema";
-import type { DiaCaja, EmpleadoCaja, SalidaCaja } from "@/types/caja";
+import { cuadreSchema, tramitePaolaSchema } from "@/schemas/caja.schema";
+import type { DiaCaja, EmpleadoCaja, SalidaCaja, TramiteDePaola } from "@/types/caja";
 
 const soloDinero = (v: string) => v.replace(/[^0-9.]/g, "");
 
@@ -62,7 +67,11 @@ function conClave(salidas: SalidaCaja[]) {
  * abrió, cuánto recaudó en caja y con cuánto abrirá mañana. Lo que sobra son ingresos fuera del
  * sistema (impresiones, copias, internet…).
  */
-export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string }>) {
+export function CuadreCaja({
+  dia: d,
+  hoy,
+  catalogo,
+}: Readonly<{ dia: DiaCaja; hoy: string; catalogo: OpcionTramite[] }>) {
   const router = useRouter();
   const s = d.sistema;
   const c = s.cantidades;
@@ -205,8 +214,198 @@ export function CuadreCaja({ dia: d, hoy }: Readonly<{ dia: DiaCaja; hoy: string
         </Seccion>
       </div>
 
+      <TramitesDePaola dia={d} catalogo={catalogo} />
       <CerrarCaja key={d.dia} dia={d} />
     </div>
+  );
+}
+
+/**
+ * Trámites que Paola hizo por su cuenta y no registró en el momento: los anota al cerrar (qué fue,
+ * cuánto y si pagaron en el local o por transferencia). Cuentan en la caja y en los reportes.
+ */
+function TramitesDePaola({
+  dia: d,
+  catalogo,
+}: Readonly<{ dia: DiaCaja; catalogo: OpcionTramite[] }>) {
+  const router = useRouter();
+  const toast = useToast();
+  const manejarError = useErrorApi();
+  const [tramite, setTramite] = useState("");
+  const [monto, setMonto] = useState("");
+  const [medio, setMedio] = useState<"caja" | "transferencia">("caja");
+  const [cliente, setCliente] = useState("");
+  const [error, setError] = useState<string>();
+  const [guardando, setGuardando] = useState(false);
+  const [quitando, setQuitando] = useState<TramiteDePaola>();
+  const total = d.dePaola.reduce((t, x) => t + x.monto, 0);
+
+  function elegir(texto: string) {
+    setTramite(texto);
+    setError(undefined);
+    const o = delCatalogo(catalogo, texto);
+    if (o?.precio !== undefined && monto === "") setMonto(String(o.precio));
+  }
+
+  async function agregar(e: FormEvent) {
+    e.preventDefault();
+    const o = delCatalogo(catalogo, tramite);
+    const r = tramitePaolaSchema.safeParse({
+      cliente: { nombre: cliente },
+      ...(o ? { tramiteId: o.id } : { nombre: tramite }),
+      monto,
+      modo: "entregado",
+      medio,
+      dia: d.dia,
+    });
+    if (!r.success) return setError(r.error.issues[0]?.message);
+    setGuardando(true);
+    try {
+      await pedirApi("POST", "/api/tramites-de-paola", r.data);
+      toast("Trámite anotado", "success");
+      setTramite("");
+      setMonto("");
+      setCliente("");
+      router.refresh();
+    } catch (err) {
+      if (err instanceof ErrorApi && [400, 404, 409].includes(err.status)) setError(err.message);
+      else manejarError(err);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function quitar(x: TramiteDePaola) {
+    try {
+      await pedirApi("DELETE", `/api/tramites-de-paola/${encodeURIComponent(x.id)}`);
+      toast("Trámite quitado", "success");
+      setQuitando(undefined);
+      router.refresh();
+    } catch (err) {
+      manejarError(err);
+    }
+  }
+
+  return (
+    <Seccion
+      titulo="Trámites que hizo Paola"
+      detalle="Los que hiciste por tu cuenta y no registraste en el momento"
+    >
+      {d.dePaola.length === 0 ? (
+        <Vacio>Ninguno anotado este día.</Vacio>
+      ) : (
+        <ul
+          aria-label="Trámites que hizo Paola"
+          className="divide-y divide-gray-200 border-t border-gray-200"
+        >
+          {d.dePaola.map((x) => (
+            <li key={x.id} className="flex min-h-10 items-center gap-3 px-5 py-1.5">
+              <span className="min-w-0 flex-1 text-ink">
+                {x.nombre}
+                <span className="ml-2 text-small text-ink-muted">
+                  {x.cliente !== "Sin nombre" && `${x.cliente} · `}
+                  {x.medio === "caja" ? "Pagó en el local" : "Transferencia"}
+                </span>
+              </span>
+              <span className="text-ink tabular">{formatQ(x.monto)}</span>
+              <Button
+                variant="icon"
+                size="sm"
+                aria-label={`Quitar ${x.nombre}`}
+                title="Quitar"
+                onClick={() => setQuitando(x)}
+              >
+                <Trash2 />
+              </Button>
+            </li>
+          ))}
+          <li className="flex items-center gap-3 bg-gray-100 px-5 py-2 font-semibold text-ink-strong">
+            <span className="flex-1">Total</span>
+            <span className="tabular">{formatQ(total)}</span>
+            {/* Mismo ancho que el botón de quitar, para alinear los montos. */}
+            <span aria-hidden className="w-7 shrink-0" />
+          </li>
+        </ul>
+      )}
+      <form
+        onSubmit={agregar}
+        noValidate
+        aria-label="Anotar trámite de Paola"
+        className="flex flex-col gap-3 border-t border-gray-200 px-5 pt-3 pb-5"
+      >
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px]">
+          <Field label="¿Qué trámite fue?" error={error}>
+            {(id, desc) => (
+              <>
+                <Input
+                  id={id}
+                  aria-describedby={desc}
+                  list="catalogo-caja"
+                  maxLength={140}
+                  placeholder="Ej. SAT · Declaración mensual"
+                  value={tramite}
+                  onChange={(e) => elegir(e.target.value)}
+                />
+                <ListaCatalogo id="catalogo-caja" opciones={catalogo} />
+              </>
+            )}
+          </Field>
+          <Field label="Costó (Q)">
+            {(id, desc) => (
+              <Input
+                id={id}
+                aria-describedby={desc}
+                inputMode="decimal"
+                placeholder="0.00"
+                value={monto}
+                onChange={(e) => {
+                  setMonto(soloDinero(e.target.value));
+                  setError(undefined);
+                }}
+              />
+            )}
+          </Field>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Cliente (opcional)" className="min-w-48 flex-1">
+            {(id, desc) => (
+              <Input
+                id={id}
+                aria-describedby={desc}
+                maxLength={100}
+                value={cliente}
+                onChange={(e) => setCliente(e.target.value)}
+              />
+            )}
+          </Field>
+          <SegmentedControl
+            ariaLabel="¿Cómo pagó?"
+            value={medio}
+            onChange={setMedio}
+            options={[
+              { value: "caja", label: "En el local" },
+              { value: "transferencia", label: "Transferencia" },
+            ]}
+          />
+          <Button type="submit" variant="outline" disabled={guardando}>
+            {guardando ? <LoaderCircle className="animate-spin" /> : <Plus />}
+            Anotar
+          </Button>
+        </div>
+      </form>
+      {quitando && (
+        <Confirmar
+          titulo="Quitar trámite"
+          textoConfirmar="Quitar"
+          peligro
+          onCancelar={() => setQuitando(undefined)}
+          onConfirmar={() => quitar(quitando)}
+        >
+          ¿Quitar {quitando.nombre} de {formatQ(quitando.monto)}? Deja de contar en la caja y en los
+          reportes.
+        </Confirmar>
+      )}
+    </Seccion>
   );
 }
 
@@ -255,6 +454,7 @@ function DeDondeSale({
   if (diferencia < 0) filas.push(["− Faltante", -diferencia]);
   if (d.totalSalidas > 0) filas.push(["− Salidas de caja (adelantos)", d.totalSalidas]);
   if (transferencias > 0) filas.push(["− Pagos por transferencia", transferencias]);
+  if (s.transferencias > 0) filas.push(["− Trámites de Paola por transferencia", s.transferencias]);
   return (
     <div
       role="group"
@@ -329,7 +529,10 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
   const recaudado = contado === "" ? undefined : Number(contado) || 0;
   const movimiento = recaudado === undefined ? undefined : centavos(recaudado - abrio);
   // Lo que entró = lo que quedó de más en la caja + lo que salió para adelantos + transferencias.
-  const entro = movimiento === undefined ? undefined : centavos(movimiento + d.totalSalidas + t);
+  // Lo de los trámites de Paola pagados por transferencia tampoco está en la caja.
+  const tSistema = d.sistema.transferencias;
+  const entro =
+    movimiento === undefined ? undefined : centavos(movimiento + d.totalSalidas + t + tSistema);
   const diferencia = entro === undefined ? undefined : centavos(entro - d.sistema.total);
   const estado = diferencia === undefined ? undefined : estadoCuadre(diferencia);
   const retirar =
@@ -504,7 +707,14 @@ function CerrarCaja({ dia: d }: Readonly<{ dia: DiaCaja }>) {
               valor={formatQ(t)}
             />
           )}
-          {(d.salidas.length > 0 || t > 0) && (
+          {tSistema > 0 && (
+            <Fila
+              etiqueta="+ Trámites de Paola por transferencia"
+              nota="No entraron a la caja"
+              valor={formatQ(tSistema)}
+            />
+          )}
+          {(d.salidas.length > 0 || t > 0 || tSistema > 0) && (
             <Fila
               fuerte
               etiqueta="Total que entró en el día"

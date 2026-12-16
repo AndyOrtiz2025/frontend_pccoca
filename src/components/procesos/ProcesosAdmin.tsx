@@ -60,7 +60,9 @@ const OPCIONES_ESTADO: { value: EstadoEditable; label: string }[] = [
 
 /** "SAT" de "SAT · Actualización de NIT"; para servicios, el tipo de equipo. */
 function grupoDe(p: EnProceso) {
-  return p.tipo === "tramite" ? (p.tramiteNombre.split(" · ")[0] ?? "Otros") : p.equipo;
+  if (p.tipo !== "tramite") return p.equipo;
+  // Los que Paola escribe sin catálogo no llevan módulo.
+  return p.tramiteNombre.includes(" · ") ? (p.tramiteNombre.split(" · ")[0] ?? "Otros") : "Otros";
 }
 
 /** El nombre sin el módulo: "Actualización de NIT". */

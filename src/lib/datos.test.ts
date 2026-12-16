@@ -1527,9 +1527,22 @@ describe("cuadre de caja contra el backend", () => {
   it("cada función llama a su ruta con el método y el cuerpo correctos", async () => {
     const c = await import("./api-caja");
     const cuadre = { fondo: 100, contado: 500, transferencias: 0, aperturaManana: 150 };
+    const tramite = {
+      nombre: "RTU",
+      monto: 50,
+      modo: "entregado" as const,
+      medio: "caja" as const,
+    };
     const casos: [() => Promise<unknown>, string, string, unknown][] = [
       [() => c.obtenerDiaCaja("paola", "2026-12-01"), "GET", "/caja/dias/2026-12-01", undefined],
       [() => c.obtenerMesCaja("paola", "2026-12"), "GET", "/caja/meses/2026-12", undefined],
+      [() => c.crearTramitePaola("paola", "Paola", tramite), "POST", "/tramites-de-paola", tramite],
+      [
+        () => c.quitarTramitePaola("paola", "Paola", "t1"),
+        "DELETE",
+        "/tramites-de-paola/t1",
+        undefined,
+      ],
       [
         () => c.cuadrarCaja("paola", "Paola", "2026-12-01", cuadre),
         "POST",
