@@ -1,6 +1,6 @@
 import { BookOpen, Cpu, Gift } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { imagenSegura } from "@/lib/imagen";
+import { IMAGEN_PERMITIDA } from "@/lib/imagen";
 import type { Categoria } from "@/types/producto";
 
 const ICONO: Record<Categoria, typeof BookOpen> = {
@@ -21,10 +21,10 @@ export function ImagenProducto({
   imagenUrl?: string;
   className?: string;
 }) {
-  const src = imagenSegura(imagenUrl);
-  if (src) {
+  // Solo fotos del sistema o la vista previa del archivo elegido (ver `imagenSegura`).
+  if (imagenUrl && IMAGEN_PERMITIDA.test(imagenUrl)) {
     // eslint-disable-next-line @next/next/no-img-element -- las imágenes vienen del backend
-    return <img src={src} alt={nombre} className={cn("object-cover", className)} />;
+    return <img src={imagenUrl} alt={nombre} className={cn("object-cover", className)} />;
   }
   const Icono = ICONO[categoria];
   return (

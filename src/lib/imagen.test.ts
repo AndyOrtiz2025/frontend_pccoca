@@ -6,7 +6,9 @@ describe("imagenSegura", () => {
     expect(imagenSegura("/api/imagenes/0b6f3c1e-1111-2222-3333-444455556666")).toBe(
       "/api/imagenes/0b6f3c1e-1111-2222-3333-444455556666",
     );
-    expect(imagenSegura("blob:http://localhost:3000/abc")).toBe("blob:http://localhost:3000/abc");
+    expect(imagenSegura("blob:http://localhost:3000/1b2c-3d4e")).toBe(
+      "blob:http://localhost:3000/1b2c-3d4e",
+    );
   });
 
   it("ignora cualquier otra dirección", () => {
