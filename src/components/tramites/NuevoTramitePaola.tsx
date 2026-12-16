@@ -3,7 +3,15 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Plus, Save } from "lucide-react";
-import { Button, Field, Input, Modal, SegmentedControl, useToast } from "@/components/ui";
+import {
+  Button,
+  Field,
+  Input,
+  Modal,
+  SegmentedControl,
+  TelefonoInput,
+  useToast,
+} from "@/components/ui";
 import { useErrorApi } from "@/hooks/useErrorApi";
 import { formatQ } from "@/lib/format";
 import { ErrorApi, pedirApi } from "@/lib/http";
@@ -181,14 +189,14 @@ function ModalTramitePaola({
           </Field>
           <Field label="Teléfono (opcional)">
             {(id, desc) => (
-              <Input
+              <TelefonoInput
                 id={id}
                 aria-describedby={desc}
-                inputMode="tel"
-                placeholder="5412-8890"
-                maxLength={9}
                 value={telefono}
-                onChange={(e) => setTelefono(e.target.value)}
+                onChange={(v) => {
+                  setTelefono(v);
+                  setError(undefined);
+                }}
               />
             )}
           </Field>

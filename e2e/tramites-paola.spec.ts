@@ -15,6 +15,9 @@ test.describe("Trámites que Paola hace por su cuenta", () => {
     await d.getByLabel("¿Qué trámite fue?").fill("Constancia de inscripción RTU");
     await d.getByLabel("Total (Q)").fill("100");
     await d.getByLabel("Cliente (opcional)").fill("Rosa Pérez");
+    // El teléfono solo deja 8 números y pone el guion.
+    await d.getByLabel("Teléfono (opcional)").fill("123456789");
+    await expect(d.getByLabel("Teléfono (opcional)")).toHaveValue("1234-5678");
     await d.getByLabel("¿Ya pagó algo? (Q, opcional)").fill("20");
     await d.getByRole("radio", { name: "Transferencia" }).click();
     await expect(d).toContainText("al mostrador le sale cobrar Q 80.00");
