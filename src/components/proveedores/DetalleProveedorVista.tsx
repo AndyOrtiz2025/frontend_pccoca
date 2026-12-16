@@ -381,7 +381,7 @@ export function DetalleProveedorVista({
                         </tbody>
                       </table>
                       <p className="mt-2 text-small text-ink-muted">
-                        Registró {c.registradoPor} · {formatFechaHora(c.fecha)}
+                        La registraste el {formatFechaHora(c.fecha)}
                       </p>
                     </div>
                   )}

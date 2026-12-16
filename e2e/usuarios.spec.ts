@@ -62,7 +62,7 @@ test.describe("Usuarios, perfil y recuperar contraseña", () => {
     await page.getByRole("tab", { name: /Activos/ }).click();
     await page.getByRole("button", { name: "Eliminar a Ana" }).click();
     const confirmar = page.getByRole("dialog");
-    await expect(confirmar.getByText("¿Está seguro de eliminar a: Ana?")).toBeVisible();
+    await expect(confirmar.getByText("¿Eliminar a Ana?")).toBeVisible();
     await confirmar.getByRole("button", { name: "Sí, eliminar" }).click();
     await expect(page.getByText("Ana eliminado")).toBeVisible();
     // Carlos está desactivado y Ana eliminada: no queda nadie activo.

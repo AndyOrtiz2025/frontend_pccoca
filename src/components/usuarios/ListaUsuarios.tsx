@@ -228,7 +228,7 @@ export function ListaUsuarios({ empleados }: { empleados: UsuarioVista[] }) {
       )}
       {eliminar && (
         <Confirmar
-          titulo={`¿Está seguro de eliminar a: ${eliminar.nombre}?`}
+          titulo={`¿Eliminar a ${eliminar.nombre}?`}
           textoConfirmar="Sí, eliminar"
           peligro
           onConfirmar={confirmarEliminar}

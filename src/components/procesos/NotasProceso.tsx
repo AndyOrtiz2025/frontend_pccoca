@@ -94,7 +94,7 @@ export function NotasProceso({
                     )}
                   </div>
                   <p className="mt-0.5 text-badge opacity-80">
-                    {n.autor} · {formatFechaHora(n.fecha)}
+                    {!!login && n.usuario === login ? "Tú" : n.autor} · {formatFechaHora(n.fecha)}
                     {n.editada && " · (editada)"}
                   </p>
                 </>

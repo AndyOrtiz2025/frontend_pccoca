@@ -267,8 +267,8 @@ export function ModalTramite({
           <div>
             <h3 className="text-small font-semibold text-ink-strong">Lleva tarjeta SAT</h3>
             <p className="text-small text-ink-muted">
-              Al terminarlo, Paola llena la tarjeta con el NIT, la contraseña de Agencia Virtual y
-              el correo, y se le entrega al cliente.
+              Al terminarlo, llenas la tarjeta con el NIT, la contraseña de Agencia Virtual y el
+              correo, y se le entrega al cliente.
             </p>
           </div>
           <Switch
