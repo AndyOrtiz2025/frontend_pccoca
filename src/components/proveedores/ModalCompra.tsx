@@ -354,7 +354,7 @@ export function ModalCompra({
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-gray-200">
+          <div className="relative overflow-x-auto rounded-md border border-gray-200">
             <table className="w-full text-body">
               <thead>
                 <tr className="bg-gray-50 text-left text-small text-ink-muted">

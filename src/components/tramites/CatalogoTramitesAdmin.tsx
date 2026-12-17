@@ -59,7 +59,7 @@ export function CatalogoTramitesAdmin({
         <p className="text-body text-ink-muted">
           Lo que cambies aquí lo ven los empleados al momento en su catálogo.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setViendoModulos(true)}>
             <Layers /> Módulos
           </Button>

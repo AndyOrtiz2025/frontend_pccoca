@@ -16,7 +16,12 @@ async function ShellConSesion({ rol, children }: { rol: Rol; children: ReactNode
   const shell = (
     <AppShell
       rol={rol}
-      usuario={{ nombre, cargo: PERFILES[rol].cargo, login: sesion.usuario }}
+      usuario={{
+        nombre,
+        cargo: PERFILES[rol].cargo,
+        login: sesion.usuario,
+        fotoUrl: sesion.fotoUrl,
+      }}
       contadores={await siNoEstaConectado(obtenerContadores(rol, sesion.usuario), {})}
     >
       {children}

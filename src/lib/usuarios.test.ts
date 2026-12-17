@@ -4,12 +4,14 @@ import {
   autenticar,
   cambiarActivoEmpleado,
   cambiarMiContrasena,
+  cambiarMiFoto,
   crearEmpleado,
   editarEmpleado,
   editarPerfil,
   eliminarEmpleado,
   obtenerEmpleados,
   obtenerPerfil,
+  quitarMiFoto,
   restablecerConToken,
   sesionVigente,
   solicitarRestablecer,
@@ -179,6 +181,34 @@ describe("usuarios (solo Oscar)", () => {
 
 describe("mi perfil (Paola y Oscar)", () => {
   const paola = { usuario: "paola", nombre: "Paola", rol: "paola" as const, version: 1 };
+
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+  it("foto: se pone, sale en la sesión, al cambiarla se borra la anterior y se puede quitar", async () => {
+    const primera = (await cambiarMiFoto(paola, PNG)).fotoUrl;
+    expect(primera).toMatch(/^\/api\/imagenes\/IMG-/);
+    expect(sesionVigente(paola)?.fotoUrl).toBe(primera);
+    expect((await obtenerPerfil(paola)).fotoUrl).toBe(primera);
+
+    const segunda = (await cambiarMiFoto(paola, PNG)).fotoUrl;
+    expect(segunda).not.toBe(primera);
+    expect(almacen().imagenes.size).toBe(1);
+
+    expect((await quitarMiFoto(paola)).fotoUrl).toBeUndefined();
+    expect(almacen().imagenes.size).toBe(0);
+    expect(sesionVigente(paola)?.fotoUrl).toBeUndefined();
+  });
+
+  it("foto: solo JPG, PNG o WebP de hasta 2 MB, y el empleado no tiene", async () => {
+    await expect(cambiarMiFoto(paola, new TextEncoder().encode("hola"))).rejects.toThrow(
+      "La foto debe ser JPG, PNG o WebP",
+    );
+    const grande = new Uint8Array(2 * 1024 * 1024 + 1);
+    grande.set(PNG);
+    await expect(cambiarMiFoto(paola, grande)).rejects.toThrow("La foto pesa más de 2 MB");
+    const carlos = { usuario: "carlos", nombre: "Carlos", rol: "empleado" as const, version: 1 };
+    await expect(cambiarMiFoto(carlos, PNG)).rejects.toBeInstanceOf(SinPermisoError);
+  });
 
   it("ver y editar sus datos; el correo no se repite", async () => {
     expect((await obtenerPerfil(paola)).correo).toBe("paola@pccoca.com");

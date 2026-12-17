@@ -18,6 +18,8 @@ export interface UsuarioRegistrado {
   version: number;
   creado: string;
   ultimoIngreso?: string;
+  /** Foto de perfil (solo Paola y Oscar): `/api/imagenes/{id}`. */
+  fotoUrl?: string;
 }
 
 /** Lo que ve Oscar en la lista (nunca la contraseña). */

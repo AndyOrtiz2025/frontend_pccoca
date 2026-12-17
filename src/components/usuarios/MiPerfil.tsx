@@ -2,15 +2,17 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, LoaderCircle, Mail, Phone, Save, UserRound } from "lucide-react";
+import { Camera, KeyRound, LoaderCircle, Mail, Phone, Save, UserRound } from "lucide-react";
 import { Button, Card, Field, Input, useToast } from "@/components/ui";
 import { PERFILES } from "@/lib/auth/roles";
 import { pedirApi, postApi } from "@/lib/http";
+import { IMAGEN_PERMITIDA } from "@/lib/imagen";
 import { formatearTelefono } from "@/lib/reglas/clientes";
 import { cambiarContrasenaSchema, perfilSchema } from "@/schemas/usuario.schema";
 import type { UsuarioVista } from "@/types/usuario";
 import { CampoContrasena, REGLAS_CONTRASENA } from "./CampoContrasena";
 import { ErrorGeneral, useFormulario } from "@/hooks/useFormulario";
+import { ModalFotoPerfil } from "./ModalFotoPerfil";
 
 /** Mi perfil (Paola y Oscar): encabezado, datos y cambiar contraseña, uno debajo del otro. */
 export function MiPerfil({ perfil }: { perfil: UsuarioVista }) {
@@ -25,9 +27,7 @@ export function MiPerfil({ perfil }: { perfil: UsuarioVista }) {
         aria-label="Mi cuenta"
         className="flex flex-wrap items-center gap-5 rounded-lg bg-grad-hero p-6 text-white"
       >
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-gold-500 text-h1 font-semibold text-navy-900 shadow-md">
-          {iniciales}
-        </span>
+        <FotoDelPerfil perfil={perfil} iniciales={iniciales} />
         <div className="min-w-0 flex-1">
           <h2 className="text-h1 font-semibold">{perfil.nombre}</h2>
           <p className="text-body text-navy-300">
@@ -50,6 +50,38 @@ export function MiPerfil({ perfil }: { perfil: UsuarioVista }) {
       </section>
       <Datos perfil={perfil} />
       <CambiarContrasena />
+    </div>
+  );
+}
+
+/** Foto redonda (o las iniciales) con el botón para cambiarla. */
+function FotoDelPerfil({ perfil, iniciales }: { perfil: UsuarioVista; iniciales: string }) {
+  const [cambiando, setCambiando] = useState(false);
+  const foto = perfil.fotoUrl;
+  return (
+    <div className="relative shrink-0">
+      {foto && IMAGEN_PERMITIDA.test(foto) ? (
+        // eslint-disable-next-line @next/next/no-img-element -- foto de perfil que sirve el backend
+        <img src={foto} alt="Tu foto" className="size-16 rounded-full object-cover shadow-md" />
+      ) : (
+        <span className="flex size-16 items-center justify-center rounded-full bg-gold-500 text-h1 font-semibold text-navy-900 shadow-md">
+          {iniciales}
+        </span>
+      )}
+      <button
+        type="button"
+        aria-label="Cambiar foto"
+        onClick={() => setCambiando(true)}
+        className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-full border-2 border-navy-900 bg-white text-navy-900 shadow-sm hover:bg-gold-100 [&_svg]:size-3.5"
+      >
+        <Camera />
+      </button>
+      <ModalFotoPerfil
+        open={cambiando}
+        onClose={() => setCambiando(false)}
+        fotoActual={foto}
+        nombre={perfil.nombre}
+      />
     </div>
   );
 }

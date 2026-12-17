@@ -274,7 +274,7 @@ function validarCodigosUnicos(datos: ProductoInput, excluirId?: string) {
 }
 
 /** Guarda la foto (ya leída) revisando que de verdad sea JPG, PNG o WebP. Devuelve su URL. */
-function guardarFoto(foto: Uint8Array): string {
+export function guardarFoto(foto: Uint8Array): string {
   if (foto.byteLength > MAX_BYTES_FOTO) throw new ReglaNegocioError("La foto pesa más de 2 MB");
   const tipo = detectarTipo(foto);
   if (tipo !== "image/jpeg" && tipo !== "image/png" && tipo !== "image/webp") {
@@ -285,7 +285,7 @@ function guardarFoto(foto: Uint8Array): string {
   return `/api/imagenes/${id}`;
 }
 
-function borrarFoto(url?: string) {
+export function borrarFoto(url?: string) {
   const id = url?.match(/^\/api\/imagenes\/(IMG-[\w-]+)$/)?.[1];
   if (id) almacen().imagenes.delete(id);
 }

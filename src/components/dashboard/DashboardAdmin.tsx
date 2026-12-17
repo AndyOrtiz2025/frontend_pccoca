@@ -164,7 +164,7 @@ export function DashboardAdmin({
         <p className="text-body text-ink-muted first-letter:uppercase">{fecha}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
         <KpiCard
           label="Ventas de hoy"
           value={formatQ(d.hoy.total)}

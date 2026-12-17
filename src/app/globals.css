@@ -141,6 +141,12 @@
   html {
     color-scheme: light;
   }
+
+  /* En una cuadrícula, una tabla ancha se desliza dentro de su tarjeta en vez de ensanchar la página
+     (en celular). Cualquier clase min-w-* la sobrescribe. */
+  :where(.grid) > * {
+    min-width: 0;
+  }
   body {
     @apply bg-gray-100 font-sans text-body text-ink antialiased;
   }

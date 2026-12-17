@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { Camera, ChevronDown, UserRound, LogOut } from "lucide-react";
-import { useToast } from "@/components/ui";
+import { ModalFotoPerfil } from "@/components/usuarios/ModalFotoPerfil";
 import { AvatarCuadrado } from "./AvatarCuadrado";
 import { useShell } from "./ShellContext";
 
@@ -20,8 +20,8 @@ const opcion =
 export function MenuUsuario() {
   const { rol, usuario } = useShell();
   const router = useRouter();
-  const toast = useToast();
   const [abierto, setAbierto] = useState(false);
+  const [cambiandoFoto, setCambiandoFoto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const cerrar = useCallback(() => setAbierto(false), []);
   const esAdmin = rol !== "empleado";
@@ -56,6 +56,7 @@ export function MenuUsuario() {
         <AvatarCuadrado
           nombre={usuario.nombre}
           silueta={!esAdmin}
+          fotoUrl={esAdmin ? usuario.fotoUrl : undefined}
           size={28}
           className="rounded-sm"
         />
@@ -81,7 +82,7 @@ export function MenuUsuario() {
                   className={opcion}
                   onClick={() => {
                     setAbierto(false);
-                    toast("Subir foto estará disponible con el backend");
+                    setCambiandoFoto(true);
                   }}
                 >
                   <Camera /> Cambiar foto
@@ -101,6 +102,15 @@ export function MenuUsuario() {
             </button>
           </div>
         </div>
+      )}
+
+      {esAdmin && (
+        <ModalFotoPerfil
+          open={cambiandoFoto}
+          onClose={() => setCambiandoFoto(false)}
+          fotoActual={usuario.fotoUrl}
+          nombre={usuario.nombre}
+        />
       )}
     </div>
   );

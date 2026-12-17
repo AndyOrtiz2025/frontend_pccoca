@@ -4,6 +4,7 @@ import type { Rol } from "@/lib/auth/roles";
 import { cifrarContrasena, verificarContrasena } from "@/lib/auth/contrasenas";
 import type { Sesion } from "@/lib/auth/session";
 import { almacen } from "@/lib/mocks/store";
+import { borrarFoto, guardarFoto } from "./api";
 import { normalizar } from "@/lib/reglas/busqueda";
 import type {
   CrearEmpleadoInput,
@@ -37,7 +38,7 @@ export function autenticar(
 export function sesionVigente(sesion: Sesion): Sesion | null {
   const u = almacen().usuarios.find((x) => x.usuario === sesion.usuario);
   if (!u || !u.activo || u.rol !== sesion.rol || u.version !== (sesion.version ?? 1)) return null;
-  return { ...sesion, nombre: u.nombre };
+  return { ...sesion, nombre: u.nombre, fotoUrl: u.fotoUrl };
 }
 
 function aVista(u: UsuarioRegistrado): UsuarioVista {
@@ -50,6 +51,7 @@ function aVista(u: UsuarioRegistrado): UsuarioVista {
     activo: u.activo,
     creado: u.creado,
     ultimoIngreso: u.ultimoIngreso,
+    fotoUrl: u.fotoUrl,
   };
 }
 
@@ -166,6 +168,22 @@ function yo(sesion: Sesion): UsuarioRegistrado {
 
 export async function obtenerPerfil(sesion: Sesion): Promise<UsuarioVista> {
   return aVista(yo(sesion));
+}
+
+/** Pone o cambia mi foto (JPG, PNG o WebP de hasta 2 MB). La anterior se borra. */
+export async function cambiarMiFoto(sesion: Sesion, foto: Uint8Array): Promise<UsuarioVista> {
+  const u = yo(sesion);
+  const anterior = u.fotoUrl;
+  u.fotoUrl = guardarFoto(foto);
+  borrarFoto(anterior);
+  return aVista(u);
+}
+
+export async function quitarMiFoto(sesion: Sesion): Promise<UsuarioVista> {
+  const u = yo(sesion);
+  borrarFoto(u.fotoUrl);
+  u.fotoUrl = undefined;
+  return aVista(u);
 }
 
 export async function editarPerfil(sesion: Sesion, datos: PerfilInput) {

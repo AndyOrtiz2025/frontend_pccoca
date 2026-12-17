@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { BotonSalir } from "@/components/acceso/BotonSalir";
-import { Counter, useToast } from "@/components/ui";
+import { Counter } from "@/components/ui";
+import { ModalFotoPerfil } from "@/components/usuarios/ModalFotoPerfil";
 import { cn } from "@/lib/cn";
 import { hrefActivo, MENU, type ItemMenu } from "@/lib/navegacion";
 import { AvatarCuadrado } from "./AvatarCuadrado";
@@ -133,7 +134,7 @@ function ItemSimple({ item, activo }: { item: ItemMenu; activo: string | null })
  */
 export function Sidebar() {
   const { rol, usuario } = useShell();
-  const toast = useToast();
+  const [cambiandoFoto, setCambiandoFoto] = useState(false);
   const pathname = usePathname();
   const activo = hrefActivo(rol, pathname);
   const esAdmin = rol !== "empleado";
@@ -149,18 +150,30 @@ export function Sidebar() {
 
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
         <div className="relative">
-          <AvatarCuadrado nombre={usuario.nombre} silueta={!esAdmin} />
+          <AvatarCuadrado
+            nombre={usuario.nombre}
+            silueta={!esAdmin}
+            fotoUrl={esAdmin ? usuario.fotoUrl : undefined}
+          />
           {esAdmin && (
             <button
               type="button"
               aria-label="Cambiar foto de perfil"
-              onClick={() => toast("Subir foto estará disponible con el backend")}
+              onClick={() => setCambiandoFoto(true)}
               className="absolute -right-1.5 -bottom-1.5 flex size-[18px] items-center justify-center rounded-full bg-gold-500 text-navy-900 ring-2 ring-navy-900"
             >
               <Plus className="size-3" strokeWidth={3} />
             </button>
           )}
         </div>
+        {esAdmin && (
+          <ModalFotoPerfil
+            open={cambiandoFoto}
+            onClose={() => setCambiandoFoto(false)}
+            fotoActual={usuario.fotoUrl}
+            nombre={usuario.nombre}
+          />
+        )}
         <div className="min-w-0">
           <p className="truncate text-[14px] font-semibold">{usuario.nombre}</p>
           <p className="truncate text-small text-navy-300">{usuario.cargo}</p>
