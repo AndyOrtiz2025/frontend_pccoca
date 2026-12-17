@@ -144,7 +144,7 @@ export function ListaProveedores({
         <p className="text-body text-ink-muted">
           Directorio de proveedores, compras del mes y reclamos por mercadería dañada.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={exportar}>
             <Download /> Exportar
           </Button>
@@ -157,7 +157,7 @@ export function ListaProveedores({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
         <KpiCard
           label="Proveedores activos"
           value={String(activos.length)}

@@ -45,6 +45,15 @@ export const editarEmpleado: Contrato<typeof Mock.editarEmpleado> = async (_rol,
   await llamarBackend(usuario(u), { metodo: "PATCH", cuerpo: datos });
 };
 
+export const cambiarMiFoto: Contrato<typeof Mock.cambiarMiFoto> = (_sesion, foto) => {
+  const form = new FormData();
+  form.append("foto", new Blob([foto as BlobPart]), "foto");
+  return llamarBackend<UsuarioVista>("/perfil/foto", { metodo: "PUT", cuerpo: form });
+};
+
+export const quitarMiFoto: Contrato<typeof Mock.quitarMiFoto> = () =>
+  llamarBackend<UsuarioVista>("/perfil/foto", { metodo: "DELETE" });
+
 export const editarPerfil: Contrato<typeof Mock.editarPerfil> = async (_sesion, datos) => {
   await llamarBackend("/perfil", { metodo: "PATCH", cuerpo: datos });
 };

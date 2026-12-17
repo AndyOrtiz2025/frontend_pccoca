@@ -14,6 +14,8 @@ export interface Sesion {
   rol: Rol;
   /** Versión de la cuenta al entrar: si después cambian la contraseña o lo desactivan, ya no vale. */
   version?: number;
+  /** Foto de perfil al día (Paola y Oscar). No va en la cookie: se lee en cada página. */
+  fotoUrl?: string;
 }
 
 function clave() {

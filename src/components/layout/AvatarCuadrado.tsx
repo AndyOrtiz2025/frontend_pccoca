@@ -1,15 +1,36 @@
 import { User } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { IMAGEN_PERMITIDA } from "@/lib/imagen";
 
 interface AvatarCuadradoProps {
   nombre: string;
   silueta?: boolean;
   size?: number;
   className?: string;
+  /** Foto de perfil (Paola y Oscar). Sin foto: la inicial o la silueta. */
+  fotoUrl?: string;
 }
 
 /** Avatar cuadrado con esquinas redondeadas de la sidebar oficial (fondo #1C2D50). */
-export function AvatarCuadrado({ nombre, silueta, size = 40, className }: AvatarCuadradoProps) {
+export function AvatarCuadrado({
+  nombre,
+  silueta,
+  size = 40,
+  className,
+  fotoUrl,
+}: AvatarCuadradoProps) {
+  if (fotoUrl && IMAGEN_PERMITIDA.test(fotoUrl)) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- foto de perfil que sirve el backend
+      <img
+        src={fotoUrl}
+        alt=""
+        aria-hidden
+        style={{ width: size, height: size }}
+        className={cn("shrink-0 rounded-md bg-navy-800 object-cover", className)}
+      />
+    );
+  }
   return (
     <span
       aria-hidden
