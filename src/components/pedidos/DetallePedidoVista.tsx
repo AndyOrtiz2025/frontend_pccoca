@@ -145,7 +145,7 @@ export function DetallePedidoVista({
         >
           Lo que se pidió
         </h3>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-body">
             <thead>
               <tr className="bg-gray-50 border-y border-gray-200 text-left text-small text-ink-muted">

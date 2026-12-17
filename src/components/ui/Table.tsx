@@ -4,7 +4,9 @@ import { cn } from "@/lib/cn";
 /** Tabla compacta (sección 7.3). */
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto">
+    // relative: lo que va posicionado adentro (textos solo para lectores de pantalla, enlaces que
+    // cubren la fila) se queda dentro del recuadro que se desliza y no ensancha la página en celular.
+    <div className="relative w-full overflow-x-auto">
       <table className={cn("w-full border-collapse text-body", className)} {...props} />
     </div>
   );

@@ -140,7 +140,7 @@ export function DashboardEmpleado({
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
         <KpiCard
           label="Mis ventas de hoy"
           value={formatQ(ventas.total)}

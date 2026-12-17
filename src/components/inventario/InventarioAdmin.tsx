@@ -222,7 +222,7 @@ export function InventarioAdmin({
         <p className="text-body text-ink-muted">
           Precios, costos, márgenes y existencias de {ETIQUETA_CATEGORIA[categoria]}.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setViendoSubcategorias(true)}>
             <Tags /> Subcategorías
           </Button>
@@ -238,7 +238,7 @@ export function InventarioAdmin({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
         <KpiCard
           label="Productos activos"
           value={String(resumen.productos)}

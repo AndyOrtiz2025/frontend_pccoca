@@ -9,6 +9,8 @@ export interface UsuarioShell {
   cargo: string;
   /** Usuario con el que entró (ej. "carlos"): para saber qué notas son suyas. */
   login?: string;
+  /** Foto de perfil (Paola y Oscar). */
+  fotoUrl?: string;
 }
 
 export interface ShellValue {

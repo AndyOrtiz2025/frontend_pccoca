@@ -28,7 +28,11 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn("flex gap-1 border-b border-gray-200", className)}
+      className={cn(
+        // En celular, si no caben, las pestañas se deslizan de lado en vez de ensanchar la página.
+        "relative flex [scrollbar-width:none] gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-gray-200)] [&::-webkit-scrollbar]:hidden",
+        className,
+      )}
     >
       {items.map((tab) => {
         const activa = tab.value === value;
@@ -40,7 +44,7 @@ export function Tabs<T extends string>({
             aria-selected={activa}
             onClick={() => onChange(tab.value)}
             className={cn(
-              "-mb-px h-9 rounded-t-sm border-b-2 px-4 text-body whitespace-nowrap transition-colors",
+              "h-9 shrink-0 rounded-t-sm border-b-2 px-4 text-body whitespace-nowrap transition-colors",
               activa
                 ? "border-gold-500 bg-white font-semibold text-ink-strong"
                 : "border-transparent bg-gray-100 text-ink-muted hover:text-navy-900",
